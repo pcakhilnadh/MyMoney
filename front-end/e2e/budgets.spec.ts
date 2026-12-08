@@ -83,6 +83,17 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await seedTrip(page, month)
   await page.reload()
 
+  // Budgets is in the bottom nav; Groups moved to My Money settings.
+  const nav = page.getByRole('navigation', { name: 'My Money navigation' })
+  await expect(nav.getByRole('link', { name: 'Budgets', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  await expect(nav.getByRole('link', { name: 'Groups', exact: true })).toHaveCount(0)
+  await nav.getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Groups' })).toHaveAttribute('href', '/money/groups')
+  await nav.getByRole('link', { name: 'Budgets', exact: true }).click()
+
   // The monthly total.
   await page.getByRole('button', { name: 'Set monthly budget' }).click()
   await page.getByLabel('Monthly total').fill('100000')

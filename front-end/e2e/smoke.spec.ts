@@ -82,7 +82,7 @@ test('money and food navigation share item and icon alignment', async ({ page })
     for (const [label, path] of [
       ['Ledger', '/money/transactions'],
       ['Add expense', '/money/expenses/new'],
-      ['Groups', '/money/groups'],
+      ['Budgets', '/money/budgets'],
       ['Settings', '/money/settings'],
       ['Home', '/money/home'],
     ]) {

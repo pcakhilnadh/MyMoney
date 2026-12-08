@@ -163,6 +163,8 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   the month and spent in the year (each spend against its budget), then the 12-month chart and
   month grid; tap any month to see the transactions behind its number.
 - **Home:** unchanged.
+- **Navigation:** Budgets replaces Groups in the My Money bottom bar; Groups moves to My Money
+  settings.
 
 ### 1.2.4 (2026-11-26)
 

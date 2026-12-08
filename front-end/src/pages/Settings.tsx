@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, Coins, CreditCard, PiggyBank, Tags } from 'lucide-react'
+import { ChevronRight, Coins, CreditCard, Tags, Users } from 'lucide-react'
 import { SectionTitle } from '@/components/kit'
 import { currencySymbol } from '@/lib/currency'
 import { useCurrency } from '@/money/CurrencyContext'
@@ -7,7 +7,7 @@ import { useCurrency } from '@/money/CurrencyContext'
 const MENU = [
   { to: '/money/settings/accounts', label: 'Payment Account', Icon: CreditCard },
   { to: '/money/settings/categories', label: 'Categories', Icon: Tags },
-  { to: '/money/budgets', label: 'Budgets', Icon: PiggyBank },
+  { to: '/money/groups', label: 'Groups', Icon: Users },
 ]
 
 export default function Settings() {

@@ -6,6 +6,7 @@ import {
   ChartNoAxesColumnIncreasing,
   ChefHat,
   House,
+  PiggyBank,
   Plus,
   Receipt,
   Settings as SettingsIcon,
@@ -13,7 +14,6 @@ import {
   Sun,
   Utensils,
   User,
-  Users,
   WalletCards,
 } from 'lucide-react'
 import { useEntitlements } from '@/account/entitlements'
@@ -25,7 +25,7 @@ import { PlateNavBadge } from '@/plate/NavBadge'
 const tabs = [
   { to: '/money/home', label: 'Home', Icon: House },
   { to: '/money/transactions', label: 'Ledger', Icon: Receipt },
-  { to: '/money/groups', label: 'Groups', Icon: Users },
+  { to: '/money/budgets', label: 'Budgets', Icon: PiggyBank },
   { to: '/money/settings', label: 'Settings', Icon: SettingsIcon },
 ]
 
