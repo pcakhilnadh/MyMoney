@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { cn } from '@/lib/utils'
@@ -435,14 +436,17 @@ export function ListItem({
   title,
   subtitle,
   trailing,
+  to,
 }: {
   icon?: ReactNode
   title: string
   subtitle?: string
   trailing?: ReactNode
+  /** Makes the row (apart from `trailing`) a link. */
+  to?: string
 }) {
-  return (
-    <div className="surface flex items-center gap-3 rounded-2xl px-4 py-3.5">
+  const body = (
+    <>
       {icon && (
         <div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-primary">
           {icon}
@@ -452,6 +456,21 @@ export function ListItem({
         <div className="truncate font-medium">{title}</div>
         {subtitle && <div className="truncate text-sm text-muted-foreground">{subtitle}</div>}
       </div>
+    </>
+  )
+  return (
+    <div className="surface flex items-center gap-3 rounded-2xl px-4 py-3.5">
+      {to ? (
+        <Link
+          to={to}
+          className="-my-3.5 -ml-4 flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-3.5 pl-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {body}
+          <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+        </Link>
+      ) : (
+        body
+      )}
       {trailing && <div className="money font-semibold">{trailing}</div>}
     </div>
   )

@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.2.5** · API **v1**
+Version **1.2.6** · API **v1**
 
 ## Core features
 
@@ -141,6 +141,21 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.2.6 (2026-12-08)
+
+- **Edit category** on the category page, in two cards:
+  - **Allocation:** the monthly budget (amount, % presets and slider) with its yearly budget and
+    what stays unallocated; **Save**, and **Free up** to give the amount back to unallocated. With
+    no monthly total yet, it offers **Set monthly budget** first.
+  - **Details:** the name (rename custom categories; the budget follows) and a **Visible** switch.
+- **"Remove budget" is now "Free up"** everywhere: the category and its spending stay, only its
+  allocation goes back to unallocated.
+- **Settings › Categories:** expense categories open the same category page and show their
+  monthly budget.
+- **Hiding a category frees up its budget**, wherever you hide it (after asking), so a hidden
+  category never takes a share of the monthly total. Allocate lists hidden categories in a
+  **Hidden** card where you can show them again.
 
 ### 1.2.5 (2026-12-08)
 

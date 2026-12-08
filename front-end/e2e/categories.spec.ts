@@ -85,34 +85,43 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
   )
   await expect(page.getByRole('button', { name: /Expense: Test category expense/ })).toBeVisible()
 
-  // A monthly budget can be set from the category page, even before a monthly total exists.
-  await page.getByRole('link', { name: 'Set budget' }).click()
-  await page.getByRole('textbox', { name: 'Monthly budget' }).fill('100')
-  await page.getByRole('button', { name: 'Save budget' }).click()
-  await expect(page.locator('dl').filter({ hasText: 'Monthly budget' })).toContainText(
-    'Monthly budget₹100',
-  )
-
-  // With a ₹500 monthly total, the editor's presets and slider work off it.
-  await page.goto('/money/budgets')
-  await page.getByRole('button', { name: 'Set monthly budget' }).click()
+  // Edit category: a hidden category has no allocation until it's visible again.
+  await page.getByRole('link', { name: 'Edit category' }).click()
+  const visible = page.getByRole('switch', { name: 'Visible' })
+  await expect(visible).toHaveAttribute('aria-checked', 'false')
+  const allocation = page.getByRole('region', { name: 'Allocation' })
+  await expect(allocation).toHaveCount(0)
+  await visible.click()
+  await expect(visible).toHaveAttribute('aria-checked', 'true')
+  // Without a monthly total, it asks for one first.
+  await expect(allocation).toContainText('Not set')
+  await allocation.getByRole('link', { name: 'Set monthly budget' }).click()
   await page.getByRole('textbox', { name: 'Monthly budget' }).fill('500')
   await page.getByRole('button', { name: 'Save monthly budget' }).click()
-  await expect(
-    page.getByRole('region', { name: 'Over allocation' }).getByRole('link', {
-      name: /^Test category: /,
-    }),
-  ).toBeVisible()
-  await page.getByRole('link', { name: /^Test category: / }).click()
-  await page.getByRole('link', { name: 'Edit budget' }).click()
-  const budgetAmount = page.getByRole('textbox', { name: 'Monthly budget' })
-  await page.getByRole('button', { name: '20%', exact: true }).click()
+
+  // With a ₹500 monthly total, the allocation's presets and slider work off it.
+  const budgetAmount = allocation.getByRole('textbox', { name: 'Monthly budget' })
+  await allocation.getByRole('button', { name: '20%', exact: true }).click()
   await expect(budgetAmount).toHaveValue('100')
-  await page.getByRole('slider').focus()
+  await allocation.getByRole('slider').focus()
   await page.keyboard.press('ArrowRight')
   await expect(budgetAmount).toHaveValue('105')
   await budgetAmount.fill('100')
-  await page.getByRole('button', { name: 'Save budget' }).click()
+  await expect(allocation).toContainText('Yearly budget₹1.2K')
+  await expect(allocation).toContainText('Unallocated₹400')
+  await allocation.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(allocation.getByRole('button', { name: 'Saved' })).toBeDisabled()
+
+  // Free up returns it to unallocated; the category stays.
+  await allocation.getByRole('button', { name: 'Free up' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('Free up ₹100 from Test category?')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Free up' }).click()
+  await expect(budgetAmount).toHaveValue('')
+  await expect(allocation.getByRole('button', { name: 'Free up' })).toHaveCount(0)
+  await budgetAmount.fill('100')
+  await allocation.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(allocation.getByRole('button', { name: 'Saved' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to Category' }).click()
 
   // The category page: the month's transactions open and come back.
   await expect(page.locator('dl').filter({ hasText: 'Monthly budget' })).toContainText(
@@ -124,11 +133,50 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
   await page.getByRole('link', { name: 'Back to Category' }).click()
   await expect(page.getByRole('heading', { name: 'Test category', level: 1 })).toBeVisible()
 
+  // Settings › Categories: the row shows the budget and opens the same category page.
+  await page.goto('/money/settings/categories')
+  await expect(page.getByText('Custom · ₹100/mo')).toBeVisible()
+  await page.getByRole('link', { name: /^Test category/ }).click()
+  await expect(page.getByRole('heading', { name: 'Test category', level: 1 })).toBeVisible()
+
+  // Renaming carries the budget along.
+  await page.getByRole('link', { name: 'Edit category' }).click()
+  await page.getByRole('button', { name: 'Rename' }).click()
+  const nameField = page.getByRole('textbox', { name: 'Category name' })
+  await nameField.fill('Shopping')
+  await expect(page.getByText('A category with this name already exists.')).toBeVisible()
+  await nameField.fill('Renamed category')
+  await page.getByRole('button', { name: 'Save name' }).click()
+  await expect(page.getByRole('heading', { name: 'Renamed category', level: 1 })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Monthly budget' })).toHaveValue('100')
+
+  // Hiding asks first, frees up the budget, and Allocate lists it under Hidden to show again.
+  await page.getByRole('switch', { name: 'Visible' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('This also frees up its ₹100 monthly budget.')
+  await dialog.getByRole('button', { name: 'Hide category' }).click()
+  await expect(page.getByRole('switch', { name: 'Visible' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  )
+  await page.goto('/money/budgets?view=allocate')
+  const hidden = page.getByRole('region', { name: 'Hidden' })
+  await expect(hidden.getByRole('link', { name: 'Renamed category' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Allocated' })).toHaveCount(0)
+  await hidden.getByRole('button', { name: 'Show Renamed category' }).click()
+  await expect(hidden.getByRole('link', { name: 'Renamed category' })).toHaveCount(0)
+  await expect(hidden.getByRole('link', { name: 'Food & Dining' })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Spent, not allocated' }).getByRole('link', {
+      name: 'Renamed category',
+    }),
+  ).toBeVisible()
+
   // Deleting the category takes its transactions and budget with it.
   await page.goto('/money/settings/categories')
-  await page.getByRole('button', { name: 'Delete Test category' }).click()
+  await page.getByRole('button', { name: 'Delete Renamed category' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete category' }).click()
-  await expect(page.getByText('Test category')).toHaveCount(0)
+  await expect(page.getByText('Renamed category')).toHaveCount(0)
   await page.goto('/money/transactions')
   await expect(page.getByText('Test category expense')).toHaveCount(0)
 })

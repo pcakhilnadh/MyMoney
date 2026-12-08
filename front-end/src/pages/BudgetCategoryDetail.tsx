@@ -1,4 +1,4 @@
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, XAxis } from 'recharts'
@@ -179,11 +179,11 @@ export default function BudgetCategoryDetail() {
       <div className="flex items-center justify-between gap-3">
         <BackButton fallback="/money/budgets" />
         <Link
-          to={`/money/budgets/edit?category=${category.id}`}
+          to={`/money/budgets/categories/${category.id}/edit`}
           className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${raised}`}
         >
-          {budget ? <Pencil size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
-          {budget ? 'Edit budget' : 'Set budget'}
+          <Pencil size={12} aria-hidden="true" />
+          Edit category
         </Link>
       </div>
       <header className="flex items-center gap-3">

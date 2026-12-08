@@ -25,6 +25,7 @@ import Layout from './components/Layout'
 import AccountDetail from './pages/AccountDetail'
 import BudgetCategoryDetail from './pages/BudgetCategoryDetail'
 import BudgetEditor from './pages/BudgetEditor'
+import CategoryEdit from './pages/CategoryEdit'
 import FoodHome from './pages/FoodHome'
 import FoodLog from './pages/FoodLog'
 import { FoodDataProvider } from './food/FoodDataProvider'
@@ -150,6 +151,7 @@ export default function App() {
                 path="/money/budgets/categories/:categoryId"
                 element={<BudgetCategoryDetail />}
               />
+              <Route path="/money/budgets/categories/:categoryId/edit" element={<CategoryEdit />} />
               <Route path="/money/settings/accounts" element={<SettingsAccounts />} />
               <Route path="/money/accounts/:accountId" element={<AccountDetail />} />
               <Route path="/money/settings/categories" element={<SettingsCategories />} />

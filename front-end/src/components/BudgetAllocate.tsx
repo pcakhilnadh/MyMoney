@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Pencil } from 'lucide-react'
+import { Eye, Pencil } from 'lucide-react'
 import { BudgetForm } from '@/components/BudgetForm'
 import { MetalCard } from '@/components/kit'
+import { useToggleHidden } from '@/components/useToggleHidden'
 import type { Budget, Category } from '@/db/types'
 import { allocationPlan, type AllocationRow } from '@/lib/budget'
 import { TEXT_TONES } from '@/lib/budget-tones'
@@ -43,6 +44,7 @@ export function BudgetAllocate({
   onEditTotal: () => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
+  const toggleHidden = useToggleHidden()
   const money = (minor: number) => formatShortMinor(minor, currency)
   const f = yearly ? 12 : 1
   const unit = yearly ? 'year' : 'month'
@@ -57,6 +59,16 @@ export function BudgetAllocate({
     .sort((a, b) => spentIn(b) - spentIn(a))
   const idle = plan.rows.filter((r) => !r.budget && spentIn(r) <= 0)
   const byId = new Map(cats.map((c) => [c.id, c]))
+  // Hidden expense categories, to show again; any budget they still hold stays in the plan.
+  const hidden = cats
+    .filter(
+      (c) =>
+        c.transaction_type === 'expense' &&
+        c.status === 'active' &&
+        c.is_hidden &&
+        !plan.rows.some((r) => r.categoryId === c.id),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name))
 
   // The split bar: each budgeted category's share of the total, then what's left.
   const scale = Math.max(total ?? 0, allocated, 1) * f
@@ -262,7 +274,52 @@ export function BudgetAllocate({
           </section>
         </MetalCard>
       )}
-      {plan.rows.length === 0 && (
+      {hidden.length > 0 && (
+        <MetalCard className="p-4">
+          <section aria-label="Hidden">
+            <h2 className={sectionTitle}>
+              Hidden <span className="font-medium text-white/35">{hidden.length}</span>
+            </h2>
+            <ul className="mt-1 divide-y divide-white/8">
+              {hidden.map((c) => {
+                const spent = Math.max(spend.get(c.id) ?? 0, 0)
+                return (
+                  <li key={c.id} className="flex items-center gap-3 py-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.15)' }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        to={`/money/budgets/categories/${c.id}`}
+                        className="block truncate text-[13px] font-medium text-white/60 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        {c.name}
+                      </Link>
+                      {spent > 0 && (
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {money(spent)} spent {spendLabel}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Show ${c.name}`}
+                      onClick={() => void toggleHidden(c, budgets)}
+                      className={`flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold ${raised}`}
+                    >
+                      <Eye size={12} aria-hidden="true" />
+                      Show
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        </MetalCard>
+      )}
+      {plan.rows.length === 0 && hidden.length === 0 && (
         <p className="text-center text-xs text-muted-foreground">No expense categories yet.</p>
       )}
     </div>

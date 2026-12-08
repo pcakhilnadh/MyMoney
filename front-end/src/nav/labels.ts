@@ -7,6 +7,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/money\/insights$/, 'Insights'],
   [/^\/money\/budgets$/, 'Budgets'],
   [/^\/money\/budgets\/categories\/[^/]+$/, 'Category'],
+  [/^\/money\/budgets\/categories\/[^/]+\/edit$/, 'Edit category'],
   [/^\/money\/budgets\/edit$/, 'Budget'],
   [/^\/money\/settings$/, 'Settings'],
   [/^\/money\/settings\/accounts$/, 'Payment Account'],

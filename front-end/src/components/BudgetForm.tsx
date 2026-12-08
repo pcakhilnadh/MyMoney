@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Button, CurrencyInput, MetalCard } from '@/components/kit'
 import { AllocationInput } from '@/components/AllocationInput'
-import { useDialog } from '@/components/DialogProvider'
-import { budgetsRepo } from '@/db/repos'
+import { useFreeUpBudget } from '@/components/useToggleHidden'
 import type { Budget, Category } from '@/db/types'
 import {
   findTotalBudget,
@@ -12,7 +11,7 @@ import {
 } from '@/lib/budget'
 import { TEXT_TONES } from '@/lib/budget-tones'
 import { formatMinor } from '@/lib/money'
-import { currentMonth } from '@/lib/summary'
+import { saveCategoryBudget } from '@/lib/hide-category'
 import { useCurrency } from '@/money/CurrencyContext'
 
 /**
@@ -31,14 +30,14 @@ export function BudgetForm({
   category: Category
   budgets: Budget[]
   existing: Budget | undefined
-  /** Called after saving, removing or cancelling (`removed` when the budget was deleted). */
+  /** Called after saving, freeing up or cancelling (`removed` when the budget was freed up). */
   onDone: (result: 'saved' | 'removed' | 'cancelled') => void
   inline?: boolean
   /** Enter a yearly amount instead of a monthly one. */
   yearly?: boolean
 }) {
   const { currency } = useCurrency()
-  const { confirm } = useDialog()
+  const freeUp = useFreeUpBudget()
   const factor = yearly ? 12 : 1
   // What the field shows, in the form's unit; `monthly` is what gets saved.
   const [amount, setAmount] = useState((existing?.amount_minor ?? 0) * factor)
@@ -53,34 +52,13 @@ export function BudgetForm({
 
   async function save() {
     if (monthly <= 0) return
-    const values = {
-      group_id: null,
-      category_id: category.id,
-      name: category.name,
-      amount_minor: monthly,
-      currency,
-      period: 'monthly' as const,
-      period_start: existing?.period_start ?? `${currentMonth()}-01`,
-      period_end: null,
-      alert_threshold_percent: existing?.alert_threshold_percent ?? 80,
-      is_active: true,
-    }
-    if (existing) await budgetsRepo.update(existing.id, values)
-    else await budgetsRepo.create(values)
+    await saveCategoryBudget(category, monthly, existing, currency)
     onDone('saved')
   }
 
   async function remove() {
     if (!existing) return
-    const ok = await confirm({
-      title: `Remove the ${category.name} budget?`,
-      message: 'Its spending stays; the category just has no budget.',
-      confirmLabel: 'Remove budget',
-      tone: 'destructive',
-    })
-    if (!ok) return
-    await budgetsRepo.remove(existing.id)
-    onDone('removed')
+    if (await freeUp(category, existing)) onDone('removed')
   }
 
   const fields = (
@@ -138,9 +116,9 @@ export function BudgetForm({
           <button
             type="button"
             onClick={() => void remove()}
-            className="w-full text-center text-xs font-semibold text-destructive"
+            className="w-full text-center text-xs font-semibold text-white/60 hover:text-white"
           >
-            Remove {category.name} budget
+            Free up {category.name} budget
           </button>
         )}
       </div>
@@ -155,7 +133,7 @@ export function BudgetForm({
       </Button>
       {existing && (
         <Button variant="outline" className="w-full" onClick={() => void remove()}>
-          Remove budget
+          Free up budget
         </Button>
       )}
     </>

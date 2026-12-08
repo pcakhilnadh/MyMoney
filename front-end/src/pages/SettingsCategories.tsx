@@ -10,8 +10,12 @@ import {
   PageHeader,
   SegmentedControl,
 } from '@/components/kit'
-import { categoriesRepo } from '@/db/repos'
+import { useToggleHidden } from '@/components/useToggleHidden'
+import { budgetsRepo, categoriesRepo } from '@/db/repos'
 import type { CategoryType } from '@/db/types'
+import { findCategoryBudget } from '@/lib/hide-category'
+import { formatShortMinor } from '@/lib/money'
+import { useCurrency } from '@/money/CurrencyContext'
 import { BackButton } from '@/nav/BackButton'
 
 const CATEGORY_TYPES: { value: CategoryType; label: string }[] = [
@@ -22,7 +26,10 @@ const CATEGORY_TYPES: { value: CategoryType; label: string }[] = [
 
 export default function SettingsCategories() {
   const { confirm, notify } = useDialog()
+  const { currency } = useCurrency()
+  const toggleHidden = useToggleHidden()
   const categories = useLiveQuery(() => categoriesRepo.list(), []) ?? []
+  const budgets = useLiveQuery(() => budgetsRepo.list(), []) ?? []
   const [showForm, setShowForm] = useState(false)
   const [name, setName] = useState('')
   const [type, setType] = useState<CategoryType>('expense')
@@ -117,33 +124,43 @@ export default function SettingsCategories() {
         </>
       ) : (
         <>
-          {shown.map((category) => (
-            <ListItem
-              key={category.id}
-              title={category.name}
-              subtitle={`${category.is_system ? 'Default' : 'Custom'}${category.is_hidden ? ' · Hidden' : ''}`}
-              trailing={
-                <span className="flex items-center gap-4">
-                  <button
-                    aria-label={`${category.is_hidden ? 'Show' : 'Hide'} ${category.name}`}
-                    onClick={() =>
-                      void categoriesRepo.update(category.id, { is_hidden: !category.is_hidden })
-                    }
-                  >
-                    {category.is_hidden ? <EyeOff size={16} /> : <Eye size={16} />}
-                  </button>
-                  {!category.is_system && (
+          {shown.map((category) => {
+            const isExpense = category.transaction_type === 'expense'
+            const budget = isExpense ? findCategoryBudget(budgets, category) : undefined
+            const subtitle = [
+              category.is_system ? 'Default' : 'Custom',
+              category.is_hidden ? 'Hidden' : null,
+              budget ? `${formatShortMinor(budget.amount_minor, currency)}/mo` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+            return (
+              <ListItem
+                key={category.id}
+                title={category.name}
+                subtitle={subtitle}
+                to={isExpense ? `/money/budgets/categories/${category.id}` : undefined}
+                trailing={
+                  <span className="flex items-center gap-4">
                     <button
-                      aria-label={`Delete ${category.name}`}
-                      onClick={() => void deleteCategory(category.id, category.name)}
+                      aria-label={`${category.is_hidden ? 'Show' : 'Hide'} ${category.name}`}
+                      onClick={() => void toggleHidden(category, budgets)}
                     >
-                      <Trash2 size={16} />
+                      {category.is_hidden ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
-                  )}
-                </span>
-              }
-            />
-          ))}
+                    {!category.is_system && (
+                      <button
+                        aria-label={`Delete ${category.name}`}
+                        onClick={() => void deleteCategory(category.id, category.name)}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                  </span>
+                }
+              />
+            )
+          })}
         </>
       )}
     </div>
