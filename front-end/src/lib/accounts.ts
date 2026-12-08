@@ -103,3 +103,23 @@ export function summarizeAccount(account: Account, txs: Transaction[]): AccountS
   }
   return { balance: account.opening_balance + inflow - outflow, available: null }
 }
+
+/** Money into and out of an account, from transactions dated in `prefix` (e.g. "2026-12"). */
+export function accountFlows(
+  accountId: string,
+  txs: Transaction[],
+  prefix: string,
+): { in: number; out: number } {
+  const flows = { in: 0, out: 0 }
+  for (const t of txs) {
+    if (t.status === 'deleted' || !t.transaction_date.startsWith(prefix)) continue
+    if (t.transaction_type === 'transfer') {
+      if (t.account_id === accountId) flows.out += t.amount_minor
+      if (t.transfer_to_account_id === accountId) flows.in += t.amount_minor
+    } else if (t.account_id === accountId) {
+      if (t.transaction_type === 'expense') flows.out += t.amount_minor
+      else flows.in += t.amount_minor
+    }
+  }
+  return flows
+}

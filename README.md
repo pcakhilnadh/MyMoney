@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.2.7** · API **v1**
+Version **1.2.8** · API **v1**
 
 ## Core features
 
@@ -141,6 +141,21 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.2.8 (2026-12-08)
+
+- **Payment account page redesigned** in the same card style as the category pages:
+  - **Balance** card: the balance (coral when a bank account is overdrawn); for credit cards, a
+    credit-used bar with what's available and the % of the limit; due day and loan interest as
+    chips.
+  - **Year card**, like the category page: a year pager, an overview of money in and out (and
+    net) for the picked month and for the year up to it, a month-by-month in/out chart and month
+    grid (net per month), and the picked month's transactions. This month is picked by default
+    (the whole year for past years); tap the picked month again to see the whole year.
+  - **Payments made** as a list card.
+  - **Edit account** opens one card in place of the balance with everything about the account:
+    name, type, opening balance, limit and due day, **Set as default account** and **Active**
+    switches (saved with the rest), and Delete account.
 
 ### 1.2.7 (2026-12-08)
 

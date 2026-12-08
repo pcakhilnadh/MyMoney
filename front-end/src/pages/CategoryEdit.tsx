@@ -4,6 +4,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { Check, Pencil, X } from 'lucide-react'
 import { AllocationInput } from '@/components/AllocationInput'
 import { Button, Input, MetalBadge, MetalCard } from '@/components/kit'
+import { Switch } from '@/components/Switch'
 import { useFreeUpBudget, useToggleHidden } from '@/components/useToggleHidden'
 import { db } from '@/db/db'
 import { budgetsRepo } from '@/db/repos'
@@ -274,35 +275,5 @@ function DetailsCard({
         </div>
       </section>
     </MetalCard>
-  )
-}
-
-function Switch({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string
-  checked: boolean
-  onChange: () => void
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={onChange}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-        checked ? 'bg-primary' : 'bg-white/15'
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform ${
-          checked ? 'translate-x-5' : ''
-        }`}
-      />
-    </button>
   )
 }

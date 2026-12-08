@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, DuePayment, Transaction } from '@/db/types'
-import { dueAlerts, interestPaid, nextDueDate, summarizeAccount } from './accounts'
+import { accountFlows, dueAlerts, interestPaid, nextDueDate, summarizeAccount } from './accounts'
 
 const acc = (o: Partial<Account>) =>
   ({ id: 'a', account_type: 'bank', opening_balance: 0, credit_limit: null, ...o }) as Account
@@ -145,5 +145,40 @@ describe('summarizeAccount', () => {
     } as Transaction
 
     expect(summarizeAccount(legacyAsset, [lent]).balance).toBe(5000)
+  })
+})
+
+describe('accountFlows', () => {
+  const on = (date: string, t: Partial<Transaction>) =>
+    ({ status: 'active', transaction_date: `${date}T09:00:00Z`, ...t }) as Transaction
+  const txs = [
+    on('2026-12-02', { account_id: 'a', transaction_type: 'expense', amount_minor: 500 }),
+    on('2026-12-03', { account_id: 'a', transaction_type: 'income', amount_minor: 2000 }),
+    on('2026-12-04', { account_id: 'a', transaction_type: 'refund', amount_minor: 100 }),
+    on('2026-12-05', {
+      account_id: 'a',
+      transfer_to_account_id: 'b',
+      transaction_type: 'transfer',
+      amount_minor: 300,
+    }),
+    on('2026-12-06', {
+      account_id: 'b',
+      transfer_to_account_id: 'a',
+      transaction_type: 'transfer',
+      amount_minor: 50,
+    }),
+    on('2026-11-30', { account_id: 'a', transaction_type: 'expense', amount_minor: 999 }),
+    on('2026-12-07', { account_id: 'b', transaction_type: 'expense', amount_minor: 777 }),
+    on('2026-12-08', {
+      account_id: 'a',
+      transaction_type: 'expense',
+      amount_minor: 1,
+      status: 'deleted',
+    }),
+  ]
+
+  it('counts money in and out of the account in the month, transfers by direction', () => {
+    expect(accountFlows('a', txs, '2026-12')).toEqual({ in: 2150, out: 800 })
+    expect(accountFlows('a', txs, '2026-11')).toEqual({ in: 0, out: 999 })
   })
 })
