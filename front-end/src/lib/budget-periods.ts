@@ -60,12 +60,16 @@ export function spendByCategory(txs: Transaction[], month: string): Map<string |
 }
 
 /** Net spend per month (index 0 = January) for each category (null: uncategorised) in `year`. */
-export function monthGrid(txs: Transaction[], year: number): Map<string | null, number[]> {
+export function monthGrid(
+  txs: Transaction[],
+  year: number,
+  amountOf: (t: Transaction) => number = netSpend,
+): Map<string | null, number[]> {
   const grid = new Map<string | null, number[]>()
   const prefix = `${year}-`
   for (const t of txs) {
     if (!t.transaction_date.startsWith(prefix)) continue
-    const amount = netSpend(t)
+    const amount = amountOf(t)
     if (amount === 0) continue
     const key = t.category_id ?? null
     const row = grid.get(key) ?? Array.from({ length: 12 }, () => 0)

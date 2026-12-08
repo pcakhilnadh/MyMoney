@@ -152,6 +152,9 @@ export default function App() {
                 element={<BudgetCategoryDetail />}
               />
               <Route path="/money/budgets/categories/:categoryId/edit" element={<CategoryEdit />} />
+              {/* The same pages, opened from Settings › Categories. */}
+              <Route path="/money/categories/:categoryId" element={<BudgetCategoryDetail />} />
+              <Route path="/money/categories/:categoryId/edit" element={<CategoryEdit />} />
               <Route path="/money/settings/accounts" element={<SettingsAccounts />} />
               <Route path="/money/accounts/:accountId" element={<AccountDetail />} />
               <Route path="/money/settings/categories" element={<SettingsCategories />} />

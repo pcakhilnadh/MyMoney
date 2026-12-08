@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen,
   CalendarDays,
@@ -28,6 +28,15 @@ const tabs = [
   { to: '/money/budgets', label: 'Budgets', Icon: PiggyBank },
   { to: '/money/settings', label: 'Settings', Icon: SettingsIcon },
 ]
+
+/** Pages reached from a tab that live outside its path, so the tab stays current on them. */
+const ALSO_UNDER: Record<string, string[]> = {
+  '/money/settings': ['/money/categories/', '/money/groups', '/money/accounts/'],
+}
+const isUnder = (pathname: string, to: string) =>
+  pathname === to ||
+  pathname.startsWith(`${to}/`) ||
+  (ALSO_UNDER[to] ?? []).some((prefix) => pathname.startsWith(prefix))
 
 const foodTabs = [
   { to: '/food/home', label: 'Home', Icon: House },
@@ -160,13 +169,14 @@ export default function Layout({ app }: { app: 'money' | 'food' | 'plate' | 'sha
                   <Plus size={23} strokeWidth={2.5} />
                 </Link>
               )}
-              <NavLink
+              <Link
                 to={to}
-                className={({ isActive }) =>
+                aria-current={isUnder(pathname, to) ? 'page' : undefined}
+                className={
                   isFoodHome
-                    ? `flex w-16 max-w-full flex-col items-center justify-center gap-1 py-1 text-[11px] whitespace-nowrap ${isActive ? 'font-semibold text-[#6fcf97]' : 'font-medium text-[#a9bfb5]'}`
+                    ? `flex w-16 max-w-full flex-col items-center justify-center gap-1 py-1 text-[11px] whitespace-nowrap ${isUnder(pathname, to) ? 'font-semibold text-[#6fcf97]' : 'font-medium text-[#a9bfb5]'}`
                     : `flex w-16 max-w-full flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-medium whitespace-nowrap text-primary transition-colors ${
-                        isActive ? 'bg-primary/20 ring-1 ring-primary/30' : ''
+                        isUnder(pathname, to) ? 'bg-primary/20 ring-1 ring-primary/30' : ''
                       }`
                 }
               >
@@ -183,7 +193,7 @@ export default function Layout({ app }: { app: 'money' | 'food' | 'plate' | 'sha
                   </span>
                 )}
                 {label}
-              </NavLink>
+              </Link>
             </Fragment>
           ))}
         </nav>

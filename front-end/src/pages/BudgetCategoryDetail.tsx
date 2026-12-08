@@ -1,20 +1,33 @@
 import { Pencil } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, XAxis } from 'recharts'
 import { BudgetBar } from '@/components/BudgetBar'
 import { MetalBadge, MetalCard } from '@/components/kit'
 import { PeriodPager } from '@/components/PeriodPager'
 import { TransactionList } from '@/components/TransactionList'
 import { budgetsRepo, categoriesRepo, transactionsRepo } from '@/db/repos'
+import type { CategoryType, Transaction } from '@/db/types'
 import { findBudgetFor } from '@/lib/budget'
-import { monthEnd, monthGrid, monthsSoFar, yearElapsed } from '@/lib/budget-periods'
+import { monthEnd, monthGrid, monthsSoFar, netSpend, yearElapsed } from '@/lib/budget-periods'
 import { BAR_TONES, TEXT_TONES } from '@/lib/budget-tones'
 import { formatShortMinor } from '@/lib/money'
 import { formatMonth } from '@/lib/months'
 import { currentDay, currentMonth } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
 import { BackButton } from '@/nav/BackButton'
+
+/** What a category's transactions add up to: net spend, money received, or money moved. */
+const AMOUNT_OF: Record<CategoryType, (t: Transaction) => number> = {
+  expense: netSpend,
+  income: (t) => (t.transaction_type === 'income' ? t.amount_minor : 0),
+  transfer: (t) => (t.transaction_type === 'transfer' ? t.amount_minor : 0),
+}
+const VERB: Record<CategoryType, string> = {
+  expense: 'Spent',
+  income: 'Received',
+  transfer: 'Moved',
+}
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const sectionTitle = 'text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase'
@@ -78,6 +91,10 @@ export default function BudgetCategoryDetail() {
   const { currency } = useCurrency()
   const { categoryId = '' } = useParams()
   const [params, setParams] = useSearchParams()
+  // Opened from Budgets, or from Settings › Categories (/money/categories/:id).
+  const home = useLocation().pathname.startsWith('/money/categories/')
+    ? '/money/settings/categories'
+    : '/money/budgets'
   const today = currentDay()
   const thisMonth = currentMonth()
   const thisYear = Number(thisMonth.slice(0, 4))
@@ -96,41 +113,42 @@ export default function BudgetCategoryDetail() {
 
   const category = useLiveQuery(() => categoriesRepo.get(categoryId), [categoryId])
   const budgets = useLiveQuery(() => budgetsRepo.list(), [])
-  const budget = budgets && category ? findBudgetFor(budgets, categoryId, category.name) : undefined
+  const kind: CategoryType = category?.transaction_type ?? 'expense'
+  const amountOf = AMOUNT_OF[kind]
+  const budget =
+    budgets && category && kind === 'expense'
+      ? findBudgetFor(budgets, categoryId, category.name)
+      : undefined
   const start = `${year}-01-01`
   const end = `${year + 1}-01-01`
   const txs = useLiveQuery(
     () =>
       transactionsRepo
         .listByDateRange(start, end)
-        .then((rows) =>
-          rows.filter(
-            (t) =>
-              t.category_id === categoryId &&
-              (t.transaction_type === 'expense' || t.transaction_type === 'refund'),
-          ),
-        ),
-    [start, end, categoryId],
+        .then((rows) => rows.filter((t) => t.category_id === categoryId && amountOf(t) !== 0)),
+    [start, end, categoryId, kind],
   )
 
   if (category === undefined || budgets === undefined || txs === undefined)
     return (
       <div className="space-y-4">
-        <BackButton fallback="/money/budgets" />
+        <BackButton fallback={home} />
         <p className="text-muted-foreground">Loading category…</p>
       </div>
     )
   if (!category)
     return (
       <div className="space-y-4">
-        <BackButton fallback="/money/budgets" />
+        <BackButton fallback={home} />
         <p className="text-muted-foreground">Category not found.</p>
       </div>
     )
 
   const money = (minor: number) => formatShortMinor(minor, currency)
-  const months = (monthGrid(txs, year).get(categoryId) ?? Array(12).fill(0)).map((v: number) =>
-    Math.max(v, 0),
+  const isExpense = kind === 'expense'
+  const verb = VERB[kind]
+  const months = (monthGrid(txs, year, amountOf).get(categoryId) ?? Array(12).fill(0)).map(
+    (v: number) => Math.max(v, 0),
   )
   const judged = monthsSoFar(year, today)
   const lastSpent = months.reduce((last: number, v: number, i: number) => (v > 0 ? i : last), -1)
@@ -153,10 +171,13 @@ export default function BudgetCategoryDetail() {
   const monthTxs = txs
     .filter((t) => t.transaction_date.startsWith(selected))
     .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date))
-  const monthTotal = monthTxs.reduce(
-    (s, t) => s + (t.transaction_type === 'expense' ? t.amount_minor : -t.amount_minor),
-    0,
-  )
+  const monthTotal = monthTxs.reduce((s, t) => s + amountOf(t), 0)
+  const monthsCounted = year === thisYear ? judged : 12
+  const average =
+    monthsCounted > 0
+      ? Math.round(months.slice(0, monthsCounted).reduce((s, v) => s + v, 0) / monthsCounted)
+      : 0
+  const biggest = months.reduce((best, v, i) => (v > months[best] ? i : best), 0)
   const chart = months.map((value: number, i: number) => ({ name: MONTHS[i], value, i }))
 
   function update(next: Record<string, string>) {
@@ -177,9 +198,9 @@ export default function BudgetCategoryDetail() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <BackButton fallback="/money/budgets" />
+        <BackButton fallback={home} />
         <Link
-          to={`/money/budgets/categories/${category.id}/edit`}
+          to="edit"
           className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${raised}`}
         >
           <Pencil size={12} aria-hidden="true" />
@@ -212,12 +233,28 @@ export default function BudgetCategoryDetail() {
               Overview · {formatMonth(selected, 'short')} {year}
             </h2>
             <dl className="grid grid-cols-2 gap-2.5">
-              <Figure label="Monthly budget" value={monthly === null ? null : money(monthly)} />
-              <Figure label="Yearly budget" value={annual === null ? null : money(annual)} />
+              {isExpense ? (
+                <>
+                  <Figure label="Monthly budget" value={monthly === null ? null : money(monthly)} />
+                  <Figure label="Yearly budget" value={annual === null ? null : money(annual)} />
+                </>
+              ) : (
+                <>
+                  <Figure label="Monthly average" value={money(average)} />
+                  <Figure
+                    label="Biggest month"
+                    value={
+                      months[biggest] > 0
+                        ? `${MONTHS[biggest]} · ${money(months[biggest])}`
+                        : money(0)
+                    }
+                  />
+                </>
+              )}
               <Figure
-                label={`Spent in ${formatMonth(selected, 'short')}`}
+                label={`${verb} in ${formatMonth(selected, 'short')}`}
                 value={money(monthTotal)}
-                spent={monthTotal}
+                spent={isExpense ? monthTotal : undefined}
                 limit={monthly}
                 money={money}
                 barLabel={`${category.name} monthly budget used`}
@@ -225,11 +262,11 @@ export default function BudgetCategoryDetail() {
               <Figure
                 label={
                   wholeYearSoFar
-                    ? `Spent in ${year}`
-                    : `Spent in ${year} by ${formatMonth(selected, 'short')}`
+                    ? `${verb} in ${year}`
+                    : `${verb} in ${year} by ${formatMonth(selected, 'short')}`
                 }
                 value={money(yearToSelected)}
-                spent={yearToSelected}
+                spent={isExpense ? yearToSelected : undefined}
                 limit={annual}
                 marker={yearElapsed(year, asOf)}
                 money={money}
@@ -242,7 +279,7 @@ export default function BudgetCategoryDetail() {
             <h2 className={sectionTitle}>Month by month</h2>
             <div
               role="img"
-              aria-label={`${category.name} spending by month in ${year}`}
+              aria-label={`${category.name} ${isExpense ? 'spending' : kind} by month in ${year}`}
               className="[&_.recharts-surface]:outline-none"
             >
               <ResponsiveContainer width="100%" height={150}>
@@ -336,7 +373,9 @@ export default function BudgetCategoryDetail() {
             </div>
             {monthTxs.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                Nothing spent in {category.name} in {formatMonth(selected)}.
+                {isExpense
+                  ? `Nothing spent in ${category.name} in ${formatMonth(selected)}.`
+                  : `No ${kind} in ${category.name} in ${formatMonth(selected)}.`}
               </p>
             ) : (
               <TransactionList transactions={monthTxs} />

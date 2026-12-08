@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.2.6** · API **v1**
+Version **1.2.7** · API **v1**
 
 ## Core features
 
@@ -141,6 +141,17 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.2.7 (2026-12-08)
+
+- **Every category has a details page.** In Settings › Categories, tap any expense, income or
+  transfer category to open it.
+  - **Income and transfer:** the same year card as expense categories, with no budget: monthly
+    average, biggest month, received (or moved) in the month and in the year, month by month,
+    and the month's transactions.
+  - **Edit category** for them has the Details card only (name and Visible).
+- Opened from Settings, the category pages keep **Settings** as the current tab and go back to
+  Categories. Groups and payment accounts keep Settings current too.
 
 ### 1.2.6 (2026-12-08)
 

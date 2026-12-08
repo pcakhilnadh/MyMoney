@@ -172,6 +172,28 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
     }),
   ).toBeVisible()
 
+  // Income categories open the same page, without budgets; Settings stays the current tab.
+  await page.goto('/money/settings/categories')
+  await page.getByRole('button', { name: 'Income', exact: true }).click()
+  await page.getByRole('link', { name: /^Salary/ }).click()
+  await expect(page).toHaveURL(/\/money\/categories\/[^/]+$/)
+  await expect(page.getByRole('heading', { name: 'Salary', level: 1 })).toBeVisible()
+  const incomeOverview = page.locator('dl').filter({ hasText: 'Monthly average' })
+  await expect(incomeOverview).toContainText('Biggest month')
+  await expect(incomeOverview).toContainText('Received in')
+  await expect(incomeOverview).not.toContainText('Monthly budget')
+  await expect(
+    page
+      .getByRole('navigation', { name: 'My Money navigation' })
+      .getByRole('link', { name: 'Settings', exact: true }),
+  ).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('link', { name: 'Edit category' }).click()
+  await expect(page).toHaveURL(/\/money\/categories\/[^/]+\/edit$/)
+  await expect(page.getByRole('switch', { name: 'Visible' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Allocation' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Back to Category' }).click()
+  await expect(page.getByRole('heading', { name: 'Salary', level: 1 })).toBeVisible()
+
   // Deleting the category takes its transactions and budget with it.
   await page.goto('/money/settings/categories')
   await page.getByRole('button', { name: 'Delete Renamed category' }).click()

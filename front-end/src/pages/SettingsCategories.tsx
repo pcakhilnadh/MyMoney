@@ -139,7 +139,7 @@ export default function SettingsCategories() {
                 key={category.id}
                 title={category.name}
                 subtitle={subtitle}
-                to={isExpense ? `/money/budgets/categories/${category.id}` : undefined}
+                to={`/money/categories/${category.id}`}
                 trailing={
                   <span className="flex items-center gap-4">
                     <button

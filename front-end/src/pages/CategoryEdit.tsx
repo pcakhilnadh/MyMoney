@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { Check, Pencil, X } from 'lucide-react'
 import { AllocationInput } from '@/components/AllocationInput'
 import { Button, Input, MetalBadge, MetalCard } from '@/components/kit'
@@ -25,7 +25,8 @@ export default function CategoryEdit() {
   const { categoryId = '' } = useParams()
   const cats = useLiveQuery(() => db.categories.toArray(), [])
   const budgets = useLiveQuery(() => budgetsRepo.list(), [])
-  const fallback = `/money/budgets/categories/${categoryId}`
+  // Back to the category page this was opened from (Budgets or Settings › Categories).
+  const fallback = useLocation().pathname.replace(/\/edit$/, '')
 
   const category = cats?.find((c) => c.id === categoryId && c.status !== 'deleted')
   if (cats === undefined || budgets === undefined)
