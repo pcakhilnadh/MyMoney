@@ -52,8 +52,10 @@ function PeriodToggle({ value, onChange }: { value: Period; onChange: (next: Per
 /**
  * Two tabs, as before: **Budget** tracks spending against the budgets and **Allocate** splits
  * the monthly total across categories (editing each budget in place).
- * Budget has a Month / Year toggle: the month judges each category on its monthly budget; the
- * year on its yearly budget (the monthly budget × 12), with its spend month by month.
+ * Both tabs have a Month / Year toggle. Budget: the month judges each category on its monthly
+ * budget; the year on its yearly budget (the monthly budget × 12), with its spend month by
+ * month. Allocate: the monthly plan, or as a yearly projection (× 12) next to the year's spend;
+ * yearly edits are saved monthly (÷ 12).
  * Tab, period, month and year live in the URL so going back returns to the same place.
  */
 export default function Budgets() {
@@ -67,7 +69,6 @@ export default function Budgets() {
   // `?view=year` was briefly a tab of its own.
   const period: Period =
     params.get('period') === 'year' || params.get('view') === 'year' ? 'year' : 'month'
-  const view = tab === 'allocate' ? 'allocate' : period
   const requestedMonth = params.get('month')
   const month =
     requestedMonth && /^\d{4}-\d{2}$/.test(requestedMonth) && requestedMonth <= thisMonth
@@ -81,25 +82,20 @@ export default function Budgets() {
 
   const budgets = useLiveQuery(() => budgetsRepo.list(), []) ?? []
   const cats = useLiveQuery(() => db.categories.toArray(), []) ?? []
-  // Read only what the view needs from the date index: this year and last (year), this month
-  // (allocate), or the month and the one before it (month).
-  const start =
-    view === 'year'
-      ? `${year - 1}-01-01`
-      : view === 'allocate'
-        ? `${thisMonth}-01`
-        : `${shiftMonth(month, -1)}-01`
-  const end =
-    view === 'year'
-      ? `${year + 1}-01-01`
-      : `${shiftMonth(view === 'allocate' ? thisMonth : month, 1)}-01`
+  // Read only what the view needs from the date index: the year or the month, plus the one
+  // before it for the Budget tab's comparisons.
+  const back = tab === 'budget' ? 1 : 0
+  const start = period === 'year' ? `${year - back}-01-01` : `${shiftMonth(month, -back)}-01`
+  const end = period === 'year' ? `${year + 1}-01-01` : `${shiftMonth(month, 1)}-01`
   const txs = useLiveQuery(() => transactionsRepo.listByDateRange(start, end), [start, end]) ?? []
 
   function update(next: Record<string, string>) {
     const merged = new URLSearchParams(params)
     for (const [key, value] of Object.entries(next)) merged.set(key, value)
+    if (merged.get('view') === 'year') merged.set('view', 'budget')
     setParams(merged, { replace: true })
   }
+  const editTotal = () => navigate('/money/budgets/edit?total=1')
 
   const money = (minor: number) => formatShortMinor(minor, currency)
 
@@ -127,35 +123,51 @@ export default function Budgets() {
         ]}
       />
 
-      {view === 'allocate' ? (
+      <div className="flex items-center gap-3">
+        <PeriodToggle value={period} onChange={(next) => update({ period: next })} />
+        <div className="min-w-0 flex-1">
+          {period === 'year' ? (
+            <PeriodPager
+              label={String(year)}
+              unit="year"
+              onPrev={() => update({ year: String(year - 1) })}
+              onNext={() => update({ year: String(year + 1) })}
+              canNext={year < thisYear}
+            />
+          ) : (
+            <PeriodPager
+              label={formatMonth(month)}
+              unit="month"
+              onPrev={() => update({ month: shiftMonth(month, -1) })}
+              onNext={() => update({ month: shiftMonth(month, 1) })}
+              canNext={month < thisMonth}
+            />
+          )}
+        </div>
+      </div>
+
+      {tab === 'allocate' ? (
         <BudgetAllocate
           budgets={budgets}
           cats={cats}
-          monthSpend={spendByCategory(txs, thisMonth)}
+          yearly={period === 'year'}
+          spend={spendByCategory(txs, period === 'year' ? `${year}-` : month)}
+          spendLabel={
+            period === 'year'
+              ? year === thisYear
+                ? 'this year'
+                : `in ${year}`
+              : month === thisMonth
+                ? 'this month'
+                : `in ${formatMonth(month, 'short')}`
+          }
           currency={currency}
-          onEditTotal={() => navigate('/money/budgets/edit?total=1')}
+          onEditTotal={editTotal}
         />
-      ) : view === 'month' ? (
+      ) : period === 'month' ? (
         renderMonthView()
       ) : (
-        <>
-          <div className="flex items-center gap-3">
-            <PeriodToggle
-              value={period}
-              onChange={(next) => update({ view: 'budget', period: next })}
-            />
-            <div className="min-w-0 flex-1">
-              <PeriodPager
-                label={String(year)}
-                unit="year"
-                onPrev={() => update({ year: String(year - 1) })}
-                onNext={() => update({ year: String(year + 1) })}
-                canNext={year < thisYear}
-              />
-            </div>
-          </div>
-          {renderYearView()}
-        </>
+        renderYearView()
       )}
     </div>
   )
@@ -177,7 +189,7 @@ export default function Budgets() {
           elapsed: data.elapsed,
         }}
         currency={currency}
-        onEdit={() => navigate('/money/budgets/edit?total=1')}
+        onEdit={editTotal}
         onAddBudget={() => update({ view: 'allocate' })}
         chart={
           <MonthStrip
@@ -222,37 +234,20 @@ export default function Budgets() {
       fmt: money,
     })
     return (
-      <>
-        <div className="flex items-center gap-3">
-          <PeriodToggle
-            value={period}
-            onChange={(next) => update({ view: 'budget', period: next })}
-          />
-          <div className="min-w-0 flex-1">
-            <PeriodPager
-              label={formatMonth(month)}
-              unit="month"
-              onPrev={() => update({ month: shiftMonth(month, -1) })}
-              onNext={() => update({ month: shiftMonth(month, 1) })}
-              canNext={month < thisMonth}
-            />
-          </div>
-        </div>
-        <BudgetOverview
-          data={insights}
-          scope={{
-            kind: 'month',
-            label: formatMonth(month),
-            query: `month=${month}`,
-            step: dayOfMonth,
-            steps: daysInMonth,
-            elapsed: dayOfMonth / daysInMonth,
-          }}
-          currency={currency}
-          onEdit={() => navigate('/money/budgets/edit?total=1')}
-          onAddBudget={() => update({ view: 'allocate' })}
-        />
-      </>
+      <BudgetOverview
+        data={insights}
+        scope={{
+          kind: 'month',
+          label: formatMonth(month),
+          query: `month=${month}`,
+          step: dayOfMonth,
+          steps: daysInMonth,
+          elapsed: dayOfMonth / daysInMonth,
+        }}
+        currency={currency}
+        onEdit={editTotal}
+        onAddBudget={() => update({ view: 'allocate' })}
+      />
     )
   }
 }

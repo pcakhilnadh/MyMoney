@@ -156,8 +156,14 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   of the total, and separate cards for allocated categories, categories spent in without a
   budget, and categories with no spend and no budget. Set or change a budget inline, with the %
   presets and slider; going over the total is a warning, not a block.
-- **Category budgets are monthly.** The yearly budget is shown as monthly × 12 and isn't
-  editable.
+- **Allocate has the Month / Year toggle too.** Year shows the plan as a projection (the total
+  and each allocation × 12) next to the year's spending.
+- **Budgets are always monthly.** The yearly figure is a projection (monthly × 12). Entering a
+  yearly amount for a category in Allocate › Year saves it ÷ 12, rounded up to the paisa so the
+  year is never short: ₹1,00,000 a year is ₹8,333.34 a month.
+- **Monthly budget page** (Edit budget): one monthly amount with its projected yearly budget,
+  and a split card showing how much is allocated to categories and how much is unallocated (or
+  over-allocated).
 - **Add budget** opens the editor with a category picker.
 - **Category page:** a simpler title and an overview of monthly budget, yearly budget, spent in
   the month and spent in the year (each spend against its budget), then the 12-month chart and

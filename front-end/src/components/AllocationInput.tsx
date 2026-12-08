@@ -21,6 +21,7 @@ export function AllocationInput({
   available,
   currency,
   label = 'Monthly limit',
+  totalLabel = 'monthly budget',
 }: {
   value: number
   onChange: (minor: number) => void
@@ -28,6 +29,8 @@ export function AllocationInput({
   available: number
   currency: CurrencyCode
   label?: string
+  /** What `total` is called, e.g. "monthly budget" or "yearly budget". */
+  totalLabel?: string
 }) {
   const format = (minor: number) => (minor ? (minor / 100).toString() : '')
   // While the field is focused it shows exactly what was typed; otherwise it mirrors `value`,
@@ -88,7 +91,7 @@ export function AllocationInput({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-          <span>Share of monthly budget</span>
+          <span>Share of {totalLabel}</span>
           <span className="money">{formatCompactMinor(total, currency)}</span>
         </div>
         <input
@@ -98,7 +101,7 @@ export function AllocationInput({
           step={1}
           value={Math.round(fillPercent)}
           disabled={maxPercent === 0}
-          aria-label={`${label} as a percentage of the monthly budget`}
+          aria-label={`${label} as a percentage of the ${totalLabel}`}
           aria-valuetext={`${Math.round(fillPercent)}% of ${formatMinor(total, currency)}`}
           onChange={(event) => {
             // Dragging can never go past what is left; typing can, and is warned about.
@@ -121,7 +124,7 @@ export function AllocationInput({
                 type="button"
                 disabled={!fits}
                 aria-pressed={selected}
-                title={fits ? undefined : 'More than what is left of the monthly budget'}
+                title={fits ? undefined : `More than what is left of the ${totalLabel}`}
                 onClick={() => setAmount(amount)}
                 className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                   selected

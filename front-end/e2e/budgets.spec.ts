@@ -96,8 +96,12 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
 
   // The monthly total.
   await page.getByRole('button', { name: 'Set monthly budget' }).click()
-  await page.getByLabel('Monthly total').fill('100000')
-  await page.getByRole('button', { name: 'Save monthly total' }).click()
+  await page.getByRole('textbox', { name: 'Monthly budget' }).fill('100000')
+  await expect(page.getByText('₹12,00,000.00', { exact: true })).toBeVisible()
+  const split = page.getByRole('region', { name: 'Split across categories' })
+  await expect(split).toContainText('Allocated to 0 categories₹0.00')
+  await expect(split).toContainText('Unallocated₹1,00,000.00')
+  await page.getByRole('button', { name: 'Save monthly budget' }).click()
   await expect(page).toHaveURL(/\/money\/budgets$/)
 
   // Add budget opens the editor with a category to pick.
@@ -125,6 +129,35 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await expect(allocated.getByText('₹1.2L a year · 10% of total')).toBeVisible()
   await expect(page.getByText('₹90K', { exact: true })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('allocate.png'), fullPage: true })
+
+  // The monthly budget page shows the split: allocated vs unallocated.
+  await page.getByRole('button', { name: 'Edit monthly budget' }).click()
+  await expect(split).toContainText('Allocated to 1 category₹10,000.00')
+  await expect(split).toContainText('Unallocated₹90,000.00')
+  await page.getByRole('textbox', { name: 'Monthly budget' }).fill('5000')
+  await expect(split).toContainText('Over-allocated by₹5,000.00')
+  await page.screenshot({ path: test.info().outputPath('edit-budget.png'), fullPage: true })
+  await page.goBack()
+
+  // Allocate, year: the plan × 12 next to the year's spend; edits are yearly, saved monthly.
+  const periodToggle = page.getByRole('group', { name: 'Budget period' })
+  await periodToggle.getByRole('button', { name: 'Year' }).click()
+  await expect(page.getByRole('heading', { name: 'Yearly plan' })).toBeVisible()
+  await expect(page.getByText('₹10.8L', { exact: true })).toBeVisible()
+  await expect(page.getByText('₹50K spent this year', { exact: true })).toBeVisible()
+  await expect(allocated.getByText('₹10K a month · 10% of total', { exact: false })).toBeVisible()
+  await allocated.getByRole('button', { name: `Edit ${NAME} budget` }).click()
+  const yearlyField = page.getByRole('textbox', { name: 'Yearly budget' })
+  await expect(yearlyField).toHaveValue('120000')
+  // ₹1,00,000 a year is saved as ₹8,333.34 a month (rounded up to the paisa).
+  await yearlyField.fill('100000')
+  await expect(page.getByText('₹8,333.34', { exact: true })).toBeVisible()
+  await yearlyField.fill('120000')
+  await expect(page.getByText('₹10,000.00', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Save budget' }).click()
+  await page.screenshot({ path: test.info().outputPath('allocate-year.png'), fullPage: true })
+  await periodToggle.getByRole('button', { name: 'Month' }).click()
+  await expect(allocated.getByText('₹1.2L a year · 10% of total')).toBeVisible()
 
   // Budget, month: ₹50K against ₹10K is over for the month.
   await page.getByRole('tab', { name: 'Budget', exact: true }).click()

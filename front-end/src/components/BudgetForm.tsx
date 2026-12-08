@@ -1,18 +1,24 @@
 import { useState } from 'react'
-import { Button, CurrencyInput, MetalCard, PageHeader } from '@/components/kit'
+import { Button, CurrencyInput, MetalCard } from '@/components/kit'
 import { AllocationInput } from '@/components/AllocationInput'
 import { useDialog } from '@/components/DialogProvider'
 import { budgetsRepo } from '@/db/repos'
 import type { Budget, Category } from '@/db/types'
-import { findTotalBudget, overAllocationAfter, totalAllocated } from '@/lib/budget'
+import {
+  findTotalBudget,
+  monthlyFromYearly,
+  overAllocationAfter,
+  totalAllocated,
+} from '@/lib/budget'
 import { TEXT_TONES } from '@/lib/budget-tones'
 import { formatMinor } from '@/lib/money'
 import { currentMonth } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
 
 /**
- * A category's monthly budget, with its yearly figure (× 12, not editable) and how it fits the
- * monthly total. Full page in the editor; `inline` drops the heading for use inside a list.
+ * A category's budget, always stored monthly. Entered as a monthly amount (the yearly figure is
+ * × 12), or with `yearly` as a yearly amount that is saved as ÷ 12, rounded up to the paisa.
+ * Full page in the editor; `inline` drops the heading for use inside a list.
  */
 export function BudgetForm({
   category,
@@ -20,6 +26,7 @@ export function BudgetForm({
   existing,
   onDone,
   inline = false,
+  yearly = false,
 }: {
   category: Category
   budgets: Budget[]
@@ -27,24 +34,30 @@ export function BudgetForm({
   /** Called after saving, removing or cancelling (`removed` when the budget was deleted). */
   onDone: (result: 'saved' | 'removed' | 'cancelled') => void
   inline?: boolean
+  /** Enter a yearly amount instead of a monthly one. */
+  yearly?: boolean
 }) {
   const { currency } = useCurrency()
   const { confirm } = useDialog()
-  const [amount, setAmount] = useState(existing?.amount_minor ?? 0)
+  const factor = yearly ? 12 : 1
+  // What the field shows, in the form's unit; `monthly` is what gets saved.
+  const [amount, setAmount] = useState((existing?.amount_minor ?? 0) * factor)
+  const monthly = yearly ? monthlyFromYearly(amount) : amount
   const money = (minor: number) => formatMinor(minor, currency)
   const total = findTotalBudget(budgets)
-  const over = amount > 0 ? overAllocationAfter(budgets, amount, existing?.id) : 0
+  const over = monthly > 0 ? overAllocationAfter(budgets, monthly, existing?.id) : 0
   const available = total
-    ? Math.max(total.amount_minor - totalAllocated(budgets, existing?.id), 0)
+    ? Math.max(total.amount_minor - totalAllocated(budgets, existing?.id), 0) * factor
     : 0
+  const unit = yearly ? 'Yearly' : 'Monthly'
 
   async function save() {
-    if (amount <= 0) return
+    if (monthly <= 0) return
     const values = {
       group_id: null,
       category_id: category.id,
       name: category.name,
-      amount_minor: amount,
+      amount_minor: monthly,
       currency,
       period: 'monthly' as const,
       period_start: existing?.period_start ?? `${currentMonth()}-01`,
@@ -74,38 +87,40 @@ export function BudgetForm({
     <>
       {total ? (
         <AllocationInput
-          label="Monthly budget"
+          label={`${unit} budget`}
+          totalLabel={`${unit.toLowerCase()} total`}
           value={amount}
           onChange={setAmount}
-          total={total.amount_minor}
+          total={total.amount_minor * factor}
           available={available}
           currency={currency}
         />
       ) : (
-        <CurrencyInput label="Monthly budget" value={amount} onChange={setAmount} />
+        <CurrencyInput label={`${unit} budget`} value={amount} onChange={setAmount} />
       )}
       <dl className="grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-xs">
         <div>
-          <dt className="text-muted-foreground">Yearly budget</dt>
-          <dd className="money mt-0.5 font-semibold" aria-label="Yearly budget">
-            {money(amount * 12)}
-          </dd>
+          <dt className="text-muted-foreground">
+            {yearly ? 'Saved monthly budget' : 'Projected yearly budget'}
+          </dt>
+          <dd className="money mt-0.5 font-semibold">{money(yearly ? monthly : amount * 12)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">Monthly total</dt>
+          <dt className="text-muted-foreground">Overall {unit.toLowerCase()} budget</dt>
           <dd className="money mt-0.5 font-semibold">
-            {total ? money(total.amount_minor) : 'Not set'}
+            {total ? money(total.amount_minor * factor) : 'Not set'}
           </dd>
         </div>
       </dl>
       {over > 0 && (
         <p className="text-xs" style={{ color: TEXT_TONES.near }}>
-          {money(over)} over the monthly total.
+          Over-allocated: categories would take {money(over * factor)} more than the overall{' '}
+          {unit.toLowerCase()} budget.
         </p>
       )}
     </>
   )
-  const canSave = amount > 0
+  const canSave = monthly > 0
 
   if (inline)
     return (
@@ -133,7 +148,7 @@ export function BudgetForm({
 
   return (
     <>
-      <PageHeader title={`${category.name} budget`} />
+      <h1 className="text-xl leading-tight font-semibold tracking-tight">{category.name} budget</h1>
       <MetalCard className="space-y-4 p-4">{fields}</MetalCard>
       <Button className="w-full" disabled={!canSave} onClick={() => void save()}>
         Save budget

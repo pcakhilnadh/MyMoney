@@ -19,30 +19,39 @@ const raised =
 const rowKey = (row: AllocationRow) => row.budget?.id ?? row.categoryId ?? row.name
 
 /**
- * The plan for every month: the monthly total split across categories. Each category shows
- * its monthly budget (and the yearly figure, × 12) and can be set or changed right in the list.
+ * The plan: the monthly total split across categories, set or changed right in the list.
+ * Budgets are always monthly; `yearly` shows the plan as a projection (× 12) next to the
+ * year's spending, and edits there take yearly amounts that are saved monthly (÷ 12).
  */
 export function BudgetAllocate({
   budgets,
   cats,
-  monthSpend,
+  spend,
+  spendLabel,
+  yearly = false,
   currency,
   onEditTotal,
 }: {
   budgets: Budget[]
   cats: Category[]
-  /** Net spend this month by category id, as a guide while allocating. */
-  monthSpend: Map<string | null, number>
+  /** Net spend in the month or year shown, by category id. */
+  spend: Map<string | null, number>
+  /** e.g. "this month", "in Nov", "in 2026". */
+  spendLabel: string
+  yearly?: boolean
   currency: CurrencyCode
   onEditTotal: () => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const money = (minor: number) => formatShortMinor(minor, currency)
+  const f = yearly ? 12 : 1
+  const unit = yearly ? 'year' : 'month'
   const plan = allocationPlan(budgets, cats)
   const { total, allocated, left, over } = plan
   const budgeted = plan.rows.filter((r) => r.budget)
-  const spentIn = (r: AllocationRow) => Math.max(monthSpend.get(r.categoryId) ?? 0, 0)
-  // Without a budget: where money went this month (most first), then everything untouched.
+  const spentIn = (r: AllocationRow) => Math.max(spend.get(r.categoryId) ?? 0, 0)
+  const totalSpent = [...spend.values()].reduce((sum, v) => sum + Math.max(v, 0), 0)
+  // Without a budget: where money went (most first), then everything untouched.
   const spentUnbudgeted = plan.rows
     .filter((r) => !r.budget && spentIn(r) > 0)
     .sort((a, b) => spentIn(b) - spentIn(a))
@@ -50,31 +59,40 @@ export function BudgetAllocate({
   const byId = new Map(cats.map((c) => [c.id, c]))
 
   // The split bar: each budgeted category's share of the total, then what's left.
-  const scale = Math.max(total ?? 0, allocated, 1)
+  const scale = Math.max(total ?? 0, allocated, 1) * f
   const segments = [
     ...budgeted.map((r, i) => ({
       key: rowKey(r),
       label: r.name,
-      value: r.perMonth,
+      value: r.perMonth * f,
       color: SLOTS[i] ?? OTHER,
     })),
     ...(left > 0
-      ? [{ key: 'left', label: 'Left to allocate', value: left, color: 'rgba(255,255,255,0.08)' }]
+      ? [
+          {
+            key: 'left',
+            label: 'Left to allocate',
+            value: left * f,
+            color: 'rgba(255,255,255,0.08)',
+          },
+        ]
       : []),
   ]
 
   function renderRow(row: AllocationRow, color: string | null) {
     const key = rowKey(row)
     const category = row.categoryId ? byId.get(row.categoryId) : undefined
-    const spent = Math.max(monthSpend.get(row.categoryId) ?? 0, 0)
+    const spent = spentIn(row)
     const isOpen = open === key
     const detail = row.budget
       ? [
-          `${money(row.perMonth * 12)} a year`,
+          yearly ? `${money(row.perMonth)} a month` : `${money(row.perMonth * 12)} a year`,
           total ? `${Math.round(row.share * 100)}% of total` : null,
         ]
       : []
-    const meta = [...detail, spent > 0 ? `${money(spent)} spent this month` : null].filter(Boolean)
+    const meta = [...detail, spent > 0 ? `${money(spent)} spent ${spendLabel}` : null].filter(
+      Boolean,
+    )
     return (
       <li key={key} className="py-2.5">
         <div className="flex items-center gap-3">
@@ -102,8 +120,10 @@ export function BudgetAllocate({
           </div>
           {row.budget && (
             <span className="money shrink-0 text-sm font-semibold">
-              {money(row.perMonth)}
-              <span className="text-[11px] font-normal text-muted-foreground">/mo</span>
+              {money(row.perMonth * f)}
+              <span className="text-[11px] font-normal text-muted-foreground">
+                {yearly ? '/yr' : '/mo'}
+              </span>
             </span>
           )}
           {category && (
@@ -121,8 +141,9 @@ export function BudgetAllocate({
         {isOpen && category && (
           <div className="mt-3 rounded-xl border border-white/10 bg-black/15 p-3">
             <BudgetForm
-              key={key}
+              key={`${key}-${unit}`}
               inline
+              yearly={yearly}
               category={category}
               budgets={budgets}
               existing={row.budget ?? undefined}
@@ -139,7 +160,7 @@ export function BudgetAllocate({
       <MetalCard className="p-4">
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className={sectionTitle}>Monthly plan</h2>
+            <h2 className={sectionTitle}>{yearly ? 'Yearly plan' : 'Monthly plan'}</h2>
             <button
               type="button"
               onClick={onEditTotal}
@@ -166,17 +187,23 @@ export function BudgetAllocate({
                   className="money text-2xl font-bold tracking-tight"
                   style={{ color: over > 0 ? TEXT_TONES.over : undefined }}
                 >
-                  {money(over > 0 ? over : left)}
+                  {money((over > 0 ? over : left) * f)}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  <span className="money font-semibold text-foreground">{money(allocated)}</span> of{' '}
-                  <span className="money">{money(total)}</span> a month allocated to{' '}
+                  <span className="money font-semibold text-foreground">
+                    {money(allocated * f)}
+                  </span>{' '}
+                  of <span className="money">{money(total * f)}</span> a {unit} allocated to{' '}
                   {budgeted.length} {budgeted.length === 1 ? 'category' : 'categories'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  <span className="money font-semibold text-foreground">{money(totalSpent)}</span>{' '}
+                  spent {spendLabel}
                 </p>
               </div>
               <div
                 role="img"
-                aria-label={`Monthly total split: ${segments
+                aria-label={`${yearly ? 'Yearly' : 'Monthly'} total split: ${segments
                   .map((s) => `${s.label} ${money(s.value)}`)
                   .join(', ')}`}
                 className="flex h-2.5 gap-[2px] overflow-hidden rounded-full bg-white/[0.04]"

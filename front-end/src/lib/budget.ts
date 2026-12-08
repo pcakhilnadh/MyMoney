@@ -35,6 +35,14 @@ export function findBudgetFor(
   )
 }
 
+/**
+ * The monthly amount stored for a yearly figure. Budgets are always monthly; a yearly entry is
+ * split into 12, rounding up to the paisa so the year (monthly × 12) is never short.
+ */
+export function monthlyFromYearly(yearlyMinor: number): number {
+  return Math.ceil(yearlyMinor / 12)
+}
+
 /** How much of the monthly total the category budgets take. */
 export function totalAllocated(budgets: Budget[], excludeId?: string | null): number {
   return categoryBudgets(budgets)

@@ -5,6 +5,7 @@ import {
   categoryBudgets,
   findBudgetFor,
   findTotalBudget,
+  monthlyFromYearly,
   overAllocationAfter,
   totalAllocated,
   totalBudgetError,
@@ -25,6 +26,15 @@ describe('budgets', () => {
     expect(findBudgetFor(all, 'c2')?.id).toBe('b')
     expect(findBudgetFor(all, 'c9', 'Food')?.id).toBe('a')
     expect(findBudgetFor(all, 'c9')).toBeUndefined()
+  })
+})
+
+describe('yearly entries', () => {
+  it('store a monthly amount, rounding the paisa up so the year is covered', () => {
+    expect(monthlyFromYearly(12_000_000)).toBe(1_000_000)
+    // ₹1,00,000 a year: ₹8,333.34 a month, ₹1,00,000.08 projected.
+    expect(monthlyFromYearly(10_000_000)).toBe(833_334)
+    expect(monthlyFromYearly(10_000_000) * 12).toBeGreaterThanOrEqual(10_000_000)
   })
 })
 

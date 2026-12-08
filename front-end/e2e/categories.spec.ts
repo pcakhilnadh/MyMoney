@@ -96,8 +96,8 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
   // With a ₹500 monthly total, the editor's presets and slider work off it.
   await page.goto('/money/budgets')
   await page.getByRole('button', { name: 'Set monthly budget' }).click()
-  await page.getByRole('textbox', { name: 'Monthly total' }).fill('500')
-  await page.getByRole('button', { name: 'Save monthly total' }).click()
+  await page.getByRole('textbox', { name: 'Monthly budget' }).fill('500')
+  await page.getByRole('button', { name: 'Save monthly budget' }).click()
   await expect(
     page.getByRole('region', { name: 'Over allocation' }).getByRole('link', {
       name: /^Test category: /,
