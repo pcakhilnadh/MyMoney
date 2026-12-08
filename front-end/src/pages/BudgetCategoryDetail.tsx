@@ -1,74 +1,126 @@
-import { useState } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
-import { useDialog } from '@/components/DialogProvider'
+import { Pencil, Plus } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-import { Button, Card, PageHeader } from '@/components/kit'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, XAxis } from 'recharts'
+import { BudgetBar } from '@/components/BudgetBar'
+import { MetalBadge, MetalCard } from '@/components/kit'
+import { PeriodPager } from '@/components/PeriodPager'
 import { TransactionList } from '@/components/TransactionList'
 import { budgetsRepo, categoriesRepo, transactionsRepo } from '@/db/repos'
-import { AllocationInput } from '@/components/AllocationInput'
-import { allocationError, categoryBudgets, findTotalBudget, totalAllocated } from '@/lib/budget'
-import { hideCategory, showCategory } from '@/lib/hide-category'
-import { formatMinor } from '@/lib/money'
-import { currentMonth } from '@/lib/summary'
+import { findBudgetFor } from '@/lib/budget'
+import { monthEnd, monthGrid, monthsSoFar, yearElapsed } from '@/lib/budget-periods'
+import { BAR_TONES, TEXT_TONES } from '@/lib/budget-tones'
+import { formatShortMinor } from '@/lib/money'
+import { formatMonth } from '@/lib/months'
+import { currentDay, currentMonth } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
 import { BackButton } from '@/nav/BackButton'
 
-const MONTH_LABELS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-]
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const sectionTitle = 'text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase'
+const raised =
+  'bg-gradient-to-br from-[#2a3260] to-[#1a2147] shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_4px_rgba(148,176,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform,box-shadow] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 
+/** One figure in the overview: a budget, or spend with a bar against its budget. */
+function Figure({
+  label,
+  value,
+  spent,
+  limit,
+  marker,
+  money,
+  barLabel,
+}: {
+  label: string
+  /** null: no budget set. */
+  value: string | null
+  spent?: number
+  limit?: number | null
+  marker?: number
+  money?: (minor: number) => string
+  barLabel?: string
+}) {
+  const hasBar = spent !== undefined && limit != null && limit > 0 && money
+  const left = hasBar ? limit - spent : 0
+  return (
+    <div className="min-w-0 rounded-xl bg-white/[0.035] px-3 py-2.5">
+      <dt className="truncate text-[11px] text-muted-foreground">{label}</dt>
+      <dd
+        className={`money mt-0.5 truncate text-lg leading-tight font-semibold ${value === null ? 'text-muted-foreground' : ''}`}
+      >
+        {value ?? 'Not set'}
+      </dd>
+      {hasBar && (
+        <dd className="mt-2 space-y-1">
+          <BudgetBar spent={spent} limit={limit} marker={marker} label={barLabel ?? label} />
+          <p
+            className="money truncate text-[11px] font-medium"
+            style={{ color: left < 0 ? TEXT_TONES.over : undefined }}
+          >
+            {left < 0 ? (
+              `${money(-left)} over`
+            ) : (
+              <span className="text-muted-foreground">{money(left)} left</span>
+            )}
+          </p>
+        </dd>
+      )}
+    </div>
+  )
+}
+
+/**
+ * One category over a year: judged on its yearly budget (the monthly budget × 12), spend
+ * month by month, and the transactions behind any month you pick.
+ * `?year=` picks the year and `?month=YYYY-MM` the month whose transactions are listed.
+ */
 export default function BudgetCategoryDetail() {
   const { currency } = useCurrency()
-  const { confirm } = useDialog()
   const { categoryId = '' } = useParams()
-  const [settingBudget, setSettingBudget] = useState(false)
-  const [amount, setAmount] = useState(0)
-  const [saveError, setSaveError] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const today = currentDay()
+  const thisMonth = currentMonth()
+  const thisYear = Number(thisMonth.slice(0, 4))
+  const requestedMonth = params.get('month')
+  const validMonth =
+    requestedMonth && /^\d{4}-\d{2}$/.test(requestedMonth) && requestedMonth <= thisMonth
+      ? requestedMonth
+      : null
+  const requestedYear = Number(params.get('year'))
+  const year =
+    Number.isInteger(requestedYear) && requestedYear > 1999 && requestedYear <= thisYear
+      ? requestedYear
+      : validMonth
+        ? Number(validMonth.slice(0, 4))
+        : thisYear
+
   const category = useLiveQuery(() => categoriesRepo.get(categoryId), [categoryId])
   const budgets = useLiveQuery(() => budgetsRepo.list(), [])
-  const transactions = useLiveQuery(() => transactionsRepo.listByDate(), [])
-  const month = currentMonth()
+  const budget = budgets && category ? findBudgetFor(budgets, categoryId, category.name) : undefined
+  const start = `${year}-01-01`
+  const end = `${year + 1}-01-01`
+  const txs = useLiveQuery(
+    () =>
+      transactionsRepo
+        .listByDateRange(start, end)
+        .then((rows) =>
+          rows.filter(
+            (t) =>
+              t.category_id === categoryId &&
+              (t.transaction_type === 'expense' || t.transaction_type === 'refund'),
+          ),
+        ),
+    [start, end, categoryId],
+  )
 
-  if (category === undefined || budgets === undefined || transactions === undefined)
+  if (category === undefined || budgets === undefined || txs === undefined)
     return (
       <div className="space-y-4">
         <BackButton fallback="/money/budgets" />
         <p className="text-muted-foreground">Loading category…</p>
       </div>
     )
-
-  const totalBudget = findTotalBudget(budgets)
-  const budget = categoryBudgets(budgets).find(
-    (item) =>
-      item.category_id === categoryId || (!item.category_id && item.name === category?.name),
-  )
-  const allocationBlocker = allocationError(budgets, amount > 0 ? amount : 0)
-  const categoryName = category?.name ?? budget?.name
-
-  if (!categoryName)
+  if (!category)
     return (
       <div className="space-y-4">
         <BackButton fallback="/money/budgets" />
@@ -76,315 +128,222 @@ export default function BudgetCategoryDetail() {
       </div>
     )
 
-  const monthTransactions = transactions.filter(
-    (transaction) =>
-      transaction.category_id === categoryId &&
-      transaction.transaction_date.startsWith(month) &&
-      (transaction.transaction_type === 'expense' || transaction.transaction_type === 'refund'),
+  const money = (minor: number) => formatShortMinor(minor, currency)
+  const months = (monthGrid(txs, year).get(categoryId) ?? Array(12).fill(0)).map((v: number) =>
+    Math.max(v, 0),
   )
-  const spent = monthTransactions.reduce(
-    (total, transaction) =>
-      total +
-      (transaction.transaction_type === 'expense'
-        ? transaction.amount_minor
-        : -transaction.amount_minor),
+  const judged = monthsSoFar(year, today)
+  const lastSpent = months.reduce((last: number, v: number, i: number) => (v > 0 ? i : last), -1)
+  const selected =
+    validMonth && validMonth.startsWith(`${year}-`)
+      ? validMonth
+      : year === thisYear
+        ? thisMonth
+        : `${year}-${String((lastSpent >= 0 ? lastSpent : 11) + 1).padStart(2, '0')}`
+  // The overview follows the selected month: that month, and the year up to the end of it.
+  const selectedIndex = Number(selected.slice(5, 7)) - 1
+  const yearToSelected = months
+    .slice(0, selectedIndex + 1)
+    .reduce((s: number, v: number) => s + v, 0)
+  const asOf = selected === thisMonth ? today : monthEnd(selected)
+  const wholeYearSoFar = selected === thisMonth || selectedIndex === 11
+  // The yearly budget is the monthly budget × 12; the year is judged on it.
+  const monthly = budget?.amount_minor ?? null
+  const annual = monthly === null ? null : monthly * 12
+  const monthTxs = txs
+    .filter((t) => t.transaction_date.startsWith(selected))
+    .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date))
+  const monthTotal = monthTxs.reduce(
+    (s, t) => s + (t.transaction_type === 'expense' ? t.amount_minor : -t.amount_minor),
     0,
   )
-  const currentYear = month.slice(0, 4)
-  const spentThisYear = transactions
-    .filter(
-      (transaction) =>
-        transaction.category_id === categoryId &&
-        transaction.transaction_date.startsWith(`${currentYear}-`) &&
-        (transaction.transaction_type === 'expense' || transaction.transaction_type === 'refund'),
-    )
-    .reduce(
-      (total, transaction) =>
-        total +
-        (transaction.transaction_type === 'expense'
-          ? transaction.amount_minor
-          : -transaction.amount_minor),
-      0,
-    )
-  const remainder = budget ? budget.amount_minor - spent : null
-  const [year, monthNumber] = month.split('-').map(Number)
-  const sixMonthSpending = Array.from({ length: 6 }, (_, index) => {
-    const absoluteMonth = year * 12 + monthNumber - 1 - (5 - index)
-    const monthYear = Math.floor(absoluteMonth / 12)
-    const monthIndex = absoluteMonth % 12
-    const key = `${monthYear}-${String(monthIndex + 1).padStart(2, '0')}`
-    const monthSpend = transactions
-      .filter(
-        (transaction) =>
-          transaction.category_id === categoryId &&
-          transaction.transaction_date.startsWith(key) &&
-          (transaction.transaction_type === 'expense' || transaction.transaction_type === 'refund'),
-      )
-      .reduce(
-        (total, transaction) =>
-          total +
-          (transaction.transaction_type === 'expense'
-            ? transaction.amount_minor
-            : -transaction.amount_minor),
-        0,
-      )
-    return {
-      month: MONTH_LABELS[monthIndex],
-      spending: Math.max(monthSpend, 0),
-      budget: budget?.amount_minor ?? null,
-    }
-  })
+  const chart = months.map((value: number, i: number) => ({ name: MONTHS[i], value, i }))
 
-  async function saveBudget() {
-    if (!category || amount <= 0) return
-    const blocker = allocationError(budgets ?? [], amount)
-    if (blocker) {
-      setSaveError(blocker)
-      return
-    }
-    setSaveError(null)
-    try {
-      await budgetsRepo.create({
-        group_id: null,
-        category_id: category.id,
-        name: category.name,
-        amount_minor: amount,
-        currency,
-        period: 'monthly',
-        period_start: `${month}-01`,
-        period_end: null,
-        alert_threshold_percent: 80,
-        is_active: true,
-      })
-      setAmount(0)
-      setSettingBudget(false)
-    } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'Unable to save this budget.')
-    }
+  function update(next: Record<string, string>) {
+    const merged = new URLSearchParams(params)
+    for (const [key, value] of Object.entries(next)) merged.set(key, value)
+    setParams(merged, { replace: true })
+  }
+  const pick = (i: number) => {
+    if (i < judged) update({ month: `${year}-${String(i + 1).padStart(2, '0')}` })
+  }
+  const changeYear = (next: number) => {
+    const merged = new URLSearchParams(params)
+    merged.set('year', String(next))
+    merged.delete('month')
+    setParams(merged, { replace: true })
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <BackButton fallback="/money/budgets" />
-        {category && (
-          <Button
-            size="sm"
-            variant="outline"
-            aria-label={`${category.is_hidden ? 'Show' : 'Hide'} ${category.name}`}
-            onClick={async () => {
-              if (category.is_hidden) return void showCategory(category)
-              if (
-                budget &&
-                !(await confirm({
-                  title: `Hide ${category.name}?`,
-                  message: `This also clears its ${formatMinor(budget.amount_minor, currency)} allocation. You can unhide it later and allocate again.`,
-                  confirmLabel: 'Hide category',
-                }))
-              )
-                return
-              await hideCategory(category, budgets)
-            }}
-          >
-            {category.is_hidden ? <EyeOff size={14} /> : <Eye size={14} />}
-            {category.is_hidden ? 'Hidden · Show' : 'Hide'}
-          </Button>
-        )}
-      </div>
-      <PageHeader
-        title={categoryName}
-        subtitle={
-          category?.is_hidden ? 'Hidden from budgets and new transactions' : 'Category Breakdown'
-        }
-      />
-
-      <Card className="space-y-4">
-        <div className="grid grid-cols-3 gap-3">
-          <div className="min-w-0">
-            <p className="text-[9px] font-medium tracking-[0.16em] text-white/45 uppercase">
-              This Month
-            </p>
-            <p className="money mt-1 truncate text-sm font-medium text-white/80">
-              {formatMinor(spent, currency)}
-            </p>
-          </div>
-          <div className="min-w-0">
-            <p className="text-[9px] font-medium tracking-[0.16em] text-white/45 uppercase">
-              Remaining
-            </p>
-            <p className="money mt-1 truncate text-sm font-medium text-white/80">
-              {budget && remainder !== null ? formatMinor(Math.max(remainder, 0), currency) : '—'}
-            </p>
-          </div>
-          <div className="min-w-0">
-            <p className="text-[9px] font-medium tracking-[0.16em] text-white/45 uppercase">
-              This Year
-            </p>
-            <p className="money mt-1 truncate text-sm font-medium text-white/80">
-              {formatMinor(spentThisYear, currency)}
-            </p>
-          </div>
-        </div>
-        <div className="border-t border-white/10 pt-3">
-          <p className="text-[9px] font-medium tracking-[0.16em] text-white/45 uppercase">
-            Monthly limit
-          </p>
-          {budget && (
-            <p className="money mt-1 text-sm font-medium text-white/80">
-              {formatMinor(budget.amount_minor, currency)}
-            </p>
-          )}
-          {budget ? null : settingBudget ? (
-            <div className="mt-3 space-y-3">
-              <AllocationInput
-                value={amount}
-                onChange={setAmount}
-                total={totalBudget?.amount_minor ?? 0}
-                available={Math.max((totalBudget?.amount_minor ?? 0) - totalAllocated(budgets), 0)}
-                currency={currency}
-              />
-              <div className="flex gap-2">
-                <Button
-                  className="flex-1"
-                  aria-label={`Save ${categoryName} budget`}
-                  onClick={() => void saveBudget()}
-                  disabled={amount <= 0 || allocationBlocker !== null}
-                >
-                  Save budget
-                </Button>
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => {
-                    setSettingBudget(false)
-                    setAmount(0)
-                    setSaveError(null)
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          ) : totalBudget ? (
-            <div className="mt-2">
-              <Button size="sm" variant="outline" onClick={() => setSettingBudget(true)}>
-                Set budget
-              </Button>
-            </div>
-          ) : (
-            <p className="mt-2 text-xs text-muted-foreground">
-              Set a monthly budget on the{' '}
-              <Link to="/money/budgets" className="text-primary">
-                Budgets page
-              </Link>{' '}
-              before allocating to this category.
-            </p>
-          )}
-          {settingBudget && !budget && amount > 0 && allocationBlocker && (
-            <p className="mt-2 text-xs text-destructive">{allocationBlocker}</p>
-          )}
-        </div>
-        {saveError && <p className="text-sm text-destructive">{saveError}</p>}
-        {budget && remainder !== null && remainder < 0 && (
-          <p className="text-xs text-destructive">
-            Over budget by {formatMinor(Math.abs(remainder), currency)}
-          </p>
-        )}
-      </Card>
-
-      <Card className="space-y-3">
-        <h2 className="text-sm font-semibold">Last 6 months</h2>
-        <div
-          role="img"
-          aria-label={`Last 6 months spending for ${categoryName} compared with monthly budget`}
+        <Link
+          to={`/money/budgets/edit?category=${category.id}`}
+          className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${raised}`}
         >
-          <ResponsiveContainer width="100%" height={190}>
-            <BarChart data={sixMonthSpending} margin={{ top: 8, right: 4, bottom: 0, left: 4 }}>
-              <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.08)" />
-              <XAxis
-                dataKey="month"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: '#8e8ea0', fontSize: 11 }}
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                width={58}
-                tick={{ fill: '#8e8ea0', fontSize: 10 }}
-                tickFormatter={(value: number) => formatMinor(value, currency)}
-              />
-              <Tooltip
-                formatter={(value) => [formatMinor(Number(value), currency), 'Spent']}
-                cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                contentStyle={{
-                  background: '#1a1a23',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 8,
-                  color: '#f4f4f8',
-                  fontSize: 12,
-                }}
-                labelStyle={{ color: '#a1a1aa' }}
-              />
-              {budget && (
-                <ReferenceLine
-                  y={budget.amount_minor}
-                  stroke="#e6c879"
-                  strokeDasharray="5 4"
-                  label={{
-                    value: 'Budget',
-                    fill: '#e6c879',
-                    fontSize: 10,
-                    position: 'insideTopRight',
-                  }}
-                />
-              )}
-              <Bar dataKey="spending" name="Spent" maxBarSize={28}>
-                {sixMonthSpending.map((entry) => (
-                  <Cell
-                    key={entry.month}
-                    fill={budget && entry.spending > budget.amount_minor ? '#f18a91' : '#a7a0ff'}
-                  />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          {budget ? <Pencil size={12} aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}
+          {budget ? 'Edit budget' : 'Set budget'}
+        </Link>
+      </div>
+      <header className="flex items-center gap-3">
+        <MetalBadge label={category.name} />
+        <div className="min-w-0">
+          <h1 className="truncate text-xl leading-tight font-semibold tracking-tight">
+            {category.name}
+          </h1>
+          {category.is_hidden && <p className="mt-0.5 text-xs text-muted-foreground">Hidden</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-          {budget ? (
-            <>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 bg-[#a7a0ff]" />
-                Within budget
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="size-2.5 bg-[#f18a91]" />
-                Over budget
-              </span>
-            </>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              <span className="size-2.5 bg-[#a7a0ff]" />
-              Spending
-            </span>
-          )}
-          {budget && (
-            <span className="flex items-center gap-1.5">
-              <span className="w-4 border-t border-dashed border-[#e6c879]" />
-              Budget limit
-            </span>
-          )}
-        </div>
-      </Card>
+      </header>
 
-      <h2 className="label px-1">Transactions this month</h2>
-      {monthTransactions.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">
-          No transactions for this category this month.
-        </p>
-      ) : (
-        <TransactionList transactions={monthTransactions} />
-      )}
+      {/* One card for the year: the switcher at the top drives everything inside it. */}
+      <MetalCard className="p-4">
+        <div className="space-y-5">
+          <PeriodPager
+            label={String(year)}
+            unit="year"
+            onPrev={() => changeYear(year - 1)}
+            onNext={() => changeYear(year + 1)}
+            canNext={year < thisYear}
+          />
+
+          <section aria-label="Overview" className="space-y-3">
+            <h2 className={sectionTitle}>
+              Overview · {formatMonth(selected, 'short')} {year}
+            </h2>
+            <dl className="grid grid-cols-2 gap-2.5">
+              <Figure label="Monthly budget" value={monthly === null ? null : money(monthly)} />
+              <Figure label="Yearly budget" value={annual === null ? null : money(annual)} />
+              <Figure
+                label={`Spent in ${formatMonth(selected, 'short')}`}
+                value={money(monthTotal)}
+                spent={monthTotal}
+                limit={monthly}
+                money={money}
+                barLabel={`${category.name} monthly budget used`}
+              />
+              <Figure
+                label={
+                  wholeYearSoFar
+                    ? `Spent in ${year}`
+                    : `Spent in ${year} by ${formatMonth(selected, 'short')}`
+                }
+                value={money(yearToSelected)}
+                spent={yearToSelected}
+                limit={annual}
+                marker={yearElapsed(year, asOf)}
+                money={money}
+                barLabel={`${category.name} yearly budget used`}
+              />
+            </dl>
+          </section>
+
+          <section aria-label="Month by month" className="space-y-3 border-t border-white/10 pt-4">
+            <h2 className={sectionTitle}>Month by month</h2>
+            <div
+              role="img"
+              aria-label={`${category.name} spending by month in ${year}`}
+              className="[&_.recharts-surface]:outline-none"
+            >
+              <ResponsiveContainer width="100%" height={150}>
+                <BarChart data={chart} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    interval={0}
+                    tick={{ fill: '#8e8ea0', fontSize: 10 }}
+                    tickFormatter={(v: string) => v.slice(0, 1)}
+                  />
+                  {monthly !== null && monthly > 0 && (
+                    <ReferenceLine
+                      y={monthly}
+                      stroke="rgba(230,200,121,0.6)"
+                      strokeDasharray="4 4"
+                    />
+                  )}
+                  <Bar
+                    dataKey="value"
+                    maxBarSize={18}
+                    radius={[3, 3, 0, 0]}
+                    onClick={(entry: { payload?: { i: number } }) =>
+                      entry.payload && pick(entry.payload.i)
+                    }
+                    cursor="pointer"
+                  >
+                    {chart.map((d) => {
+                      const isSelected = selected === `${year}-${String(d.i + 1).padStart(2, '0')}`
+                      const over = monthly !== null && d.value > monthly
+                      return (
+                        <Cell
+                          key={d.i}
+                          fill={
+                            over ? BAR_TONES.over : isSelected ? 'var(--primary)' : BAR_TONES.ok
+                          }
+                          fillOpacity={isSelected ? 1 : 0.7}
+                        />
+                      )
+                    })}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            {monthly !== null && (
+              <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground/80">
+                <span aria-hidden="true" className="w-4 border-t border-dashed border-[#e6c879]" />
+                {money(monthly)} / month
+              </p>
+            )}
+            <div role="group" aria-label="Months" className="grid grid-cols-4 gap-1.5">
+              {months.map((value: number, i: number) => {
+                const key = `${year}-${String(i + 1).padStart(2, '0')}`
+                const isSelected = key === selected
+                const over = monthly !== null && value > monthly
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={i >= judged}
+                    aria-pressed={isSelected}
+                    aria-label={`${formatMonth(key)}: ${money(value)}`}
+                    onClick={() => pick(i)}
+                    className={`rounded-lg px-2 py-1.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-35 ${
+                      isSelected
+                        ? 'bg-primary/20 ring-1 ring-primary/60'
+                        : 'bg-white/[0.04] hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    <span className="block text-[10px] text-muted-foreground">{MONTHS[i]}</span>
+                    <span
+                      className="money block truncate text-xs font-semibold"
+                      style={{ color: over ? TEXT_TONES.over : undefined }}
+                    >
+                      {i < judged ? money(value) : '—'}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+
+          <section aria-label="Transactions" className="space-y-3 border-t border-white/10 pt-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className={sectionTitle}>{formatMonth(selected)}</h2>
+              <p className="text-xs text-muted-foreground">
+                <span className="money font-semibold text-foreground">{money(monthTotal)}</span> ·{' '}
+                {monthTxs.length} transaction{monthTxs.length === 1 ? '' : 's'}
+              </p>
+            </div>
+            {monthTxs.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                Nothing spent in {category.name} in {formatMonth(selected)}.
+              </p>
+            ) : (
+              <TransactionList transactions={monthTxs} />
+            )}
+          </section>
+        </div>
+      </MetalCard>
     </div>
   )
 }

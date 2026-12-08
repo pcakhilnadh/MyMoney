@@ -1,0 +1,184 @@
+import { expect, test, type Page } from '@playwright/test'
+import { fakeSignIn } from './helpers'
+
+const NAME = 'Travel (budget test)'
+const NAME_RE = NAME.replace(/[()]/g, '\\$&')
+
+/** A category with one big trip this month, written straight into the local store. */
+async function seedTrip(page: Page, month: string) {
+  await page.evaluate(
+    ({ month, name }) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('exptracker-1')
+        request.onerror = () => reject(request.error)
+        request.onsuccess = () => {
+          const db = request.result
+          const tx = db.transaction(['accounts', 'categories', 'transactions'], 'readwrite')
+          const stamp = new Date().toISOString()
+          const base = {
+            version: 1,
+            sync_state: 'synced',
+            status: 'active',
+            created_at: stamp,
+            updated_at: stamp,
+          }
+          tx.objectStore('accounts').put({
+            ...base,
+            id: 'acc-budget',
+            name: 'Budget test',
+            account_type: 'cash',
+            currency: 'INR',
+            opening_balance: 0,
+            credit_limit: null,
+            is_default: false,
+          })
+          tx.objectStore('categories').put({
+            ...base,
+            id: 'cat-travel-test',
+            name,
+            icon: 'tag',
+            color: null,
+            transaction_type: 'expense',
+            is_system: false,
+            is_hidden: false,
+          })
+          tx.objectStore('transactions').put({
+            ...base,
+            id: 'tx-trip',
+            account_id: 'acc-budget',
+            transfer_to_account_id: null,
+            category_id: 'cat-travel-test',
+            group_id: null,
+            context: 'personal',
+            transaction_type: 'expense',
+            title: 'Flights to Goa',
+            long_description: null,
+            merchant: null,
+            // ₹50,000: five times a ₹10,000 monthly figure.
+            amount_minor: 5_000_000,
+            currency: 'INR',
+            transaction_date: `${month}-01T09:00:00.000Z`,
+            notes: null,
+            is_shared: false,
+            split_method: null,
+          })
+          tx.oncomplete = () => {
+            db.close()
+            resolve()
+          }
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+    { month, name: NAME },
+  )
+}
+
+test('a monthly budget is judged on the month, and × 12 on the year', async ({ page }) => {
+  await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
+  await fakeSignIn(page)
+  await page.goto('/money/budgets')
+  const now = new Date()
+  const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  await seedTrip(page, month)
+  await page.reload()
+
+  // The monthly total.
+  await page.getByRole('button', { name: 'Set monthly budget' }).click()
+  await page.getByLabel('Monthly total').fill('100000')
+  await page.getByRole('button', { name: 'Save monthly total' }).click()
+  await expect(page).toHaveURL(/\/money\/budgets$/)
+
+  // Add budget opens the editor with a category to pick.
+  await page.getByRole('button', { name: 'Add budget' }).click()
+  await expect(page.getByRole('heading', { name: 'New budget' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Category', exact: true })).toBeVisible()
+  await page.goBack()
+
+  // Allocate: the trip shows as spent without a budget, apart from untouched categories.
+  await page.getByRole('tab', { name: 'Allocate' }).click()
+  await expect(page.getByText('Left to allocate', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'No budget' }).getByText('Shopping', { exact: true }),
+  ).toBeVisible()
+  await page
+    .getByRole('region', { name: 'Spent, not allocated' })
+    .getByRole('button', { name: `Set ${NAME} budget` })
+    .click()
+  // Only a monthly amount; the yearly budget is × 12 and can't be edited.
+  await expect(page.getByRole('button', { name: 'Yearly', exact: true })).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Monthly budget' }).fill('10000')
+  await expect(page.getByText('₹1,20,000.00', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Save budget' }).click()
+  const allocated = page.getByRole('region', { name: 'Allocated' })
+  await expect(allocated.getByText('₹1.2L a year · 10% of total')).toBeVisible()
+  await expect(page.getByText('₹90K', { exact: true })).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('allocate.png'), fullPage: true })
+
+  // Budget, month: ₹50K against ₹10K is over for the month.
+  await page.getByRole('tab', { name: 'Budget', exact: true }).click()
+  const periods = page.getByRole('group', { name: 'Budget period' })
+  await expect(periods.getByRole('button', { name: 'Month' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(
+    page
+      .getByRole('region', { name: 'Over allocation' })
+      .getByRole('link', { name: new RegExp(`^${NAME_RE}: ₹50K spent, ₹40K over ₹10K$`) }),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Yearly/ })).toHaveCount(0)
+  await page.screenshot({ path: test.info().outputPath('month.png'), fullPage: true })
+
+  // Budget, year: the same cards, and within the ₹1.2L yearly budget.
+  await periods.getByRole('button', { name: 'Year' }).click()
+  await expect(
+    page.getByRole('heading', { name: String(now.getFullYear()), exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: "Where it's going" })).toBeVisible()
+  const row = page.getByRole('link', {
+    name: new RegExp(`^${NAME_RE}: ₹50K spent, ₹70K left of ₹1\\.2L$`),
+  })
+  await expect(row).toBeVisible()
+  await expect(row).toHaveAttribute('href', new RegExp(`year=${now.getFullYear()}$`))
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: test.info().outputPath('year.png'), fullPage: true })
+  await row.click()
+
+  // The category page: pick this month and see the transaction behind its number.
+  await expect(page.getByRole('heading', { name: NAME, level: 1 })).toBeVisible()
+  const overview = page.locator('dl').filter({ hasText: 'Monthly budget' })
+  await expect(overview).toContainText('Monthly budget₹10K')
+  await expect(overview).toContainText('Yearly budget₹1.2L')
+  await expect(overview).toContainText('₹40K over')
+  await expect(overview).toContainText(`Spent in ${now.getFullYear()}₹50K`)
+  await expect(overview).toContainText('₹70K left')
+  const monthButton = page.getByRole('group', { name: 'Months' }).getByRole('button', {
+    name: new RegExp(`^${now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}:`),
+  })
+  await monthButton.click()
+  await expect(monthButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Flights to Goa')).toBeVisible()
+  await expect(
+    page.getByRole('heading', {
+      name: `Overview · ${now.toLocaleDateString('en-IN', { month: 'short' })} ${now.getFullYear()}`,
+    }),
+  ).toBeVisible()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: test.info().outputPath('category.png'), fullPage: true })
+
+  // Pick January: the overview follows it (the trip is later in the year).
+  if (now.getMonth() > 0) {
+    await page
+      .getByRole('group', { name: 'Months' })
+      .getByRole('button', { name: new RegExp(`^January ${now.getFullYear()}:`) })
+      .click()
+    await expect(
+      page.getByRole('heading', { name: `Overview · Jan ${now.getFullYear()}` }),
+    ).toBeVisible()
+    await expect(overview).toContainText('Spent in Jan₹0')
+    await expect(overview).toContainText(`Spent in ${now.getFullYear()} by Jan₹0`)
+    await expect(page.getByText('Flights to Goa')).toHaveCount(0)
+  }
+})

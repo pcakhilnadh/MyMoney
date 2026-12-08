@@ -2,7 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { BudgetBar } from '@/components/BudgetBar'
-import type { BudgetInsights, CategoryInsightRow } from '@/lib/budget-insights'
+import {
+  scopeWords,
+  type BudgetInsights,
+  type CategoryInsightRow,
+  type InsightScope,
+} from '@/lib/budget-insights'
 import { TEXT_TONES } from '@/lib/budget-tones'
 import type { CurrencyCode } from '@/lib/currency'
 import { formatShortMinor } from '@/lib/money'
@@ -14,21 +19,26 @@ const VISIBLE_ROWS = 6
 
 type Group = { key: string; label: string; rows: CategoryInsightRow[]; color?: string }
 
-function trend(row: CategoryInsightRow): string | null {
+function trend(row: CategoryInsightRow, kind: InsightScope['kind']): string | null {
+  const words = scopeWords(kind)
   if (row.spent <= 0) return null
-  if (row.lastMonth <= 0) return 'new this month'
+  if (row.lastMonth <= 0) return words.isNew
   const change = (row.spent - row.lastMonth) / row.lastMonth
-  if (Math.abs(change) < 0.05) return 'same as last month'
-  return `${change > 0 ? '↑' : '↓'}${Math.round(Math.abs(change) * 100)}% vs last month`
+  if (Math.abs(change) < 0.05) return `same as ${words.trendPrevious}`
+  return `${change > 0 ? '↑' : '↓'}${Math.round(Math.abs(change) * 100)}% vs ${words.trendPrevious}`
 }
 
 function Row({
   row,
   color,
+  scope,
+  extra,
   currency,
 }: {
   row: CategoryInsightRow
   color: string | null
+  scope: InsightScope
+  extra?: React.ReactNode
   currency: CurrencyCode
 }) {
   const money = (minor: number) => formatShortMinor(minor, currency)
@@ -50,7 +60,7 @@ function Row({
   const meta = [
     row.share > 0 ? `${Math.round(row.share * 100)}%` : null,
     row.count > 0 ? `${row.count} txn${row.count === 1 ? '' : 's'}` : 'nothing spent',
-    trend(row),
+    trend(row, scope.kind),
   ].filter(Boolean)
 
   const body = (
@@ -79,16 +89,22 @@ function Row({
       </div>
       {row.allocated !== null && (
         <div className="mt-1.5 pl-4">
-          <BudgetBar spent={row.spent} limit={row.allocated} label={`${row.name} budget used`} />
+          <BudgetBar
+            spent={row.spent}
+            limit={row.allocated}
+            marker={scope.kind === 'year' ? scope.elapsed : undefined}
+            label={`${row.name} budget used`}
+          />
         </div>
       )}
+      {extra && <div className="mt-1.5 pl-4">{extra}</div>}
     </>
   )
 
   const className = '-mx-2 block rounded-xl px-2 py-2'
   return row.categoryId ? (
     <Link
-      to={`/money/budgets/categories/${row.categoryId}`}
+      to={`/money/budgets/categories/${row.categoryId}?${scope.query}`}
       aria-label={`${row.name}: ${money(row.spent)} spent, ${status.text}`}
       className={`${className} transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary`}
     >
@@ -106,10 +122,15 @@ function Row({
  */
 export function SpendingBreakdown({
   data,
+  scope,
+  rowExtra,
   currency,
   action,
 }: {
   data: BudgetInsights
+  /** The month or year shown; category links open on it. */
+  scope: InsightScope
+  rowExtra?: (categoryId: string | null) => React.ReactNode
   currency: CurrencyCode
   action?: React.ReactNode
 }) {
@@ -191,7 +212,7 @@ export function SpendingBreakdown({
       )}
 
       {rows.length === 0 ? (
-        <p className="text-xs text-muted-foreground">Nothing spent or allocated this month.</p>
+        <p className="text-xs text-muted-foreground">{scopeWords(scope.kind).nothing}</p>
       ) : (
         <div className="space-y-2">
           {visible.map((g) => (
@@ -209,6 +230,8 @@ export function SpendingBreakdown({
                     key={row.categoryId ?? 'none'}
                     row={row}
                     color={colorOf.get(row) ?? (row.spent > 0 ? OTHER : null)}
+                    scope={scope}
+                    extra={rowExtra?.(row.categoryId)}
                     currency={currency}
                   />
                 ))}
@@ -234,7 +257,7 @@ export function SpendingBreakdown({
         </button>
       )}
 
-      {total !== null && data.unallocated > 0 && (
+      {scope.kind === 'month' && total !== null && data.unallocated > 0 && (
         <p className="border-t border-white/10 pt-2.5 text-[11px] text-muted-foreground">
           <span className="money font-semibold text-foreground/80">{money(data.unallocated)}</span>{' '}
           unallocated

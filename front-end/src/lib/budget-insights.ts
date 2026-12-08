@@ -405,3 +405,43 @@ export function computeBudgetInsights(input: {
     insights,
   }
 }
+
+/** Which period the budget cards show, and the words that change with it. */
+export interface InsightScope {
+  kind: 'month' | 'year'
+  /** Card title, e.g. "December 2026" or "2026". */
+  label: string
+  /** Query for category links, e.g. `month=2026-12` or `year=2026`. */
+  query: string
+  /** Where in the period today is: day 8 of 31, or month 12 of 12. */
+  step: number
+  steps: number
+  /** Share of the period passed (0-1), for the even-pace marker. */
+  elapsed: number
+}
+
+export function scopeWords(kind: InsightScope['kind']) {
+  return kind === 'month'
+    ? {
+        unit: 'day',
+        perLeft: 'Per day left',
+        end: 'Month end',
+        previous: 'Last month',
+        previousHint: 'by this day',
+        trendPrevious: 'last month',
+        isNew: 'new this month',
+        nothing: 'Nothing spent or budgeted this month.',
+        used: 'Monthly budget used',
+      }
+    : {
+        unit: 'month',
+        perLeft: 'Per month left',
+        end: 'Year end',
+        previous: 'Last year',
+        previousHint: 'by this date',
+        trendPrevious: 'last year',
+        isNew: 'new this year',
+        nothing: 'Nothing spent or budgeted this year.',
+        used: "Year's budget used",
+      }
+}

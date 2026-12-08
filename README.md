@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.2.4** · API **v1**
+Version **1.2.5** · API **v1**
 
 ## Core features
 
@@ -141,6 +141,28 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.2.5 (2026-12-08)
+
+- **Budgets: Budget and Allocate tabs.** Budget tracks spending, Allocate plans it.
+- **Month / Year toggle** in the Budget tab, with arrows to page through past months and years.
+  Both use the same cards: overview, insights and where it's going.
+  - **Month:** each category against its monthly budget, as before.
+  - **Year:** spend against the monthly total × 12, and each category against its yearly budget
+    (its monthly budget × 12), so a couple of big months (two trips a year) don't read as
+    overspending. Year insights: months over, biggest month, vs last year. Each category has a
+    12-month strip.
+- **Allocate:** the monthly plan in one place: left to allocate (or over-allocated), a split bar
+  of the total, and separate cards for allocated categories, categories spent in without a
+  budget, and categories with no spend and no budget. Set or change a budget inline, with the %
+  presets and slider; going over the total is a warning, not a block.
+- **Category budgets are monthly.** The yearly budget is shown as monthly × 12 and isn't
+  editable.
+- **Add budget** opens the editor with a category picker.
+- **Category page:** a simpler title and an overview of monthly budget, yearly budget, spent in
+  the month and spent in the year (each spend against its budget), then the 12-month chart and
+  month grid; tap any month to see the transactions behind its number.
+- **Home:** unchanged.
 
 ### 1.2.4 (2026-11-26)
 

@@ -67,78 +67,68 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
   await page.goto('/money/settings/categories')
   await page.getByRole('button', { name: 'Hide Test category' }).click()
   await expect(page.getByRole('button', { name: 'Show Test category' })).toBeVisible()
+  // Hidden and default-hidden categories can't be picked for a new budget.
+  await page.goto('/money/budgets/edit')
+  await page.getByRole('combobox', { name: 'Category', exact: true }).click()
+  await expect(page.getByRole('option', { name: 'Shopping', exact: true })).toBeVisible()
+  await expect(page.getByRole('option', { name: 'Test category', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('option', { name: 'Food & Dining', exact: true })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  // Its spending still shows in the month, without a budget.
   await page.goto('/money/budgets')
-  await page.getByRole('tab', { name: 'Allocate' }).click()
-  await expect(page.getByRole('button', { name: 'Add budget' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Food & Dining' })).toHaveCount(0)
-  await expect(page.getByText('No budget set')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Test category' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Test category')
-  await expect(page.getByText('₹123.45 spent this month')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Set Test category budget' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Open Test category budget details' }).click()
-  await expect(page.getByRole('heading', { name: 'Test category' })).toBeVisible()
-  await expect(page.getByText('Category Breakdown')).toBeVisible()
-  await expect(page.getByText('This Month', { exact: true })).toBeVisible()
-  await expect(page.getByText('This Year', { exact: true })).toBeVisible()
-  await expect(page.getByText('₹123.45', { exact: true }).first()).toBeVisible()
-  await expect(page.getByText('Remaining')).toBeVisible()
-  await expect(page.getByText('—')).toBeVisible()
-  // No monthly budget yet, so this category cannot be allocated.
-  await expect(page.getByRole('button', { name: 'Set budget' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Budgets page' }).click()
-  await page.getByRole('tab', { name: 'Budget', exact: true }).click()
+  await page.getByRole('link', { name: /^Test category: .* spent, No budget$/ }).click()
+  await expect(page.getByRole('heading', { name: 'Test category', level: 1 })).toBeVisible()
+  await expect(page.getByText('Hidden', { exact: true })).toBeVisible()
+  await expect(page.locator('dl').filter({ hasText: 'Monthly budget' })).toContainText(
+    'Monthly budgetNot set',
+  )
+  await expect(page.getByRole('button', { name: /Expense: Test category expense/ })).toBeVisible()
+
+  // A monthly budget can be set from the category page, even before a monthly total exists.
+  await page.getByRole('link', { name: 'Set budget' }).click()
+  await page.getByRole('textbox', { name: 'Monthly budget' }).fill('100')
+  await page.getByRole('button', { name: 'Save budget' }).click()
+  await expect(page.locator('dl').filter({ hasText: 'Monthly budget' })).toContainText(
+    'Monthly budget₹100',
+  )
+
+  // With a ₹500 monthly total, the editor's presets and slider work off it.
+  await page.goto('/money/budgets')
   await page.getByRole('button', { name: 'Set monthly budget' }).click()
-  await page.getByPlaceholder('0').fill('500')
-  await page.getByRole('button', { name: 'Save monthly budget' }).click()
-  await page.getByRole('tab', { name: 'Allocate' }).click()
-  await page.getByRole('link', { name: 'Open Test category budget details' }).click()
-  await page.getByRole('button', { name: 'Set budget' }).click()
-  const budgetAmount = page.getByLabel('Monthly limit', { exact: true })
-  const saveBudget = page.getByRole('button', { name: 'Save Test category budget' })
-  // Monthly budget is 500: the 20% preset fills 100, the slider and the amount stay in sync.
+  await page.getByRole('textbox', { name: 'Monthly total' }).fill('500')
+  await page.getByRole('button', { name: 'Save monthly total' }).click()
+  await expect(
+    page.getByRole('region', { name: 'Over allocation' }).getByRole('link', {
+      name: /^Test category: /,
+    }),
+  ).toBeVisible()
+  await page.getByRole('link', { name: /^Test category: / }).click()
+  await page.getByRole('link', { name: 'Edit budget' }).click()
+  const budgetAmount = page.getByRole('textbox', { name: 'Monthly budget' })
   await page.getByRole('button', { name: '20%', exact: true }).click()
   await expect(budgetAmount).toHaveValue('100')
   await page.getByRole('slider').focus()
   await page.keyboard.press('ArrowRight')
   await expect(budgetAmount).toHaveValue('105')
   await budgetAmount.fill('100')
-  await saveBudget.click()
-  await expect(page.getByText('₹100.00', { exact: true })).toBeVisible()
-  await expect(
-    page.getByRole('img', {
-      name: 'Last 6 months spending for Test category compared with monthly budget',
-    }),
-  ).toBeVisible()
-  await expect(page.getByText('Within budget')).toBeVisible()
-  await expect(page.getByText('Over budget', { exact: true })).toBeVisible()
-  await expect(page.getByText('Budget limit')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Transactions this month' })).toBeVisible()
+  await page.getByRole('button', { name: 'Save budget' }).click()
+
+  // The category page: the month's transactions open and come back.
+  await expect(page.locator('dl').filter({ hasText: 'Monthly budget' })).toContainText(
+    'Monthly budget₹100',
+  )
+  await expect(page.getByRole('img', { name: /Test category spending by month/ })).toBeVisible()
   await page.getByRole('button', { name: /Expense: Test category expense/ }).click()
   await expect(page.getByRole('heading', { name: 'Test category expense' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to Category' }).click()
-  await expect(page.getByRole('heading', { name: 'Transactions this month' })).toBeVisible()
-  await page.goto('/money/budgets')
-  await expect(page.getByRole('button', { name: 'Delete category Shopping' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Delete category Test category' })).toHaveCount(1)
-  await expect(page.getByRole('heading', { name: 'Test category' })).toBeVisible()
-  await page.getByRole('link', { name: 'Open Test category budget details' }).click()
-  await expect(page.getByText('This Month', { exact: true })).toBeVisible()
-  await expect(page.getByText('Remaining')).toBeVisible()
-  await expect(page.getByText('Monthly limit')).toBeVisible()
-  await expect(page.getByText('₹100.00', { exact: true })).toBeVisible()
-  await expect(page.getByText('₹123.45', { exact: true }).first()).toBeVisible()
-  await expect(page.getByText('Over budget by')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Expense: Test category expense/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Back to Budgets' }).click()
-  await expect(page.getByRole('heading', { name: 'Test category' })).toBeVisible()
-  await expect(page.getByText('Available to spend')).toHaveCount(0)
-  await expect(page.getByText('Over budget by')).toBeVisible()
-  await expect(page.getByText('Monthly limit')).toBeVisible()
-  await expect(page.getByText('100% used')).toBeVisible()
-  await page.getByRole('button', { name: 'Delete category Test category' }).click()
+  await expect(page.getByRole('heading', { name: 'Test category', level: 1 })).toBeVisible()
+
+  // Deleting the category takes its transactions and budget with it.
+  await page.goto('/money/settings/categories')
+  await page.getByRole('button', { name: 'Delete Test category' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete category' }).click()
-  await expect(page.getByRole('heading', { name: 'Test category' })).toHaveCount(0)
+  await expect(page.getByText('Test category')).toHaveCount(0)
   await page.goto('/money/transactions')
   await expect(page.getByText('Test category expense')).toHaveCount(0)
 })
