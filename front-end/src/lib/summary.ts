@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Category, Transaction } from '@/db/types'
 
 const monthKey = (iso: string) => iso.slice(0, 7) // YYYY-MM
@@ -12,13 +13,13 @@ const spend = (txs: Transaction[]) => txs.filter((t) => t.transaction_type === '
 
 export function dayTotal(txs: Transaction[], day: string): number {
   return spend(txs)
-    .filter((t) => t.transaction_date.slice(0, 10) === day)
+    .filter((t) => txDay(t.transaction_date).slice(0, 10) === day)
     .reduce((n, t) => n + t.amount_minor, 0)
 }
 
 export function monthTotal(txs: Transaction[], month: string): number {
   return spend(txs)
-    .filter((t) => monthKey(t.transaction_date) === month)
+    .filter((t) => monthKey(txDay(t.transaction_date)) === month)
     .reduce((n, t) => n + t.amount_minor, 0)
 }
 
@@ -30,7 +31,7 @@ export function byCategory(
   const names = new Map(cats.map((c) => [c.id, c.name]))
   const totals = new Map<string, number>()
   for (const t of spend(txs)) {
-    if (monthKey(t.transaction_date) !== month) continue
+    if (monthKey(txDay(t.transaction_date)) !== month) continue
     const name = (t.category_id && names.get(t.category_id)) || 'Uncategorised'
     totals.set(name, (totals.get(name) ?? 0) + t.amount_minor)
   }
@@ -55,7 +56,7 @@ export function toCsv(txs: Transaction[], cats: Category[]): string {
   const esc = (v: string) => `"${v.replace(/"/g, '""')}"`
   const rows = txs.map((t) =>
     [
-      t.transaction_date.slice(0, 10),
+      txDay(t.transaction_date).slice(0, 10),
       esc(t.title),
       esc(t.merchant ?? ''),
       esc(t.long_description ?? ''),

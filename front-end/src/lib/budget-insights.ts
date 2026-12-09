@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Budget, Category, Transaction } from '@/db/types'
 import { categoryBudgets, findTotalBudget } from '@/lib/budget'
 
@@ -121,18 +122,18 @@ export function computeBudgetInsights(input: {
   for (const t of txs) {
     const amount = netSpend(t)
     if (amount === 0) continue
-    if (t.transaction_date.startsWith(month)) {
+    if (txDay(t.transaction_date).startsWith(month)) {
       const key = t.category_id ?? null
       byCategory.set(key, (byCategory.get(key) ?? 0) + amount)
       if (t.transaction_type === 'expense')
         countByCategory.set(key, (countByCategory.get(key) ?? 0) + 1)
-      const day = Number(t.transaction_date.slice(8, 10))
+      const day = Number(txDay(t.transaction_date).slice(8, 10))
       spendByDay.set(day, (spendByDay.get(day) ?? 0) + amount)
       if (t.transaction_type === 'expense' && (!largest || t.amount_minor > largest.amount_minor))
         largest = t
     } else if (
-      t.transaction_date.startsWith(prevMonth) &&
-      Number(t.transaction_date.slice(8, 10)) <= dayOfMonth
+      txDay(t.transaction_date).startsWith(prevMonth) &&
+      Number(txDay(t.transaction_date).slice(8, 10)) <= dayOfMonth
     ) {
       lastMonthToDate += amount
       const key = t.category_id ?? null
@@ -331,7 +332,7 @@ export function computeBudgetInsights(input: {
   const big = largest as Transaction | null
   if (big && spent > 0) {
     const category = (big.category_id && names.get(big.category_id)) || 'Uncategorised'
-    const day = Number(big.transaction_date.slice(8, 10))
+    const day = Number(txDay(big.transaction_date).slice(8, 10))
     insights.push({
       id: 'largest-expense',
       tone: 'info',

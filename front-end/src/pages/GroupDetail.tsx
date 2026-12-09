@@ -1,3 +1,4 @@
+import { txDay } from '@/lib/transaction-time'
 import { useRef, useState } from 'react'
 import { useDialog } from '@/components/DialogProvider'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -172,7 +173,7 @@ export default function GroupDetail() {
             <ListItem
               key={t.id}
               title={t.title}
-              subtitle={`Paid by ${label(t.splits.find((s) => s.paid_minor > 0)?.user_id ?? t.owner_user_id)} · ${t.transaction_date.slice(0, 10)}`}
+              subtitle={`Paid by ${label(t.splits.find((s) => s.paid_minor > 0)?.user_id ?? t.owner_user_id)} · ${txDay(t.transaction_date).slice(0, 10)}`}
               trailing={formatMinor(t.amount_minor, currency)}
             />
           ))}

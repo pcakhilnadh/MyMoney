@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CornerUpLeft } from 'lucide-react'
 import type { Transaction } from '@/db/types'
 import { formatCompactMinor, formatMinor } from '@/lib/money'
+import { txDay } from '@/lib/transaction-time'
 import { useCurrency } from '@/money/CurrencyContext'
 
 export const TYPE_STYLE = {
@@ -40,7 +41,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
   const { currency } = useCurrency()
   const days = new Map<string, Transaction[]>()
   for (const transaction of transactions) {
-    const day = transaction.transaction_date.slice(0, 10)
+    const day = txDay(transaction.transaction_date)
     const dayTransactions = days.get(day)
     if (dayTransactions) dayTransactions.push(transaction)
     else days.set(day, [transaction])

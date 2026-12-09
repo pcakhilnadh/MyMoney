@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Budget, Category, Transaction } from '@/db/types'
 import { categoryBudgets } from '@/lib/budget'
 
@@ -23,7 +24,7 @@ export function topBudgetRows(input: {
   const spent = new Map<string | null, number>()
   for (const t of txs) {
     if (t.transaction_type !== 'expense' && t.transaction_type !== 'refund') continue
-    if (!t.transaction_date.startsWith(month)) continue
+    if (!txDay(t.transaction_date).startsWith(month)) continue
     const key = t.category_id ?? null
     const signed = t.transaction_type === 'expense' ? t.amount_minor : -t.amount_minor
     spent.set(key, (spent.get(key) ?? 0) + signed)

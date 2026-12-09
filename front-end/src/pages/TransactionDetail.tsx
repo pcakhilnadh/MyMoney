@@ -22,6 +22,13 @@ import {
   PageHeader,
   Select,
 } from '@/components/kit'
+import { TransactionTimePicker } from '@/components/kit/TransactionTimePicker'
+import {
+  formatClock,
+  splitTransactionTimestamp,
+  toTransactionTimestamp,
+  type ClockTime,
+} from '@/lib/transaction-time'
 import { db } from '@/db/db'
 import { merchantsRepo, transactionsRepo } from '@/db/repos'
 import type { TransactionType } from '@/db/types'
@@ -82,6 +89,7 @@ export default function TransactionDetail() {
   const [saving, setSaving] = useState(false)
   const [editAmount, setEditAmount] = useState(0)
   const [editDate, setEditDate] = useState('')
+  const [editTime, setEditTime] = useState<ClockTime>({ hour: 12, minute: 0, period: 'PM' })
   const [editType, setEditType] = useState<TransactionType>('expense')
   const [editCategoryId, setEditCategoryId] = useState('')
   const [editMerchant, setEditMerchant] = useState('')
@@ -150,15 +158,17 @@ export default function TransactionDetail() {
         category.transaction_type === categoryTypeForTransaction(editType) &&
         ((category.status === 'active' && !category.is_hidden) || category.id === editCategoryId),
     ) ?? []
-  const dateValue = selectedTransaction.transaction_date.slice(0, 10)
-  const date = new Date(`${dateValue}T12:00:00`)
-  const dateLabel = Number.isNaN(date.getTime())
-    ? dateValue
-    : date.toLocaleDateString('en-IN', { dateStyle: 'long' })
+  const stamp = splitTransactionTimestamp(selectedTransaction.transaction_date)
+  const dateValue = stamp?.date ?? selectedTransaction.transaction_date.slice(0, 10)
+  const dateLabel = stamp
+    ? new Date(`${stamp.date}T12:00:00`).toLocaleDateString('en-IN', { dateStyle: 'long' })
+    : dateValue
+  const timeLabel = stamp ? formatClock(stamp.time) : '—'
 
   function startEditing() {
     setEditAmount(selectedTransaction.amount_minor)
     setEditDate(dateValue)
+    setEditTime(stamp?.time ?? { hour: 12, minute: 0, period: 'PM' })
     setEditType(selectedTransaction.transaction_type)
     setEditCategoryId(selectedTransaction.category_id ?? '')
     setEditMerchant(selectedTransaction.merchant ?? '')
@@ -198,7 +208,7 @@ export default function TransactionDetail() {
       return
     }
 
-    const parsedDate = new Date(`${editDate}T12:00:00`)
+    const parsedDate = new Date(`${editDate}T00:00:00`)
     if (!editDate || Number.isNaN(parsedDate.getTime())) {
       setEditError('Choose a valid transaction date.')
       return
@@ -271,7 +281,7 @@ export default function TransactionDetail() {
       if (merchant) await merchantsRepo.ensure(merchant)
       await transactionsRepo.update(selectedTransaction.id, {
         amount_minor: editAmount,
-        transaction_date: parsedDate.toISOString(),
+        transaction_date: toTransactionTimestamp(editDate, editTime, true),
         transaction_type: editType,
         category_id: editCategoryId || null,
         account_id: editAccountId || null,
@@ -341,6 +351,13 @@ export default function TransactionDetail() {
             </EditRow>
           ) : (
             <DetailRow label="Date" value={dateLabel} />
+          )}
+          {editing ? (
+            <EditRow label="Time">
+              <TransactionTimePicker value={editTime} onChange={setEditTime} showLabel={false} />
+            </EditRow>
+          ) : (
+            <DetailRow label="Time" value={timeLabel} />
           )}
           {editing ? (
             <EditRow label="Type">

@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Budget, Category, Transaction } from '@/db/types'
 import { categoryBudgets, findTotalBudget } from '@/lib/budget'
 
@@ -41,7 +42,7 @@ export function spendBetween(
   let sum = 0
   for (const t of txs) {
     if ((t.category_id ?? null) !== categoryId) continue
-    const day = t.transaction_date.slice(0, 10)
+    const day = txDay(t.transaction_date).slice(0, 10)
     if (day < start || day > end) continue
     sum += netSpend(t)
   }
@@ -52,7 +53,7 @@ export function spendBetween(
 export function spendByCategory(txs: Transaction[], month: string): Map<string | null, number> {
   const totals = new Map<string | null, number>()
   for (const t of txs) {
-    if (!t.transaction_date.startsWith(month)) continue
+    if (!txDay(t.transaction_date).startsWith(month)) continue
     const key = t.category_id ?? null
     totals.set(key, (totals.get(key) ?? 0) + netSpend(t))
   }
@@ -68,12 +69,12 @@ export function monthGrid(
   const grid = new Map<string | null, number[]>()
   const prefix = `${year}-`
   for (const t of txs) {
-    if (!t.transaction_date.startsWith(prefix)) continue
+    if (!txDay(t.transaction_date).startsWith(prefix)) continue
     const amount = amountOf(t)
     if (amount === 0) continue
     const key = t.category_id ?? null
     const row = grid.get(key) ?? Array.from({ length: 12 }, () => 0)
-    row[Number(t.transaction_date.slice(5, 7)) - 1] += amount
+    row[Number(txDay(t.transaction_date).slice(5, 7)) - 1] += amount
     grid.set(key, row)
   }
   return grid

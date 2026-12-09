@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Category, Transaction } from '@/db/types'
 
 export const RING_COLORS = ['#f5ae4b', '#b69dff', '#5ce0ff', '#94b0ff', '#18265c']
@@ -29,7 +30,7 @@ function netSpendByCategory(
   const totals = new Map<string, number>()
   for (const t of txs) {
     if (t.transaction_type !== 'expense' && t.transaction_type !== 'refund') continue
-    if (!t.transaction_date.startsWith(month)) continue
+    if (!txDay(t.transaction_date).startsWith(month)) continue
     const name = (t.category_id && names.get(t.category_id)) || 'Uncategorised'
     const signed = t.transaction_type === 'expense' ? t.amount_minor : -t.amount_minor
     totals.set(name, (totals.get(name) ?? 0) + signed)
@@ -73,7 +74,7 @@ export function computeBudgetRing(input: {
   let safeToday: number | null = null
   if (budget !== null) {
     const spentToday = txs
-      .filter((t) => t.transaction_date.slice(0, 10) === today)
+      .filter((t) => txDay(t.transaction_date).slice(0, 10) === today)
       .reduce((sum, t) => {
         if (t.transaction_type === 'expense') return sum + t.amount_minor
         if (t.transaction_type === 'refund') return sum - t.amount_minor

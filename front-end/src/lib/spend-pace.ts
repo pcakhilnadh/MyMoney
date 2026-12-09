@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Transaction } from '@/db/types'
 
 export interface SpendPace {
@@ -28,8 +29,8 @@ export function computeSpendPace(input: {
   const perDay = Array.from({ length: dayOfMonth }, () => 0)
   for (const t of txs) {
     if (t.transaction_type !== 'expense' && t.transaction_type !== 'refund') continue
-    if (!t.transaction_date.startsWith(month)) continue
-    const day = Number(t.transaction_date.slice(8, 10))
+    if (!txDay(t.transaction_date).startsWith(month)) continue
+    const day = Number(txDay(t.transaction_date).slice(8, 10))
     if (day < 1 || day > dayOfMonth) continue
     perDay[day - 1] += t.transaction_type === 'expense' ? t.amount_minor : -t.amount_minor
   }

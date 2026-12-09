@@ -1,3 +1,4 @@
+import { compareNewestFirst, localDayStart, txDay } from '@/lib/transaction-time'
 import Dexie from 'dexie'
 import { db } from './db'
 import { Repository, type NewRecord } from './repository'
@@ -155,12 +156,7 @@ class MerchantsRepository extends Repository<Merchant> {
 
 export const merchantsRepo = new MerchantsRepository(db.merchants)
 
-function newestTransactionFirst(a: Transaction, b: Transaction): number {
-  return (
-    b.transaction_date.slice(0, 10).localeCompare(a.transaction_date.slice(0, 10)) ||
-    b.created_at.localeCompare(a.created_at)
-  )
-}
+const newestTransactionFirst = (a: Transaction, b: Transaction) => compareNewestFirst(a, b)
 
 class TransactionsRepository extends Repository<Transaction> {
   async create(
@@ -220,7 +216,7 @@ class TransactionsRepository extends Repository<Transaction> {
       statuses.map((status) =>
         db.transactions
           .where('[status+transaction_date]')
-          .between([status, startDate], [status, endDate], true, false)
+          .between([status, localDayStart(startDate)], [status, localDayStart(endDate)], true, false)
           .reverse()
           .toArray(),
       ),
@@ -234,7 +230,7 @@ class TransactionsRepository extends Repository<Transaction> {
       statuses.map((status) =>
         db.transactions
           .where('[status+transaction_date]')
-          .between([status, Dexie.minKey], [status, date], true, false)
+          .between([status, Dexie.minKey], [status, localDayStart(date)], true, false)
           .first(),
       ),
     )
@@ -250,10 +246,10 @@ class TransactionsRepository extends Repository<Transaction> {
     for (const status of ['active', 'archived'] as const) {
       await db.transactions
         .where('[status+transaction_date]')
-        .between([status, startDate], [status, endDate], true, false)
+        .between([status, localDayStart(startDate)], [status, localDayStart(endDate)], true, false)
         .each((t) => {
           if (t.transaction_type !== 'expense') return
-          const month = t.transaction_date.slice(0, 7)
+          const month = txDay(t.transaction_date).slice(0, 7)
           totals.set(month, (totals.get(month) ?? 0) + t.amount_minor)
         })
     }

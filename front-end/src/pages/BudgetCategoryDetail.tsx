@@ -6,6 +6,7 @@ import { BudgetBar } from '@/components/BudgetBar'
 import { MetalBadge, MetalCard } from '@/components/kit'
 import { PeriodPager } from '@/components/PeriodPager'
 import { TransactionList } from '@/components/TransactionList'
+import { compareNewestFirst, txDay } from '@/lib/transaction-time'
 import { budgetsRepo, categoriesRepo, transactionsRepo } from '@/db/repos'
 import type { CategoryType, Transaction } from '@/db/types'
 import { findBudgetFor } from '@/lib/budget'
@@ -169,8 +170,8 @@ export default function BudgetCategoryDetail() {
   const monthly = budget?.amount_minor ?? null
   const annual = monthly === null ? null : monthly * 12
   const monthTxs = txs
-    .filter((t) => t.transaction_date.startsWith(selected))
-    .sort((a, b) => b.transaction_date.localeCompare(a.transaction_date))
+    .filter((t) => txDay(t.transaction_date).startsWith(selected))
+    .sort(compareNewestFirst)
   const monthTotal = monthTxs.reduce((s, t) => s + amountOf(t), 0)
   const monthsCounted = year === thisYear ? judged : 12
   const average =

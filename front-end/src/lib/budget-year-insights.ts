@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Budget, Category, Transaction } from '@/db/types'
 import { totalAllocated } from '@/lib/budget'
 import {
@@ -57,7 +58,7 @@ export function computeYearInsights(input: {
   const counts = new Map<string | null, number>()
   let largest: Transaction | null = null
   for (const t of txs) {
-    if (!t.transaction_date.startsWith(`${year}-`) || t.transaction_type !== 'expense') continue
+    if (!txDay(t.transaction_date).startsWith(`${year}-`) || t.transaction_type !== 'expense') continue
     const key = t.category_id ?? null
     counts.set(key, (counts.get(key) ?? 0) + 1)
     if (!largest || t.amount_minor > largest.amount_minor) largest = t
@@ -65,7 +66,7 @@ export function computeYearInsights(input: {
   const lastYearToDate = Math.max(
     txs
       .filter((t) => {
-        const day = t.transaction_date.slice(0, 10)
+        const day = txDay(t.transaction_date).slice(0, 10)
         return day >= `${year - 1}-01-01` && day <= lastYearTo
       })
       .reduce((sum, t) => sum + netSpend(t), 0),
@@ -227,7 +228,7 @@ export function computeYearInsights(input: {
       tone: 'info',
       title: 'Largest expense',
       value: fmt(big.amount_minor),
-      detail: `${big.title || category} · ${Number(big.transaction_date.slice(8, 10))} ${MONTHS[Number(big.transaction_date.slice(5, 7)) - 1]}`,
+      detail: `${big.title || category} · ${Number(txDay(big.transaction_date).slice(8, 10))} ${MONTHS[Number(txDay(big.transaction_date).slice(5, 7)) - 1]}`,
       text: `The largest expense in ${year} is ${fmt(big.amount_minor)} on ${big.title || category} (${category}).`,
       visual: { kind: 'share', value: big.amount_minor / spent },
     })

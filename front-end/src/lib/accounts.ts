@@ -1,3 +1,4 @@
+import { txDay } from './transaction-time'
 import type { Account, AccountType, DuePayment, Transaction } from '@/db/types'
 
 const DAY_MS = 86_400_000
@@ -112,7 +113,7 @@ export function accountFlows(
 ): { in: number; out: number } {
   const flows = { in: 0, out: 0 }
   for (const t of txs) {
-    if (t.status === 'deleted' || !t.transaction_date.startsWith(prefix)) continue
+    if (t.status === 'deleted' || !txDay(t.transaction_date).startsWith(prefix)) continue
     if (t.transaction_type === 'transfer') {
       if (t.account_id === accountId) flows.out += t.amount_minor
       if (t.transfer_to_account_id === accountId) flows.in += t.amount_minor

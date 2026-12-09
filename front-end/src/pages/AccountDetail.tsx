@@ -1,3 +1,4 @@
+import { txDay } from '@/lib/transaction-time'
 import { useState } from 'react'
 import { useDialog } from '@/components/DialogProvider'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -150,7 +151,7 @@ export default function AccountDetail() {
     .slice(0, monthIndex + 1)
     .reduce((sum, m) => ({ in: sum.in + m.in, out: sum.out + m.out }), { in: 0, out: 0 })
   const counted = year === thisYear ? Number(thisMonth.slice(5, 7)) : 12
-  const shown = transactions.filter((t) => t.transaction_date.startsWith(month ?? String(year)))
+  const shown = transactions.filter((t) => txDay(t.transaction_date).startsWith(month ?? String(year)))
   const signed = (minor: number) =>
     `${minor > 0 ? '+' : minor < 0 ? '−' : ''}${short(Math.abs(minor))}`
 

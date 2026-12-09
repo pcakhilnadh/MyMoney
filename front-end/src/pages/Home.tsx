@@ -1,3 +1,4 @@
+import { txDay } from '@/lib/transaction-time'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, Sun } from 'lucide-react'
@@ -100,7 +101,7 @@ export default function Home() {
   })
 
   // Pace needs a budget to compare against and something spent this month.
-  const hasTxThisMonth = txs.some((t) => t.transaction_date.startsWith(period.month))
+  const hasTxThisMonth = txs.some((t) => txDay(t.transaction_date).startsWith(period.month))
 
   const budgetRows = topBudgetRows({ txs, cats, budgets, month: period.month, limit: 5 })
   // No monthly budget yet: set one first. With a budget, go straight to allocating it.

@@ -1,3 +1,4 @@
+import { txDay } from '@/lib/transaction-time'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Card } from '@/components/kit'
@@ -10,7 +11,7 @@ import { useCurrency } from '@/money/CurrencyContext'
 const LIMIT = 5
 
 function dayLabel(date: string, now: Date) {
-  const day = new Date(`${date.slice(0, 10)}T12:00:00`)
+  const day = new Date(`${txDay(date)}T12:00:00`)
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
   const diff = Math.round((today.getTime() - day.getTime()) / 86_400_000)
   if (diff === 0) return 'Today'

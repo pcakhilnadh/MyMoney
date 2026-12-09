@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.2.8** · API **v1**
+Version **1.2.9** · API **v1**
 
 ## Core features
 
@@ -141,6 +141,16 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.2.9 (2026-12-09)
+  - **Transaction time**: Add transaction has a 12-hour **Time** picker (hour, minute, AM/PM)
+    under Date. It shows the current time and keeps it ticking; saved as-is it keeps the
+    seconds, an edited time is saved with 0 seconds. The details page shows the time and can
+    edit it.
+  - Lists sort by date and time, newest first (save order breaks ties).
+  - Times are stored in UTC and shown in local time everywhere: day headings, Recent ledger,
+    daily and monthly totals, budgets, the year view and month filters follow the local date,
+    so a 1:30 AM entry counts on its own day.
 
 ### 1.2.8 (2026-12-08)
 

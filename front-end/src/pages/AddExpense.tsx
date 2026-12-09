@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Camera } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -16,6 +16,8 @@ import {
   Select,
 } from '@/components/kit'
 import { TransactionDatePicker } from '@/components/kit/TransactionDatePicker'
+import { TransactionTimePicker } from '@/components/kit/TransactionTimePicker'
+import { clockFromDate, toTransactionTimestamp, type ClockTime } from '@/lib/transaction-time'
 import { ImageCapture } from '@/components/kit/ImageCapture'
 import { db } from '@/db/db'
 import { categoriesRepo, merchantsRepo, transactionsRepo } from '@/db/repos'
@@ -47,10 +49,6 @@ const localDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const today = () => localDate(new Date())
 
-function toTransactionTimestamp(date: string): string {
-  const now = new Date()
-  return (date === localDate(now) ? now : new Date(`${date}T12:00:00`)).toISOString()
-}
 
 function MissingHint({ missing }: { missing: string[] }) {
   return (
@@ -240,6 +238,14 @@ export default function AddExpense() {
   // Manual picks are never replaced by a later guess.
   const [categorySource, setCategorySource] = useState<'suggested' | 'manual' | null>(null)
   const [date, setDate] = useState(today())
+  // Shows the current time until the user changes it; an edited time is saved with 0 seconds.
+  const [time, setTime] = useState<ClockTime>(() => clockFromDate(new Date()))
+  const [timeEdited, setTimeEdited] = useState(false)
+  useEffect(() => {
+    if (timeEdited) return
+    const tick = window.setInterval(() => setTime(clockFromDate(new Date())), 15_000)
+    return () => window.clearInterval(tick)
+  }, [timeEdited])
   const [chosenAccountId, setAccountId] = useState('')
   const [transferToAccountId, setTransferToAccountId] = useState('')
   const [transferAccountDirection, setTransferAccountDirection] = useState<'From' | 'To'>('From')
@@ -397,7 +403,7 @@ export default function AddExpense() {
       merchant: savedMerchant || null,
       amount_minor: amount,
       currency,
-      transaction_date: toTransactionTimestamp(date),
+      transaction_date: toTransactionTimestamp(date, time, timeEdited),
       notes: null,
       is_shared: false,
       split_method: null,
@@ -419,7 +425,7 @@ export default function AddExpense() {
         long_description: longDescription.trim() || null,
         merchant: merchant.trim() || null,
         amount_minor: amount,
-        transaction_date: toTransactionTimestamp(date),
+        transaction_date: toTransactionTimestamp(date, time, timeEdited),
         split_method: method,
         splits,
       },
@@ -548,6 +554,13 @@ export default function AddExpense() {
       </Field>
       <CurrencyInput required value={amount} onChange={setAmount} />
       <TransactionDatePicker value={date} onChange={setDate} />
+      <TransactionTimePicker
+        value={time}
+        onChange={(next) => {
+          setTime(next)
+          setTimeEdited(true)
+        }}
+      />
       {categoryField}
       {transactionType === 'transfer' ? (
         transferRequirement ? (
