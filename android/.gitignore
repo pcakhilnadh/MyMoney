@@ -1,0 +1,13 @@
+# Signing secrets: back these up somewhere safe, never commit them.
+*.keystore
+*.jks
+keystore.properties
+# Build output
+*.apk
+*.aab
+*.idsig
+.gradle/
+build/
+app/build/
+local.properties
+.idea/

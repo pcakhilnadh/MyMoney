@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.akhilnadhpc.mytracker",
+      "sha256_cert_fingerprints": [
+        "26:B8:C1:75:4E:E8:28:E2:21:E5:67:BE:88:99:28:79:86:39:1D:B1:48:D6:85:1B:C0:BC:EC:AA:19:2E:A9:75"
+      ]
+    }
+  }
+]

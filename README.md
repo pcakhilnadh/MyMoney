@@ -124,6 +124,36 @@ sensitive. Front-end and API share one origin there, so the API root is just `/a
 needed. Add the site's address to the Google client's authorized origins. Run `uv run alembic upgrade head`
 against the database before deploying a new version.
 
+## Android app (Google Play)
+
+`android/` is a Trusted Web Activity made with [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap): a
+small Android app (`in.akhilnadhpc.mytracker`) that opens `https://mytracker.akhilnadhpc.in` full screen in
+Chrome. Web updates reach the app without a new Play release; rebuild only to change the app's name, icon,
+colours or version. `front-end/public/.well-known/assetlinks.json` proves the site and app belong together;
+without it the app shows a browser address bar.
+
+The upload key `android/android.keystore` and its passwords in `android/keystore.properties` are git-ignored.
+Back both up somewhere safe: without them you cannot ship updates (Play support can reset a lost upload key,
+slowly).
+
+To rebuild, with Bubblewrap installed (`npm i -g @bubblewrap/cli`) and JDK 17 plus the Android SDK set in
+`~/.bubblewrap/config.json`, raise `appVersionCode` (and `appVersionName`) in `android/twa-manifest.json`, then in
+PowerShell:
+
+```powershell
+cd android
+bubblewrap update --skipVersionUpgrade
+$p = Get-Content keystore.properties | ConvertFrom-StringData
+$env:BUBBLEWRAP_KEYSTORE_PASSWORD = $p.storePassword; $env:BUBBLEWRAP_KEY_PASSWORD = $p.keyPassword
+$env:NoDefaultCurrentDirectoryInExePath = $null   # lets Bubblewrap run gradlew.bat
+$env:PATH = "$env:USERPROFILE\.bubblewrap\jdk\jdk-17.0.21.1+2\bin;$env:PATH"   # jarsigner
+bubblewrap build --skipPwaValidation
+```
+
+Upload `app-release-bundle.aab` to Play Console; `app-release-signed.apk` is for installing on a phone directly.
+After the first upload, copy the **app signing key** SHA-256 from Play Console → Test and release → App integrity
+and add it to `sha256_cert_fingerprints` in `assetlinks.json`, next to the upload key's, then redeploy the site.
+
 ## Tests
 
 ```bash

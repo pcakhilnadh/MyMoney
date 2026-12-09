@@ -1,0 +1,52 @@
+{
+  "packageId": "in.akhilnadhpc.mytracker",
+  "host": "mytracker.akhilnadhpc.in",
+  "name": "MyTracker",
+  "launcherName": "MyTracker",
+  "display": "standalone",
+  "themeColor": "#0A0A0F",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#0A0A0F",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://mytracker.akhilnadhpc.in/icon-512.png",
+  "maskableIconUrl": "https://mytracker.akhilnadhpc.in/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "upload"
+  },
+  "appVersionName": "1.2.9",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "unknown",
+  "webManifestUrl": "https://mytracker.akhilnadhpc.in/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://mytracker.akhilnadhpc.in/",
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [
+    {
+      "name": "upload",
+      "value": "26:B8:C1:75:4E:E8:28:E2:21:E5:67:BE:88:99:28:79:86:39:1D:B1:48:D6:85:1B:C0:BC:EC:AA:19:2E:A9:75"
+    }
+  ],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.2.9"
+}
