@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.2.9** · API **v1**
+Version **1.2.11** · API **v1**
 
 ## Core features
 
@@ -171,6 +171,13 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.2.11 (2026-12-10)
+  - **Access:** members see only **My Money** by default. **My Plate** (and My Food) are for
+    admins and owners. Run `uv run alembic upgrade head` to apply it to an existing database.
+    Members already using My Plate lose access; their kitchens and meals stay in the database.
+  - Without a saved answer from the server (e.g. offline before the first sign-in), the app
+    now assumes My Money only.
 
 ### 1.2.10 (2026-12-10)
   - **Privacy policy** at `/privacy` and **Delete your account** at `/delete-account`: public

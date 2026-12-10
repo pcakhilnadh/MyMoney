@@ -8,10 +8,10 @@ from app.models import AppRole, Profile, RoleEntitlement
 
 FEATURES = ("money", "food", "plate")
 
-# Used when the entitlement table has not been seeded. Members get My Money and My Plate;
-# admins and owners also get My Food.
+# Used when the entitlement table has not been seeded. Members get only My Money;
+# admins and owners also get My Food and My Plate.
 DEFAULT_ENTITLEMENTS: dict[str, tuple[str, ...]] = {
-    AppRole.MEMBER.value: ("money", "plate"),
+    AppRole.MEMBER.value: ("money",),
     AppRole.ADMIN.value: FEATURES,
     AppRole.OWNER.value: FEATURES,
 }

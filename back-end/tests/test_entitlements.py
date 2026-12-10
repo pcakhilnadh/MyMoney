@@ -11,12 +11,12 @@ def set_role(c, user, role):
         return str(p.id)
 
 
-def test_member_gets_money_and_plate_but_not_food(client):
+def test_member_gets_only_money(client):
     c = client
     me = c.get("/api/v1/auth/me", headers=H("alice")).json()
-    assert me["entitlements"] == ["money", "plate"]
+    assert me["entitlements"] == ["money"]
     assert c.get("/api/v1/food/entries", headers=H("alice")).status_code == 403
-    assert c.get("/api/v1/plate/kitchens", headers=H("alice")).status_code == 200
+    assert c.get("/api/v1/plate/kitchens", headers=H("alice")).status_code == 403
 
 
 def test_admins_and_owners_get_everything(client):

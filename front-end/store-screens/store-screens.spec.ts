@@ -70,6 +70,13 @@ test('Play Store screenshots', async ({ page }) => {
   test.setTimeout(240_000)
   await page.route('**/api/**', (route) => route.abort())
   await fakeSignIn(page, { sub: 'store-demo', email: 'demo@example.com', name: 'Asha Menon' })
+  // Show what a regular member sees: My Money only.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'mytracker.access.store-demo',
+      JSON.stringify({ role: 'member', entitlements: ['money'] }),
+    ),
+  )
   await page.addInitScript(() =>
     localStorage.setItem('mytracker.install-dismissed-at', String(Date.now())),
   )
