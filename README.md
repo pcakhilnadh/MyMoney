@@ -172,6 +172,16 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 ## Changelog
 
+### 1.2.10 (2026-12-10)
+  - **Privacy policy** at `/privacy` and **Delete your account** at `/delete-account`: public
+    pages (no sign-in) for the Google Play listing. They say what MyTracker collects, who can see
+    it, and how to ask for the account and all its data to be deleted (by email, done within 30
+    days). The contact email is set in `front-end/src/lib/contact.ts`.
+  - Profile has a **Privacy** section linking to both, and the sign-in page links to the policy.
+  - `npx playwright test -c playwright.store.config.ts` (in `front-end/`) fills a sample
+    account and saves the Play Store phone screenshots (1080×1920) and the 1024×500 feature
+    graphic to `front-end/store-screens/out/`.
+
 ### 1.2.9 (2026-12-09)
   - **Transaction time**: Add transaction has a 12-hour **Time** picker (hour, minute, AM/PM)
     under Date. It shows the current time and keeps it ticking; saved as-is it keeps the

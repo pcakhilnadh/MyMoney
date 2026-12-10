@@ -12,6 +12,7 @@ import SettingsAccounts from './pages/SettingsAccounts'
 import SettingsCategories from './pages/SettingsCategories'
 import Insights from './pages/Insights'
 import Login from './pages/Login'
+import { DeleteAccount, PrivacyPolicy } from './pages/Legal'
 import Transactions from './pages/Transactions'
 import TransactionDetail from './pages/TransactionDetail'
 import Personal from './pages/Personal'
@@ -125,6 +126,8 @@ export default function App() {
         <InstallPrompt />
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/delete-account" element={<DeleteAccount />} />
           <Route element={<Protected />}>
             <Route index element={<Navigate to="/money/home" replace />} />
             <Route path="/welcome" element={<Welcome />} />

@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { Activity } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import GoogleButton from '@/auth/GoogleButton'
@@ -30,7 +30,12 @@ export default function Login() {
       <div className="space-y-3">
         <GoogleButton />
         <p className="text-xs text-muted-foreground">
-          Your sign-in stays active on this device until you sign out.
+          Your sign-in stays active on this device until you sign out. By signing in you agree to
+          the{' '}
+          <Link to="/privacy" className="underline underline-offset-2 hover:text-primary">
+            privacy policy
+          </Link>
+          .
         </p>
       </div>
     </div>

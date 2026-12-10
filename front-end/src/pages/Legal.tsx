@@ -1,0 +1,204 @@
+import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { BackButton } from '@/nav/BackButton'
+import { CONTACT_EMAIL, DEVELOPER_NAME, POLICY_UPDATED } from '@/lib/contact'
+
+/** Public pages (no sign-in needed) that Google Play links to from the store listing. */
+function LegalPage({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mx-auto min-h-screen max-w-md space-y-5 px-5 pt-6 pb-16">
+      <BackButton fallback="/personal" />
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+        <p className="text-xs text-muted-foreground">MyTracker · Updated {POLICY_UPDATED}</p>
+      </header>
+      <div className="space-y-5 text-sm leading-relaxed text-muted-foreground">{children}</div>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="text-base font-semibold text-foreground">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Mail({ subject }: { subject?: string }) {
+  const href = `mailto:${CONTACT_EMAIL}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`
+  return (
+    <a href={href} className="font-medium text-primary underline-offset-2 hover:underline">
+      {CONTACT_EMAIL}
+    </a>
+  )
+}
+
+const DELETE_SUBJECT = 'Delete my MyTracker account'
+
+export function PrivacyPolicy() {
+  return (
+    <LegalPage title="Privacy policy">
+      <p>
+        MyTracker is made by {DEVELOPER_NAME}. This policy explains what the app collects, why, who
+        can see it and how to have it deleted. It covers the website mytracker.akhilnadhpc.in and
+        the MyTracker Android app, which opens the same website.
+      </p>
+
+      <Section title="What we collect">
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong className="text-foreground">Your Google account basics</strong> when you sign in
+            with Google: your Google account ID, email address, name and profile picture link.
+          </li>
+          <li>
+            <strong className="text-foreground">What you enter</strong>: payment accounts,
+            transactions, budgets, categories, shared expense groups and splits, your food diary and
+            nutrition goals, and meal plans, kitchens, cravings and grocery lists.
+          </li>
+          <li>
+            <strong className="text-foreground">Photos you choose to send</strong> to have a bill or
+            a meal read automatically, and the text the reader sends back.
+          </li>
+          <li>
+            <strong className="text-foreground">Session details</strong>: the type of device and
+            browser you signed in from, and when, so you can see and end your active sessions.
+          </li>
+          <li>
+            <strong className="text-foreground">Messages</strong> you post under Testimony &amp;
+            feedback.
+          </li>
+        </ul>
+        <p>
+          We do not collect your location, contacts, or advertising identifiers. There are no ads
+          and no third-party analytics or tracking.
+        </p>
+      </Section>
+
+      <Section title="How we use it">
+        <p>
+          Only to run MyTracker: to show and sync your data across your devices, to read the photos
+          you send, to keep your account secure, and to answer you when you contact us. We do not
+          sell your data or use it for advertising.
+        </p>
+      </Section>
+
+      <Section title="Who can see it">
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong className="text-foreground">People you share with</strong>: members of an
+            expense group or kitchen you join see your first name and picture and what you add
+            there.
+          </li>
+          <li>
+            <strong className="text-foreground">Other MyTracker users</strong> see your first name
+            and any message you post under Testimony &amp; feedback.
+          </li>
+          <li>
+            <strong className="text-foreground">Service providers</strong> that run the app for us:
+            Google (sign-in), our hosting and database providers, and the AI provider that reads the
+            photos you send. They may use the data only to provide their service to us.
+          </li>
+          <li>When the law requires it.</li>
+        </ul>
+      </Section>
+
+      <Section title="Where it is kept and how it is protected">
+        <p>
+          Your data is saved on your device so the app works offline, and synced to our servers over
+          an encrypted (HTTPS) connection. Sign-in tokens are stored only in hashed form. Photos you
+          send for reading, and the reader’s replies, are kept on our servers so we can check and
+          improve the results.
+        </p>
+      </Section>
+
+      <Section title="How long we keep it">
+        <p>
+          For as long as your account exists. When you ask us to delete your account, we delete your
+          data from our systems within 30 days. See{' '}
+          <Link
+            to="/delete-account"
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Delete your account
+          </Link>
+          .
+        </p>
+      </Section>
+
+      <Section title="Your choices">
+        <p>
+          You can view, change or delete what you entered in the app at any time. To get a copy of
+          your data, or to have your account and all its data deleted, email <Mail />.
+        </p>
+      </Section>
+
+      <Section title="Children">
+        <p>MyTracker is meant for adults and is not directed at children under 18.</p>
+      </Section>
+
+      <Section title="Changes">
+        <p>
+          If this policy changes, we will update this page and its date. Significant changes will
+          also be shown in the app.
+        </p>
+      </Section>
+
+      <Section title="Contact">
+        <p>
+          Questions about privacy: <Mail />.
+        </p>
+      </Section>
+    </LegalPage>
+  )
+}
+
+export function DeleteAccount() {
+  return (
+    <LegalPage title="Delete your account">
+      <p>
+        You can ask for your MyTracker account and all its data to be deleted at any time, from the
+        app or from this page.
+      </p>
+
+      <Section title="How to ask">
+        <ol className="list-decimal space-y-1.5 pl-5">
+          <li>
+            Email <Mail subject={DELETE_SUBJECT} /> with the subject “{DELETE_SUBJECT}”.
+          </li>
+          <li>
+            Send it from the Google account email you sign in to MyTracker with, so we can confirm
+            the account is yours.
+          </li>
+          <li>We reply to confirm, and delete everything within 30 days.</li>
+        </ol>
+      </Section>
+
+      <Section title="What is deleted">
+        <p>
+          Your account and everything linked to it: your Google account basics, payment accounts,
+          transactions, budgets and categories, food diary and goals, the photos you sent and the
+          reader’s replies, your sessions, your feedback messages, and what you added to shared
+          groups and kitchens. Other members keep what they added themselves.
+        </p>
+      </Section>
+
+      <Section title="What is kept">
+        <p>
+          Nothing that identifies you, unless the law requires us to keep it. The copy saved on your
+          own phone or browser is removed when you sign out and clear the site’s data, or uninstall
+          the app.
+        </p>
+      </Section>
+
+      <p>
+        Read the full{' '}
+        <Link to="/privacy" className="font-medium text-primary underline-offset-2 hover:underline">
+          privacy policy
+        </Link>
+        .
+      </p>
+    </LegalPage>
+  )
+}

@@ -7,6 +7,8 @@ import {
   LayoutDashboard,
   MessageSquareText,
   RefreshCw,
+  ShieldCheck,
+  Trash2,
   Utensils,
   WalletCards,
   X,
@@ -325,6 +327,27 @@ export default function Personal() {
               Retry
             </Button>
           )}
+        </Card>
+      </section>
+
+      <section className="space-y-2.5">
+        <div className="px-1">
+          <SectionTitle>Privacy</SectionTitle>
+        </div>
+        <Card className="cyber-panel divide-y divide-border/60 p-0">
+          <Link to="/privacy" className="flex items-center gap-3 px-4 py-3">
+            <ShieldCheck size={18} className="shrink-0 text-primary" aria-hidden="true" />
+            <span className="flex-1 font-medium">Privacy policy</span>
+          </Link>
+          <Link to="/delete-account" className="flex items-center gap-3 px-4 py-3">
+            <Trash2 size={18} className="shrink-0 text-destructive" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Delete my account</span>
+              <span className="block text-xs text-muted-foreground">
+                Ask for your account and all its data to be deleted
+              </span>
+            </span>
+          </Link>
         </Card>
       </section>
 
