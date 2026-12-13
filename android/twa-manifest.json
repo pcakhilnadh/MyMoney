@@ -38,6 +38,14 @@
   "orientation": "portrait",
   "fingerprints": [
     {
+      "name": "play-app-signing",
+      "value": "A9:5A:A1:2A:34:DB:75:EE:D4:59:85:BE:98:B4:B0:DC:FE:E1:D0:D9:5D:EF:3D:3B:F4:28:39:EC:41:2B:09:18"
+    },
+    {
+      "name": "play-app-signing-previous",
+      "value": "99:66:43:6E:9B:94:95:29:09:3C:86:5B:AC:5D:F5:5E:EE:ED:A7:2D:5D:57:67:0D:C9:78:C1:21:E1:9F:06:4A"
+    },
+    {
       "name": "upload",
       "value": "26:B8:C1:75:4E:E8:28:E2:21:E5:67:BE:88:99:28:79:86:39:1D:B1:48:D6:85:1B:C0:BC:EC:AA:19:2E:A9:75"
     }
