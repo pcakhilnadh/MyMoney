@@ -77,3 +77,6 @@ Desktop.ini
 #some local dev files
 docs/
 product-video/
+
+# Local Windows launcher
+start-mymoney.bat
