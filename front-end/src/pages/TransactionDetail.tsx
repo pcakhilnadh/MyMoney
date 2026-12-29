@@ -87,6 +87,7 @@ export default function TransactionDetail() {
   const [deleting, setDeleting] = useState(false)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [editTitle, setEditTitle] = useState('')
   const [editAmount, setEditAmount] = useState(0)
   const [editDate, setEditDate] = useState('')
   const [editTime, setEditTime] = useState<ClockTime>({ hour: 12, minute: 0, period: 'PM' })
@@ -166,6 +167,7 @@ export default function TransactionDetail() {
   const timeLabel = stamp ? formatClock(stamp.time) : '—'
 
   function startEditing() {
+    setEditTitle(selectedTransaction.title)
     setEditAmount(selectedTransaction.amount_minor)
     setEditDate(dateValue)
     setEditTime(stamp?.time ?? { hour: 12, minute: 0, period: 'PM' })
@@ -203,6 +205,11 @@ export default function TransactionDetail() {
   }
 
   async function saveTransaction() {
+    if (!editTitle.trim()) {
+      setEditError('Title cannot be empty.')
+      return
+    }
+
     if (editAmount <= 0) {
       setEditError('Amount must be greater than zero.')
       return
@@ -280,6 +287,7 @@ export default function TransactionDetail() {
       const merchant = editMerchant.trim()
       if (merchant) await merchantsRepo.ensure(merchant)
       await transactionsRepo.update(selectedTransaction.id, {
+        title: editTitle.trim(),
         amount_minor: editAmount,
         transaction_date: toTransactionTimestamp(editDate, editTime, true),
         transaction_type: editType,
@@ -340,6 +348,17 @@ export default function TransactionDetail() {
           )}
         </div>
         <dl className="divide-y divide-border/60">
+          {editing && (
+            <EditRow label="Title">
+              <Input
+                aria-label="Title"
+                placeholder="e.g., Lunch with team"
+                maxLength={120}
+                value={editTitle}
+                onChange={(event) => setEditTitle(event.target.value)}
+              />
+            </EditRow>
+          )}
           {editing ? (
             <EditRow label="Date">
               <Input
