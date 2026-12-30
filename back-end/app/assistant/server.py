@@ -1,30 +1,46 @@
 """The MCP server AI assistants connect to, at /api/mcp in this same app.
 
-A person adds that address to their assistant, signs in with Google and approves; the assistant
-then acts as that MyTracker user, within app/assistant/tools.py. It exists only when both
+A person adds that address to their assistant and allows it, as whoever is signed in to MyTracker in
+that browser or by signing in with Google; the assistant then acts as that MyTracker user, within
+app/assistant/tools.py. It exists only when both
 GOOGLE_CLIENT_SECRET and MCP_SIGNING_KEY are set.
 """
 
 import hashlib
 import re
+import secrets
 import time
-from urllib.parse import urlparse
+from contextlib import asynccontextmanager
+from urllib.parse import urlencode, urlparse
 
 from anyio import to_thread
 from fastapi import FastAPI
 from fastmcp import FastMCP
 from fastmcp.server.auth import AccessToken
-from fastmcp.server.auth.oauth_proxy.models import ProxyDCRClient
+from fastmcp.server.auth.oauth_proxy.models import (
+    DEFAULT_AUTH_CODE_EXPIRY_SECONDS,
+    ClientCode,
+    ProxyDCRClient,
+)
 from fastmcp.server.auth.providers.google import GoogleProvider
+from fastmcp.server.auth.redirect_validation import build_client_redirect
 from fastmcp.utilities.ui import create_secure_html_response
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import RedirectResponse, Response
 
 from app.assistant import connections
 from app.assistant.consent import consent_page
+from app.assistant.own_sign_in import (
+    OwnOrGoogleClient,
+    OwnOrGoogleVerifier,
+    OwnTokens,
+    is_ours,
+    person_in_browser,
+)
 from app.assistant.storage import DatabaseStore
 from app.assistant.tools import INSTRUCTIONS, register
+from app.auth import REFRESH_COOKIE, GoogleIdentity
 from app.config import Settings
 
 MOUNT = "/api"
@@ -44,8 +60,23 @@ REMEMBER_AT_MOST = 1000
 class AssistantSignInProvider(GoogleProvider):
     def __init__(self, *, app_url: str, **options) -> None:
         super().__init__(**options)
+        self._own = OwnTokens(options["jwt_signing_key"], options["required_scopes"])
+        self._token_validator = OwnOrGoogleVerifier(self._own, self._token_validator)
         self._app_url = app_url.rstrip("/")
         self._checked: dict[str, tuple[float, str, AccessToken]] = {}
+
+    @asynccontextmanager
+    async def _upstream_oauth_client(self):
+        async with super()._upstream_oauth_client() as google:
+            yield OwnOrGoogleClient(self._own, google)
+
+    async def _revoke_upstream(self, upstream_token: str) -> None:
+        # Google knows nothing of our own tokens, and must not be sent them.
+        if not is_ours(upstream_token):
+            await super()._revoke_upstream(upstream_token)
+
+    async def _person(self, request: Request) -> GoogleIdentity | None:
+        return await to_thread.run_sync(person_in_browser, request.cookies.get(REFRESH_COOKIE))
 
     async def _show_consent_page(self, request: Request) -> Response:
         """The library's approval page with our wording: its checks, tokens and cookies are kept."""
@@ -59,6 +90,9 @@ class AssistantSignInProvider(GoogleProvider):
         client = await self.get_client(txn.client_id)
         # An assistant that publishes its details at its own address has proven that address.
         verified = isinstance(client, ProxyDCRClient) and client.cimd_document is not None
+        # "Use another account" asks for this page again without the one signed in here.
+        other = "other_account" in request.query_params
+        person = None if other else await self._person(request)
         page = create_secure_html_response(
             consent_page(
                 name=(client.client_name if client else None) or "",
@@ -68,11 +102,61 @@ class AssistantSignInProvider(GoogleProvider):
                 txn_id=txn_id,
                 csrf_token=csrf[1].decode(),
                 app_url=self._app_url,
+                person=person,
             )
         )
         for cookie in response.headers.getlist("set-cookie"):
             page.headers.append("set-cookie", cookie)
         return page
+
+    async def _submit_consent(self, request: Request) -> Response:
+        """Allow finishes at once for the account the page showed; otherwise Google comes next."""
+        form = await request.form()
+        shown = str(form.get("account", ""))
+        if form.get("action") != "approve" or not shown:
+            return await super()._submit_consent(request)
+        txn_id = str(form.get("txn_id", ""))
+        person = await self._person(request)
+        if person is None or person.sub != shown:
+            # Signed out or switched since the page was shown: ask again, naming who it is now.
+            return RedirectResponse(
+                f"{request.url.path}?{urlencode({'txn_id': txn_id})}", status_code=303
+            )
+        response = await super()._submit_consent(request)
+        txn = await self._transaction_store.get(key=txn_id)
+        # The library sends an approval on to Google; anything else is its refusal.
+        if response.status_code != 302 or txn is None or not txn.consent_token:
+            return response
+        if not self._validate_client_redirect_uri(txn.client_redirect_uri):
+            return create_secure_html_response(
+                "<h1>Error</h1><p>Invalid redirect URI</p>", status_code=400
+            )
+        # What the library does once Google has answered, with our own token in place of Google's.
+        code = secrets.token_urlsafe(32)
+        now = time.time()
+        await self._code_store.put(
+            key=code,
+            value=ClientCode(
+                code=code,
+                client_id=txn.client_id,
+                redirect_uri=txn.client_redirect_uri,
+                code_challenge=txn.code_challenge,
+                code_challenge_method=txn.code_challenge_method,
+                scopes=txn.scopes,
+                idp_tokens=self._own.issue(person.sub),
+                expires_at=int(now + DEFAULT_AUTH_CODE_EXPIRY_SECONDS),
+                created_at=now,
+            ),
+            ttl=DEFAULT_AUTH_CODE_EXPIRY_SECONDS,
+        )
+        await self._transaction_store.delete(key=txn_id)
+        response.headers["location"] = build_client_redirect(
+            txn.client_redirect_uri,
+            {"code": code, "state": txn.client_state},
+            iss=str(self.issuer_url),
+        )
+        self._clear_consent_binding_cookie(response, txn_id)
+        return response
 
     async def _check(self, token: str) -> tuple[str, AccessToken] | None:
         """The sign-in a token belongs to and whose it is, or None if it is not valid."""
@@ -127,6 +211,8 @@ def sign_in(settings: Settings) -> AssistantSignInProvider:
         redirect_path=f"{PATH}/auth/callback",
         required_scopes=SCOPES,
         jwt_signing_key=settings.mcp_signing_key,
+        # Consent is what makes Google let the connection renew itself.
+        extra_authorize_params={"prompt": "select_account consent"},
         client_storage=FernetEncryptionWrapper(
             key_value=DatabaseStore(),
             source_material=settings.mcp_signing_key,

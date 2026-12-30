@@ -6,22 +6,33 @@ import html
 import importlib
 import json
 import re
+import time
 from io import StringIO
 from urllib.parse import parse_qs, urlparse
 
+import anyio
 import pytest
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from fastmcp.server.auth import AccessToken
+from fastmcp.server.auth.oauth_proxy import OAuthProxy
 from sqlalchemy import create_engine, event, inspect, select
 
 from app import db as database
+from app.assistant import own_sign_in
 from app.assistant.connections import GRANTS
 from app.assistant.server import SCOPES, attach
+from app.auth import REFRESH_COOKIE, REFRESH_TOKEN_SECONDS, _token_hash
 from app.config import Settings
-from app.models import AssistantConnection, AssistantSignIn, Transaction, TransactionSuggestion
+from app.models import (
+    AssistantConnection,
+    AssistantSignIn,
+    AuthSession,
+    Transaction,
+    TransactionSuggestion,
+)
 from tests.conftest import H
 from tests.test_suggestions import Books
 
@@ -123,13 +134,18 @@ class Assistant:
             follow_redirects=False,
         )
         assert back.status_code == 302, back.text
-        assert back.headers["location"].startswith(CALLBACK)
-        code = parse_qs(urlparse(back.headers["location"]).query)["code"][0]
+        return self.swap(client_id, back.headers["location"])
+
+    def swap(self, client_id, sent_to):
+        """What the assistant does once the person is sent back to it."""
+        assert sent_to.startswith(CALLBACK)
+        answer = parse_qs(urlparse(sent_to).query)
+        assert answer["state"] == ["abc"]
         tokens = self.web.post(
             "/api/token",
             data={
                 "grant_type": "authorization_code",
-                "code": code,
+                "code": answer["code"][0],
                 "client_id": client_id,
                 "redirect_uri": CALLBACK,
                 "code_verifier": VERIFIER,
@@ -141,6 +157,36 @@ class Assistant:
         self.refresh = tokens.json()["refresh_token"]
         self.first_client = self.first_client or client_id
         return tokens.json()
+
+    def open_app(self, person, lasts=REFRESH_TOKEN_SECONDS):
+        """Signs a person in to MyTracker in this browser."""
+        now = int(time.time())
+        with database.AssistantSession() as db:
+            db.add(
+                AuthSession(
+                    google_sub=f"sub-{person}",
+                    email=f"{person}@gmail.com",
+                    name=person.title(),
+                    created_at=now,
+                    last_used_at=now,
+                    access_token_hash=_token_hash(f"access-{person}"),
+                    refresh_token_hash=_token_hash(f"refresh-{person}"),
+                    access_expires_at=now + 900,
+                    refresh_expires_at=now + lasts,
+                )
+            )
+            db.commit()
+        self.web.cookies.set(REFRESH_COOKIE, f"refresh-{person}")
+
+    def allow(self, page, **changes):
+        """Presses Allow on the page as it was shown."""
+        account = re.search(r'name="account" value="([^"]*)"', page.text)
+        fields = {**self.fields(page), "action": "approve"}
+        if account:
+            fields["account"] = account[1]
+        return self.web.post(
+            "/api/consent", data={**fields, **changes}, follow_redirects=False
+        )
 
     def send(self, method, params=None, token=None):
         return self.web.post(
@@ -183,7 +229,7 @@ def assistant(client, monkeypatch):
             claims={"sub": f"sub-{person}", "email": f"{person}@gmail.com"},
         )
 
-    monkeypatch.setattr(provider._token_validator, "verify_token", verify)
+    monkeypatch.setattr(provider._token_validator.google, "verify_token", verify)
     monkeypatch.setattr(provider, "_create_upstream_oauth_client", FakeGoogle)
     with TestClient(app, base_url=ORIGIN) as web:
         yield Assistant(web, provider)
@@ -257,8 +303,8 @@ def test_approval_page_says_what_is_shared(assistant):
     assert "Claude wants to connect to your MyTracker" in page.text
     for words in ("It can see", "It can suggest", "Nothing changes until you confirm"):
         assert words in " ".join(page.text.split())
-    # Where access goes, and that the name alone proves nothing.
-    assert "<b>assistant.test</b>" in page.text
+    # The name alone proves nothing; where access goes is under Technical details.
+    assert f"<dd>{CALLBACK}</dd>" in page.text
     assert "could not verify" in page.text
     assert page.headers["x-frame-options"] == "DENY"
     assert "default-src &#x27;none&#x27;" in page.text
@@ -284,6 +330,120 @@ def test_forged_approvals_are_refused(assistant):
         assistant.web.post("/api/consent", data=allow, follow_redirects=False).status_code == 403
     )
     assert kept
+
+
+def test_allow_is_enough_when_signed_in_to_the_app(assistant, client, books, monkeypatch):
+    def google(*_, **__):
+        raise AssertionError("Google was asked about our own sign-in")
+
+    monkeypatch.setattr(assistant.provider._token_validator.google, "verify_token", google)
+    monkeypatch.setattr(FakeGoogle, "refresh_token", google, raising=False)
+    books.record(title="Alice's")
+    assistant.open_app("alice")
+    client_id = assistant.register()
+    page = assistant.ask(client_id)
+    assert "Signed in as" in page.text and "alice@gmail.com" in page.text
+    assert "Use another account" in page.text
+    allowed = assistant.allow(page)
+    assert allowed.status_code == 302
+    tokens = assistant.swap(client_id, allowed.headers["location"])
+    assert "sub-alice" not in json.dumps(tokens)
+    dates = {"start_date": "2026-12-01", "end_date": "2026-12-31", "timezone_name": IST}
+    found = assistant.get("list_transactions", **dates)
+    assert [t["title"] for t in found["transactions"]] == ["Alice's"]
+    # The same approval cannot be sent again.
+    assert assistant.allow(page).status_code == 400
+
+    renewed = assistant.web.post(
+        "/api/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": assistant.refresh,
+            "client_id": client_id,
+        },
+    )
+    assert renewed.status_code == 200, renewed.text
+    assistant.token = renewed.json()["access_token"]
+    assert assistant.get("list_transactions", **dates)["transactions"]
+    [listed] = client.get("/api/v1/assistants", headers=H("alice")).json()
+    client.delete(f"/api/v1/assistants/{listed['id']}", headers=H("alice"))
+    assert assistant.send("tools/list").status_code == 401
+
+
+def test_use_another_account_goes_to_google(assistant):
+    assistant.open_app("alice")
+    client_id = assistant.register()
+    page = assistant.ask(client_id)
+    link = html.unescape(re.search(r'<a href="([^"]+)">Use another account', page.text)[1])
+    other = assistant.web.get(f"/api/consent{link}")
+    assert "alice@gmail.com" not in other.text and "sign in with Google" in other.text
+    sent_to = urlparse(assistant.allow(other).headers["location"])
+    assert sent_to.netloc == "accounts.google.com"
+    assert parse_qs(sent_to.query)["prompt"] == ["select_account consent"]
+
+
+@pytest.mark.parametrize("lasts", [-1, None])
+def test_an_ended_app_sign_in_is_not_used(assistant, lasts):
+    if lasts is None:
+        assistant.web.cookies.set(REFRESH_COOKIE, "made-up")
+    else:
+        assistant.open_app("alice", lasts=lasts)
+    page = assistant.ask(assistant.register())
+    assert "Signed in as" not in page.text
+    assert "accounts.google.com" in assistant.allow(page).headers["location"]
+
+
+def test_allow_never_connects_an_account_the_page_did_not_show(assistant):
+    assistant.open_app("alice")
+    page = assistant.ask(assistant.register())
+    # Somebody else signs in to the app in another tab before Allow is pressed.
+    assistant.web.cookies.delete(REFRESH_COOKIE)
+    assistant.open_app("bob")
+    again = assistant.allow(page)
+    assert again.status_code == 303
+    shown = assistant.web.get(again.headers["location"])
+    assert "bob@gmail.com" in shown.text and "alice@gmail.com" not in shown.text
+    # Nor when they have signed out, or the form names someone else.
+    assert assistant.allow(shown, account="sub-alice").status_code == 303
+    assistant.web.cookies.delete(REFRESH_COOKIE)
+    assert assistant.allow(shown).status_code == 303
+
+
+def test_forged_approvals_are_refused_for_an_app_sign_in(assistant):
+    assistant.open_app("alice")
+    page = assistant.ask(assistant.register())
+    assert assistant.allow(page, csrf_token="made-up").status_code == 400
+    # A page opened by an attacker elsewhere: this browser holds alice's sign-in, not its cookie.
+    assistant.web.cookies.clear()
+    assistant.web.cookies.set(REFRESH_COOKIE, "refresh-alice")
+    assert assistant.allow(page).status_code == 403
+    denied = assistant.ask(assistant.register())
+    sent_to = assistant.allow(denied, action="deny").headers["location"]
+    assert "access_denied" in sent_to and "code=" not in sent_to
+
+
+def test_google_is_never_sent_our_own_token(assistant, monkeypatch):
+    sent = []
+
+    async def revoke(_, token):
+        sent.append(token)
+
+    monkeypatch.setattr(OAuthProxy, "_revoke_upstream", revoke)
+
+    ours = assistant.provider._own.issue("sub-alice")["refresh_token"]
+    for token in (ours, "google-refresh-alice"):
+        anyio.run(assistant.provider._revoke_upstream, token)
+    assert sent == ["google-refresh-alice"]
+
+
+def test_only_our_own_signature_makes_a_token():
+    ours = own_sign_in.OwnTokens("one key", SCOPES)
+    token = ours.issue("sub-alice")["access_token"]
+    assert ours.person(token) == "sub-alice"
+    assert own_sign_in.OwnTokens("another key", SCOPES).person(token) is None
+    assert ours.person(token.replace("alice", "bob")) is None
+    assert ours.person("mytracker.sub-alice.") is None
+    assert ours.person("mytracker.") is None
 
 
 def test_an_unfamiliar_form_falls_back_to_the_librarys_page(assistant, monkeypatch):

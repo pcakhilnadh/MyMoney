@@ -71,8 +71,8 @@ export function PrivacyPolicy() {
           </li>
           <li>
             <strong className="text-foreground">AI assistants you connect</strong>: the assistant’s
-            name, when you connected it and last used it, the Google sign-in that links it to you,
-            and the transactions it suggests.
+            name, when you connected it and last used it, the sign-in that links it to you, and the
+            transactions it suggests.
           </li>
         </ul>
         <p>
@@ -117,7 +117,7 @@ export function PrivacyPolicy() {
       <Section title="AI assistants you connect">
         <p>
           You can connect an AI assistant to MyTracker from the MCP Connector page. None is
-          connected unless you add it, sign in with Google and approve it.
+          connected unless you add it, signed in to your account, and allow it.
         </p>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>

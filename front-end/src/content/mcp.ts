@@ -39,8 +39,8 @@ export const STEPS: { title: string; text: string; copy?: Copy }[] = [
     copy: { label: 'Copy connect message', text: `Connect to MyTracker MCP: ${MCP_ADDRESS}` },
   },
   {
-    title: 'Allow access and sign in with Google',
-    text: 'Check what is shared, choose **Allow**, then sign in with the Google account you use for MyTracker.',
+    title: 'Complete the authorization',
+    text: 'Check the account and what is shared, then choose **Allow**. If you aren’t signed in to MyTracker in that browser, sign in with Google when asked.',
   },
   {
     title: 'Ask for a summary of your spending',
@@ -67,7 +67,7 @@ export interface Guide {
 }
 
 const APPROVE: Step = {
-  text: 'Approve the connection, then sign in with the Google account you use for MyTracker.',
+  text: 'Choose **Allow**. Sign in with the Google account you use for MyTracker if asked.',
 }
 
 export const GUIDES: Guide[] = [

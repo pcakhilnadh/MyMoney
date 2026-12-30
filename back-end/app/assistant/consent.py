@@ -5,7 +5,9 @@ cookies, and handles the answer (see `AssistantSignInProvider._show_consent_page
 """
 
 from html import escape
-from urllib.parse import urlparse
+from urllib.parse import urlencode
+
+from app.auth import GoogleIdentity
 
 # As strict as the library's own: no scripts, nothing loaded from elsewhere. `form-action` is left
 # out because browsers apply it to the redirects that follow, which end at the assistant.
@@ -32,10 +34,11 @@ h2{font-size:15px;margin-bottom:2px}
 .card{border:1px solid rgba(125,167,255,.14);border-radius:20px;padding:18px 20px;
  background:linear-gradient(145deg,#171d30,#111725 52%,#0d121e)}
 .card>div+div{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
-.where{margin-top:14px;padding:12px 16px;border-radius:14px;font-size:14px;
- background:rgba(255,196,87,.09);border:1px solid rgba(255,196,87,.28)}
-.where b{overflow-wrap:anywhere}
 .ok{color:#4ae3b5}
+.account{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;
+ font-size:14px}
+.account p{min-width:0;overflow-wrap:anywhere}
+.account a{flex-shrink:0}
 .buttons{display:flex;gap:12px;margin-top:18px}
 button{flex:1;padding:14px;border-radius:999px;font:600 16px Inter,system-ui,sans-serif;
  cursor:pointer}
@@ -52,16 +55,6 @@ a{color:#76a8ff}
 """
 
 
-def _destination(redirect_uri: str) -> str:
-    """Where the person is sent back to, in words they can judge."""
-    parts = urlparse(redirect_uri)
-    if parts.hostname in ("localhost", "127.0.0.1", "::1"):
-        return f"an app on this device ({parts.netloc})"
-    if parts.scheme in ("http", "https"):
-        return parts.netloc
-    return f"an app on this device ({parts.scheme})"
-
-
 def consent_page(
     *,
     name: str,
@@ -71,6 +64,7 @@ def consent_page(
     txn_id: str,
     csrf_token: str,
     app_url: str,
+    person: GoogleIdentity | None,
 ) -> str:
     # The assistant chooses its own name and addresses, so nothing here is trusted as HTML.
     name = escape(" ".join(name.split())[:60] or "An AI assistant")
@@ -79,6 +73,19 @@ def consent_page(
         if verified_domain
         else "This is the name it gave us. We could not verify who runs it."
     )
+    account = account_field = ""
+    before = "You sign in with Google next. "
+    google = """<dt>From Google</dt><dd>Your account ID, email address, name and picture, to find your
+MyTracker profile</dd>"""
+    if person:
+        other = escape("?" + urlencode({"txn_id": txn_id, "other_account": "1"}))
+        account = f"""<section class="card account">
+<p><span class="quiet">Signed in as</span><br><b>{escape(person.name or person.email)}</b><br>
+<span class="quiet">{escape(person.email)}</span></p>
+<a href="{other}">Use another account</a>
+</section>"""
+        account_field = f'<input type="hidden" name="account" value="{escape(person.sub)}" />'
+        before, google = "It stays connected if you sign out of the app. ", ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -106,12 +113,12 @@ the app.</p></div>
 <div><h2>It can’t see</h2>
 <p class="quiet">Group expenses, food, meals or your Google password.</p></div>
 </section>
-<p class="where">After you sign in, access goes to <b>{escape(_destination(redirect_uri))}</b>. Allow
-this only if you just started connecting it yourself.</p>
-<form method="POST" action="">
+{account}
+<form method="POST" action="consent">
 <input type="hidden" name="txn_id" value="{escape(txn_id)}" />
 <input type="hidden" name="csrf_token" value="{escape(csrf_token)}" />
 <input type="hidden" name="submit" value="true" />
+{account_field}
 <div class="buttons">
 <button type="submit" name="action" value="deny" class="deny">Deny</button>
 <button type="submit" name="action" value="approve" class="allow">Allow</button>
@@ -122,11 +129,10 @@ this only if you just started connecting it yourself.</p>
 <dl>
 <dt>App ID</dt><dd>{escape(client_id)}</dd>
 <dt>Sent back to</dt><dd>{escape(redirect_uri)}</dd>
-<dt>From Google</dt><dd>Your account ID, email address, name and picture, to find your MyTracker
-profile</dd>
+{google}
 </dl>
 </details>
-<footer class="quiet">You sign in with Google next. Disconnect at any time on your Personal page.<br>
+<footer class="quiet">{before}Disconnect at any time on your Personal page.<br>
 <a href="{escape(app_url)}/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a>
 </footer>
 </main>
