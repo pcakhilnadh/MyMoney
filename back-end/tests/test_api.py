@@ -1,5 +1,7 @@
 from uuid import UUID
 
+import pytest
+
 from app.models import Category, ExpenseGroup, GroupMember
 from tests.conftest import H
 
@@ -489,3 +491,53 @@ def test_invite_sends_email_and_account_limits(client, monkeypatch):
         headers=H("alice"),
     ).json()
     assert acc["credit_limit"] == 100000 and acc["opening_balance"] == 2500
+
+
+@pytest.mark.parametrize("account_type", ["deposit", "loan", "loan_payable"])
+def test_deposit_and_loan_accounts_only_take_transfers(client, account_type):
+    c = client
+    everyday = make_account(c)
+    special = c.post(
+        "/api/v1/money/accounts",
+        json={"name": "Special", "account_type": account_type},
+        headers=H("alice"),
+    ).json()["id"]
+
+    def add(**changes):
+        return c.post("/api/v1/money/transactions", json=tx(**changes), headers=H("alice"))
+
+    for kind in ("expense", "income", "refund"):
+        refused = add(account_id=special, transaction_type=kind)
+        assert refused.status_code == 422
+        assert refused.json()["detail"] == "Deposit and loan accounts only take transfers"
+        assert add(account_id=everyday, transaction_type=kind).status_code == 201
+
+    category = c.post(
+        "/api/v1/money/categories",
+        json={"name": "Self Transfer", "transaction_type": "transfer"},
+        headers=H("alice"),
+    ).json()["id"]
+    transfer = add(
+        account_id=everyday,
+        transfer_to_account_id=special,
+        category_id=category,
+        transaction_type="transfer",
+    )
+    assert transfer.status_code == 201
+
+
+def test_group_expenses_cannot_be_paid_from_a_deposit(client):
+    c = client
+    group, _, _ = make_group(c)
+    deposit = c.post(
+        "/api/v1/money/accounts",
+        json={"name": "FD", "account_type": "deposit"},
+        headers=H("alice"),
+    ).json()["id"]
+    refused = c.post(
+        "/api/v1/money/transactions",
+        json=tx(context="group", group_id=group, account_id=deposit),
+        headers=H("alice"),
+    )
+    assert refused.status_code == 422
+    assert refused.json()["detail"] == "Deposit and loan accounts only take transfers"

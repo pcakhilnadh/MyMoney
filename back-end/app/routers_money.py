@@ -9,7 +9,7 @@ from app import memberships
 from app import schemas as s
 from app.access import active_group, require_admin, require_member
 from app.auth import GoogleIdentity, get_current_user, get_identity
-from app.category_rules import transfer_category_account_error
+from app.category_rules import direct_transaction_account_error, transfer_category_account_error
 from app.db import get_db
 from app.account_defaults import clear_other_defaults, lock_account_defaults
 from app.mailer import invite_email, send_email
@@ -121,7 +121,7 @@ def _visible_filter(user: Profile, db: Session):
     )
 
 
-def _validated_splits(db: Session, body: s.TransactionIn, user: Profile):
+def validated_splits(db: Session, body: s.TransactionIn, user: Profile):
     """Validate group/context rules and return list[(user_id, share, paid)]."""
     if body.transaction_type not in {"expense", "income", "refund", "transfer"}:
         raise HTTPException(422, "Unsupported transaction type")
@@ -174,6 +174,8 @@ def _validated_splits(db: Session, body: s.TransactionIn, user: Profile):
                 raise HTTPException(422, "Only transfers can have a destination account")
             if account is None or account.user_id != user.id or account.status != "active":
                 raise HTTPException(422, "An active account owned by the caller is required")
+            if error := direct_transaction_account_error(account.account_type):
+                raise HTTPException(422, error)
         return []
     if body.group_id is None:
         raise HTTPException(422, "group_id required for family/group transactions")
@@ -182,6 +184,8 @@ def _validated_splits(db: Session, body: s.TransactionIn, user: Profile):
     account = db.get(Account, body.account_id) if body.account_id else None
     if account is None or account.user_id != user.id or account.status != "active":
         raise HTTPException(422, "An active account owned by the caller is required")
+    if error := direct_transaction_account_error(account.account_type):
+        raise HTTPException(422, error)
     if body.transaction_type != "expense":
         raise HTTPException(422, "Group transactions must be expenses")
     if body.transfer_to_account_id is not None:
@@ -229,7 +233,7 @@ def create_transaction(
         )
         if existing:
             return existing
-    rows = _validated_splits(db, body, user)
+    rows = validated_splits(db, body, user)
     data = body.model_dump(exclude={"splits"})
     if body.context == "personal":
         data["currency"] = user.preferred_currency

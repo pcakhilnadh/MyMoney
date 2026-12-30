@@ -22,3 +22,14 @@ def transfer_category_account_error(
     if requirement == "either" and has_source == has_destination:
         return "Choose either a from account or a to account"
     return None
+
+
+# Money moves in and out of these by transfer only (front-end lib/accounts.ts).
+TRANSFER_ONLY_ACCOUNTS = frozenset({"deposit", "loan", "loan_payable"})
+
+
+def direct_transaction_account_error(account_type: str) -> str | None:
+    """Why an expense, income or refund can't use this type of account, or None if it can."""
+    if account_type in TRANSFER_ONLY_ACCOUNTS:
+        return "Deposit and loan accounts only take transfers"
+    return None

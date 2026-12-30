@@ -296,6 +296,34 @@ class Transaction(Base):
     )
 
 
+class TransactionSuggestion(Base):
+    """An add, edit or delete an AI assistant suggested; see app/suggestions.py."""
+
+    __tablename__ = "transaction_suggestions"
+    __table_args__ = (
+        CheckConstraint("action IN ('add', 'edit', 'delete')", name="ck_suggestion_action"),
+        CheckConstraint(
+            "status IN ('pending', 'confirmed', 'dismissed')", name="ck_suggestion_status"
+        ),
+        UniqueConstraint("user_id", "external_ref", name="uq_suggestion_external_ref"),
+        Index("ix_transaction_suggestions_user_status", "user_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"))
+    source: Mapped[str] = mapped_column(String(60))
+    action: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(10), default="pending")
+    # What an edit or delete changes; for an add, the transaction it became.
+    transaction_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("transactions.id"))
+    # The version the assistant saw, so a later change is never overwritten.
+    base_version: Mapped[int | None] = mapped_column(Integer)
+    proposed: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    external_ref: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class SplitAllocation(Base):
     __tablename__ = "split_allocations"
     __table_args__ = (

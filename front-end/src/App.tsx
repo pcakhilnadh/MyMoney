@@ -13,6 +13,8 @@ import SettingsCategories from './pages/SettingsCategories'
 import Insights from './pages/Insights'
 import Login from './pages/Login'
 import { DeleteAccount, PrivacyPolicy } from './pages/Legal'
+import Review from './pages/Review'
+import ReviewDetail from './pages/ReviewDetail'
 import Transactions from './pages/Transactions'
 import TransactionDetail from './pages/TransactionDetail'
 import Personal from './pages/Personal'
@@ -148,6 +150,8 @@ export default function App() {
               <Route path="/money/settings/currency" element={<CurrencySettings />} />
               <Route path="/money/transactions" element={<Transactions />} />
               <Route path="/money/transactions/:transactionId" element={<TransactionDetail />} />
+              <Route path="/money/review" element={<Review />} />
+              <Route path="/money/review/:suggestionId" element={<ReviewDetail />} />
               <Route path="/money/expenses/new" element={<AddExpense />} />
               <Route path="/money/insights" element={<Insights />} />
               <Route path="/money/budgets" element={<Budgets />} />

@@ -31,6 +31,7 @@ const tabs = [
 
 /** Pages reached from a tab that live outside its path, so the tab stays current on them. */
 const ALSO_UNDER: Record<string, string[]> = {
+  '/money/transactions': ['/money/review'],
   '/money/settings': ['/money/categories/', '/money/groups', '/money/accounts/'],
 }
 const isUnder = (pathname: string, to: string) =>

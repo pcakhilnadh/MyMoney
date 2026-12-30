@@ -12,6 +12,7 @@ import type { TransactionType } from '@/db/types'
 import { formatCompactMinor, formatMinor } from '@/lib/money'
 import { formatMonth, monthKey, shiftMonth } from '@/lib/months'
 import { useCurrency } from '@/money/CurrencyContext'
+import { ReviewBanner } from '@/review/ReviewBanner'
 
 const FILTERS = ['All', 'Personal', 'Groups'] as const
 
@@ -106,6 +107,8 @@ export default function Transactions() {
         <PageHeader title="Transactions" />
         <AddIconButton label="Add transaction" onClick={() => navigate('/money/expenses/new')} />
       </div>
+
+      <ReviewBanner />
 
       <section className="hero relative overflow-visible rounded-lg after:rounded-[inherit]">
         <div className="relative z-20 px-4 pt-3.5 pb-3">

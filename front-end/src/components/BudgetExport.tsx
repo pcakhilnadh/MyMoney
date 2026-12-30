@@ -9,11 +9,9 @@ import { transactionsRepo } from '@/db/repos'
 import { formatDay, reportRange, type ReportPeriod } from '@/lib/report-period'
 import { currentDay } from '@/lib/summary'
 import { txDay } from '@/lib/transaction-time'
-import { RUNNERS } from '@/sync/runners'
-import { useSync } from '@/sync/SyncProvider'
+import { useSendPendingChanges } from '@/sync/useSendPendingChanges'
 
 const OFFLINE = 'You’re offline. Connect to the internet to make the report.'
-const money = RUNNERS.find((runner) => runner.name === 'money')!
 
 /** The Export button on the Budgets page, with the options it opens. */
 export function BudgetExport() {
@@ -36,7 +34,8 @@ export function BudgetExport() {
 /** Two steps: choose the period, then look at the report and download it if wanted. */
 function ExportSheet({ onClose }: { onClose: () => void }) {
   const { token, user } = useAuth()
-  const { syncNow } = useSync()
+  // The server makes the report, so everything on this device has to reach it first.
+  const sendPendingChanges = useSendPendingChanges()
   const today = currentDay()
   const thisYear = Number(today.slice(0, 4))
   const [period, setPeriod] = useState<ReportPeriod>('year')
@@ -60,17 +59,6 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
       active = false
     }
   }, [thisYear])
-
-  /** The server makes the report, so everything on this device has to reach it first. */
-  async function sendPendingChanges(): Promise<boolean> {
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      if ((await money.countPending()) === 0) return true
-      // Returns at once when a sync is already running, hence the short waits.
-      await syncNow('money')
-      await new Promise((resolve) => setTimeout(resolve, 250))
-    }
-    return (await money.countPending()) === 0
-  }
 
   async function makeReport() {
     setFailure('')
