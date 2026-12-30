@@ -52,7 +52,7 @@ export function AppVersion() {
           href="https://www.akhilnadhpc.in/"
           target="_blank"
           rel="noopener noreferrer"
-          className="underline-offset-2 hover:text-primary hover:underline"
+          className="font-medium text-primary underline underline-offset-2"
         >
           Akhilnadh PC
         </a>
