@@ -37,6 +37,13 @@ export default function Login() {
           </Link>
           .
         </p>
+        <p className="text-xs text-muted-foreground">
+          Using Claude or ChatGPT?{' '}
+          <Link to="/connectors" className="underline underline-offset-2 hover:text-primary">
+            See how to connect it
+          </Link>
+          .
+        </p>
       </div>
     </div>
   )

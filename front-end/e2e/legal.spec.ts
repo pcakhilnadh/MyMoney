@@ -7,6 +7,7 @@ test('privacy policy and account deletion pages are public', async ({ page }) =>
   await expect(page).toHaveURL(/\/privacy$/)
   await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'What we collect' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'AI assistants you connect' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Delete your account' }).click()
   await expect(page).toHaveURL(/\/delete-account$/)

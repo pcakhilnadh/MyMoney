@@ -1,10 +1,11 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { connectorsHtml, llmsText } from './src/content/connectors-html.ts'
 
 // Stamped into the build, so the profile can show which build is running.
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
@@ -22,6 +23,24 @@ function buildCommit() {
   }
 }
 
+/** Writes the public MCP Connectors page as readable HTML, next to the app's empty shell. */
+function searchablePages(): Plugin {
+  return {
+    name: 'searchable-pages',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llmsText() })
+    },
+    writeBundle({ dir }) {
+      const index = path.join(dir ?? 'dist', 'index.html')
+      writeFileSync(
+        path.join(path.dirname(index), 'connectors.html'),
+        connectorsHtml(readFileSync(index, 'utf8')),
+      )
+    },
+  }
+}
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -32,6 +51,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    searchablePages(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mytracker.akhilnadhpc.in/sitemap.xml

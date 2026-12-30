@@ -18,6 +18,7 @@ import ReviewDetail from './pages/ReviewDetail'
 import Transactions from './pages/Transactions'
 import TransactionDetail from './pages/TransactionDetail'
 import Personal from './pages/Personal'
+import Connectors from './pages/Connectors'
 import Feedback from './pages/Feedback'
 import OwnerDashboard from './pages/OwnerDashboard'
 import { RequireFeature, RequireOwner } from './account/entitlements'
@@ -131,6 +132,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/connectors" element={<Connectors />} />
           <Route path="/delete-account" element={<DeleteAccount />} />
           <Route element={<Protected />}>
             <Route index element={<Navigate to="/money/home" replace />} />

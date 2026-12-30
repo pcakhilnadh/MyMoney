@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   LayoutDashboard,
   MessageSquareText,
+  Plug,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -18,6 +19,7 @@ import { useAuth } from '@/auth/AuthContext'
 import { PLAN_LABEL, ROLE_LABEL } from '@/account/membership'
 import { Button, Card, SectionTitle } from '@/components/kit'
 import { useMe } from '@/groups/hooks'
+import { ConnectedAssistants } from '@/components/ConnectedAssistants'
 import { AppVersion } from '@/components/AppVersion'
 import { PendingChangesBanner } from '@/sync/PendingChangesBanner'
 import { cachedAuthSessions, useSync } from '@/sync/SyncProvider'
@@ -262,6 +264,23 @@ export default function Personal() {
           </span>
         </Link>
       )}
+
+      <ConnectedAssistants />
+
+      <Link
+        to="/connectors"
+        className="cyber-panel surface flex items-center gap-3 rounded-card px-4 py-3"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+          <Plug size={18} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">MCP Connectors</span>
+          <span className="block text-xs text-muted-foreground">
+            Connect an AI assistant such as Claude
+          </span>
+        </span>
+      </Link>
 
       <Link
         to="/personal/feedback"

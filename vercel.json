@@ -5,6 +5,10 @@
       "root": "front-end/",
       "rewrites": [
         {
+          "source": "/connectors",
+          "destination": "/connectors.html"
+        },
+        {
           "source": "/(.*)",
           "destination": "/index.html"
         }

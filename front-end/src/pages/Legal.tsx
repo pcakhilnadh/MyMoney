@@ -69,6 +69,11 @@ export function PrivacyPolicy() {
             <strong className="text-foreground">Messages</strong> you post under Testimony &amp;
             feedback.
           </li>
+          <li>
+            <strong className="text-foreground">AI assistants you connect</strong>: the assistant’s
+            name, when you connected it and last used it, the Google sign-in that links it to you,
+            and the transactions it suggests.
+          </li>
         </ul>
         <p>
           We do not collect your location, contacts, or advertising identifiers. There are no ads
@@ -79,8 +84,9 @@ export function PrivacyPolicy() {
       <Section title="How we use it">
         <p>
           Only to run MyTracker: to show and sync your data across your devices, to read the photos
-          you send, to keep your account secure, and to answer you when you contact us. We do not
-          sell your data or use it for advertising.
+          you send, to let an AI assistant you connect work with your data, to keep your account
+          secure, and to answer you when you contact us. We do not sell your data or use it for
+          advertising.
         </p>
       </Section>
 
@@ -100,16 +106,51 @@ export function PrivacyPolicy() {
             Google (sign-in), our hosting and database providers, and the AI provider that reads the
             photos you send. They may use the data only to provide their service to us.
           </li>
+          <li>
+            <strong className="text-foreground">An AI assistant you connect</strong>, such as Claude
+            or ChatGPT, as described below.
+          </li>
           <li>When the law requires it.</li>
+        </ul>
+      </Section>
+
+      <Section title="AI assistants you connect">
+        <p>
+          You can connect an AI assistant to MyTracker from the MCP Connectors page. None is
+          connected unless you add it, sign in with Google and approve it.
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            <strong className="text-foreground">What it can see</strong>: the names and types of
+            your payment accounts, your categories, your personal transactions, your budgets and the
+            suggestions waiting for your review. It cannot see group expenses, or anything in My
+            Food or My Plate.
+          </li>
+          <li>
+            <strong className="text-foreground">What it can do</strong>: suggest adding, changing or
+            deleting a transaction. Nothing changes until you confirm it in the app.
+          </li>
+          <li>
+            <strong className="text-foreground">Where the data goes</strong>: what the assistant
+            reads is sent to the company that runs it, which you chose. Its own terms and privacy
+            policy apply to that data, including how long it is kept and whether it is used for
+            training. We do not control this and cannot delete it for you.
+          </li>
+          <li>
+            <strong className="text-foreground">Stopping</strong>: disconnect it on your Personal
+            page at any time. It loses access at once. What it already suggested stays for you to
+            review.
+          </li>
         </ul>
       </Section>
 
       <Section title="Where it is kept and how it is protected">
         <p>
           Your data is saved on your device so the app works offline, and synced to our servers over
-          an encrypted (HTTPS) connection. Sign-in tokens are stored only in hashed form. Photos you
-          send for reading, and the reader’s replies, are kept on our servers so we can check and
-          improve the results.
+          an encrypted (HTTPS) connection. Your app sign-in tokens are stored only in hashed form,
+          and the sign-ins of AI assistants you connect are stored encrypted. Photos you send for
+          reading, and the reader’s replies, are kept on our servers so we can check and improve the
+          results.
         </p>
       </Section>
 
@@ -179,8 +220,9 @@ export function DeleteAccount() {
         <p>
           Your account and everything linked to it: your Google account basics, payment accounts,
           transactions, budgets and categories, food diary and goals, the photos you sent and the
-          reader’s replies, your sessions, your feedback messages, and what you added to shared
-          groups and kitchens. Other members keep what they added themselves.
+          reader’s replies, your sessions, the AI assistants you connected and what they suggested,
+          your feedback messages, and what you added to shared groups and kitchens. Other members
+          keep what they added themselves.
         </p>
       </Section>
 
