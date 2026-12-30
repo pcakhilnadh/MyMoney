@@ -123,6 +123,22 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await expect(page.getByText('Lunch again')).toHaveCount(0)
   await expect(reminder).toHaveCount(0)
 
+  // What the assistant added says so, also after an edit; what it only changed does not.
+  const tag = page.getByText('Added by AI · Claude')
+  await page.getByRole('button', { name: /Expense: Metro card/ }).click()
+  await expect(tag).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('added-by.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Edit transaction' }).click()
+  await page.getByLabel('Long Description').fill('Monthly pass')
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText('Monthly pass')).toBeVisible()
+  await expect(tag).toBeVisible()
+  await page.getByRole('link', { name: 'Ledger' }).click()
+  await page.getByRole('button', { name: /Expense: Team lunch at Cafe/ }).click()
+  await expect(page.getByRole('heading', { name: 'Team lunch at Cafe' })).toBeVisible()
+  await expect(tag).toHaveCount(0)
+  await page.getByRole('link', { name: 'Ledger' }).click()
+
   // A change made on the phone, still unsent, wins over an older suggestion.
   await server.suggest({ action: 'delete', transaction_id: lunch.id })
   await page.goto('/money/review')

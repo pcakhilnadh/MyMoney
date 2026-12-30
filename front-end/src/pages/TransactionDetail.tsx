@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useParams } from 'react-router-dom'
-import { Trash2 } from 'lucide-react'
+import { Sparkles, Trash2 } from 'lucide-react'
 import { useDialog } from '@/components/DialogProvider'
 import { TransactionView } from '@/components/TransactionView'
 import { Button } from '@/components/kit'
@@ -58,6 +58,14 @@ export default function TransactionDetail() {
       <BackButton fallback="/money/transactions" />
       <TransactionView
         transaction={transaction}
+        notice={
+          transaction.added_by && (
+            <p className="flex w-fit max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
+              <Sparkles size={13} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 truncate">Added by AI · {transaction.added_by}</span>
+            </p>
+          )
+        }
         onSave={async (values) => {
           if (values.merchant) await merchantsRepo.ensure(values.merchant)
           await transactionsRepo.update(transaction.id, values)

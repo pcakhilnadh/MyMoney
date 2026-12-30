@@ -33,6 +33,7 @@ from app.models import (
     Merchant,
     Profile,
     Transaction,
+    TransactionSuggestion,
     UserMealLog,
 )
 
@@ -437,6 +438,23 @@ def _out(row, fields: list[str]) -> dict:
     return d
 
 
+def _tag_added_by(db: Session, user: Profile, records: list[dict]) -> None:
+    """Names the AI assistant that suggested a transaction, once the user confirmed it."""
+    if not records:
+        return
+    confirmed = db.scalars(
+        select(TransactionSuggestion).where(
+            TransactionSuggestion.user_id == user.id,
+            TransactionSuggestion.action == "add",
+            TransactionSuggestion.status == "confirmed",
+        )
+    )
+    sources = {suggestion.transaction_id: suggestion.source for suggestion in confirmed}
+    for record in records:
+        if record["id"] in sources:
+            record["added_by"] = sources[record["id"]]
+
+
 def _pull(
     since: datetime | None,
     entities: tuple[str, ...],
@@ -463,6 +481,8 @@ def _pull(
         if since is not None:
             q = q.where(model.updated_at > since)
         out[name] = [_out(r, fields) for r in db.scalars(q)]
+        if name == "transactions":
+            _tag_added_by(db, user, out[name])
     if not with_groups:
         return out
     out["groups"] = [

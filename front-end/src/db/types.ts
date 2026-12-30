@@ -83,6 +83,8 @@ export interface Transaction extends Syncable {
   notes: string | null
   is_shared: boolean
   split_method: SplitMethod | null
+  /** The AI assistant that suggested it, if one did. Set by the server, never by the app. */
+  added_by?: string
 }
 
 export interface Budget extends Syncable {

@@ -112,6 +112,31 @@ def test_an_add_stays_out_of_the_books_until_confirmed(books):
     assert synced["id"] == tx["id"]
 
 
+def test_only_what_the_assistant_added_is_marked_as_such(books):
+    def synced(**params):
+        found = books.client.get("/api/v1/sync/money/pull", params=params, headers=H("alice"))
+        return {tx["title"]: tx for tx in found.json()["transactions"]}
+
+    mine = books.record(title="Mine")
+    added = books.add(title="Theirs")
+    assert "Theirs" not in synced()
+    before = datetime.now(timezone.utc).isoformat()
+    books.answer(added, "confirm")
+    books.answer(books.call(suggestions.suggest_edit, mine, {"amount_minor": 100}), "confirm")
+    assert synced()["Theirs"]["added_by"] == "Claude"
+    assert synced(since=before)["Theirs"]["added_by"] == "Claude"
+    assert "added_by" not in synced()["Mine"]
+
+    # Editing it in the app keeps the mark, and the app cannot set one itself.
+    tx = synced()["Theirs"]
+    pushed = {**tx, "title": "Edited", "version": tx["version"] + 1, "added_by": "Someone"}
+    sent = books.client.post(
+        "/api/v1/sync/money/push", json={"transactions": [pushed]}, headers=H("alice")
+    )
+    assert sent.status_code == 200, sent.text
+    assert synced()["Edited"]["added_by"] == "Claude"
+
+
 def test_confirming_twice_adds_once(books):
     suggestion = books.add()
     assert [books.answer(suggestion, "confirm").status_code for _ in range(2)] == [204, 204]
