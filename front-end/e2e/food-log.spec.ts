@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test'
 import { fakeSignIn, readMealLogs } from './helpers'
+import { isolatedBrowser } from './isolation'
 
 test.use({
   permissions: ['camera'],
   launchOptions: {
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    args: [...isolatedBrowser.args,'--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
   },
 })
 

@@ -1,11 +1,12 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { chooseCategory, fakeSignIn } from './helpers'
+import { isolatedBrowser } from './isolation'
 
 // Fake camera device so the bill-capture flow can run headlessly.
 test.use({
   permissions: ['camera'],
   launchOptions: {
-    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    args: [...isolatedBrowser.args,'--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
   },
 })
 
