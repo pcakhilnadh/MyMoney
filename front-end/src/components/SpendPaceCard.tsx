@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Card } from '@/components/kit'
 import type { CurrencyCode } from '@/lib/currency'
 import { formatCompactMinor } from '@/lib/money'
-import type { SpendPace } from '@/lib/spend-pace'
+import { paceCeiling, type SpendPace } from '@/lib/spend-pace'
 
 const W = 340
 const H = 190
@@ -43,7 +43,7 @@ export function SpendPaceCard({
   // Spending per day is above what the budget allows per day.
   const overPace = budget !== null && budget > 0 && dailyRate > budget / daysInMonth
   const x = (day: number) => PAD.left + ((day - 1) / span) * PLOT_W
-  const yMax = budget !== null ? budget * 1.08 : Math.max(spent * 1.25, 1)
+  const yMax = paceCeiling(cumulative, budget)
   const y = (value: number) =>
     PAD.top + PLOT_H - (Math.min(Math.max(value, 0), yMax) / yMax) * PLOT_H
 
@@ -196,9 +196,12 @@ export function SpendPaceCard({
           {youLabel}
         </text>
 
-        <text x={PAD.left} y={H - 6} fontSize="10" fill="#8e8ea0">
-          1
-        </text>
+        {/* The month's first and last day give way to "Today" when it is right beside them. */}
+        {todayPoint.px - x(1) > 14 && (
+          <text x={PAD.left} y={H - 6} fontSize="10" fill="#8e8ea0">
+            1
+          </text>
+        )}
         <text
           x={todayPoint.px}
           y={H - 6}
@@ -209,9 +212,11 @@ export function SpendPaceCard({
         >
           Today
         </text>
-        <text x={W - PAD.right} y={H - 6} fontSize="10" fill="#8e8ea0" textAnchor="end">
-          {daysInMonth}
-        </text>
+        {x(daysInMonth) - todayPoint.px > 18 && (
+          <text x={W - PAD.right} y={H - 6} fontSize="10" fill="#8e8ea0" textAnchor="end">
+            {daysInMonth}
+          </text>
+        )}
       </svg>
 
       <dl

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Transaction } from '@/db/types'
-import { computeSpendPace } from './spend-pace'
+import { computeSpendPace, paceCeiling } from './spend-pace'
 
 const tx = (amount: number, date: string, type = 'expense'): Transaction =>
   ({
@@ -71,5 +71,27 @@ describe('computeSpendPace', () => {
     expect(pace.ahead).toBeNull()
     expect(pace.limitDay).toBeNull()
     expect(pace.cumulative).toEqual([0, 0])
+  })
+})
+
+describe('paceCeiling', () => {
+  it('stays just above the budget while spending is under it', () => {
+    expect(paceCeiling([1000, 5000], 10000)).toBe(10800)
+  })
+
+  it('rises with spending past the budget, so later days are not flattened', () => {
+    const cumulative = [40000, 90000, 97000, 101000, 105100]
+    const top = paceCeiling(cumulative, 90000)
+    expect(cumulative.every((value) => value < top)).toBe(true)
+  })
+
+  it('covers a peak that refunds later brought down', () => {
+    expect(paceCeiling([20000, 12000], 10000)).toBe(21600)
+    expect(paceCeiling([20000, 12000], null)).toBe(25000)
+  })
+
+  it('is never zero', () => {
+    expect(paceCeiling([0, 0], null)).toBe(1)
+    expect(paceCeiling([-500], null)).toBe(1)
   })
 })

@@ -18,6 +18,15 @@ export interface SpendPace {
   dailyRate: number
 }
 
+/**
+ * The value at the top of the chart. Leaves room above whichever is higher, the budget or the
+ * spending, so the line keeps climbing after the limit instead of flattening against the top.
+ */
+export function paceCeiling(cumulative: number[], budget: number | null): number {
+  const peak = Math.max(...cumulative, 0)
+  return budget === null ? Math.max(peak * 1.25, 1) : Math.max(budget, peak, 1) * 1.08
+}
+
 export function computeSpendPace(input: {
   txs: Transaction[]
   month: string
