@@ -40,6 +40,7 @@ import PlateKitchens from './pages/plate/Kitchens'
 import PlateKitchenSettings from './pages/plate/KitchenSettings'
 import PlateIdeas from './pages/plate/Ideas'
 import { CurrencyProvider } from './money/CurrencyContext'
+import { UpdatePrompt } from './pwa/UpdatePrompt'
 import { useInstall } from './pwa/useInstall'
 
 const INSTALL_STEPS: Record<'ios' | 'safari-mac' | 'firefox-android', ReactNode> = {
@@ -66,11 +67,7 @@ function InstallPrompt() {
   if (!method || dismissed) return null
 
   return (
-    <aside
-      role="region"
-      aria-label="Install MyTracker"
-      className="fixed inset-x-0 bottom-24 z-50 mx-auto max-w-md px-4"
-    >
+    <aside role="region" aria-label="Install MyTracker" className="pointer-events-auto">
       <div className="surface flex items-center gap-3 rounded-xl py-3 pr-2 pl-4">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Install MyTracker</p>
@@ -124,7 +121,11 @@ export default function App() {
     <BrowserRouter>
       <NavMemory />
       <CurrencyProvider>
-        <InstallPrompt />
+        {/* Messages above the bottom bar, one over the other; taps between them pass through. */}
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 mx-auto max-w-md space-y-2 px-4">
+          <UpdatePrompt />
+          <InstallPrompt />
+        </div>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />

@@ -1,16 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BUILD, fetchServerVersion, matchVersions, type ServerVersion } from '@/lib/version'
-
-/** Get the deployed build: fetch a fresh service worker, then reload onto it. */
-async function reloadToUpdate() {
-  try {
-    const registration = await navigator.serviceWorker?.getRegistration()
-    await registration?.update()
-  } catch {
-    // A plain reload still picks up whatever is already waiting.
-  }
-  window.location.reload()
-}
+import { reloadToUpdate } from '@/pwa/update'
 
 function builtOn(iso: string | null) {
   if (!iso) return null
