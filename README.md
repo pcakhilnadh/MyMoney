@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.3.0** · API **v1**
+Version **1.3.1** · API **v1**
 
 ## Core features
 
@@ -171,6 +171,10 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.3.1 (2026-12-30)
+  - **Export a budget report** offers a calendar year, this month or the last 3 months; choosing
+    dates is gone. The API still accepts them for apps on 1.3.0.
 
 ### 1.3.0 (2026-12-30)
   - **Export a budget report:** **Export** on the budget pages makes a PDF for a calendar year, this
