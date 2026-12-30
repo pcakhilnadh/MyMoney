@@ -380,6 +380,7 @@ def test_use_another_account_goes_to_google(assistant):
     sent_to = urlparse(assistant.allow(other).headers["location"])
     assert sent_to.netloc == "accounts.google.com"
     assert parse_qs(sent_to.query)["prompt"] == ["select_account consent"]
+    assert parse_qs(sent_to.query)["access_type"] == ["offline"]
 
 
 @pytest.mark.parametrize("lasts", [-1, None])

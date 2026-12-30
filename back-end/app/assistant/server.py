@@ -211,8 +211,12 @@ def sign_in(settings: Settings) -> AssistantSignInProvider:
         redirect_path=f"{PATH}/auth/callback",
         required_scopes=SCOPES,
         jwt_signing_key=settings.mcp_signing_key,
-        # Consent is what makes Google let the connection renew itself.
-        extra_authorize_params={"prompt": "select_account consent"},
+        # Offline access with consent is what makes Google return a refresh
+        # token, so the connection can renew itself after the hour is up.
+        extra_authorize_params={
+            "prompt": "select_account consent",
+            "access_type": "offline",
+        },
         client_storage=FernetEncryptionWrapper(
             key_value=DatabaseStore(),
             source_material=settings.mcp_signing_key,
