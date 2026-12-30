@@ -37,7 +37,7 @@ export default function GoogleButton() {
           },
         })
         window.google.accounts.id.renderButton(ref.current, {
-          theme: 'filled_black',
+          theme: 'filled_blue',
           size: 'large',
           shape: 'pill',
           width: 280,

@@ -116,7 +116,7 @@ export function PrivacyPolicy() {
 
       <Section title="AI assistants you connect">
         <p>
-          You can connect an AI assistant to MyTracker from the MCP Connectors page. None is
+          You can connect an AI assistant to MyTracker from the MCP Connector page. None is
           connected unless you add it, sign in with Google and approve it.
         </p>
         <ul className="list-disc space-y-1.5 pl-5">

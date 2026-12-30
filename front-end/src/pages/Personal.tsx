@@ -250,52 +250,7 @@ export default function Personal() {
         </Card>
       </section>
 
-      {me?.role === 'owner' && (
-        <Link
-          to="/personal/dashboard"
-          className="cyber-panel surface flex items-center gap-3 rounded-card px-4 py-3"
-        >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-            <LayoutDashboard size={18} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Owner dashboard</span>
-            <span className="block text-xs text-muted-foreground">Manage members and access</span>
-          </span>
-        </Link>
-      )}
-
       <ConnectedAssistants />
-
-      <Link
-        to="/mcp"
-        className="cyber-panel surface flex items-center gap-3 rounded-card px-4 py-3"
-      >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-          <Plug size={18} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">MCP Connectors</span>
-          <span className="block text-xs text-muted-foreground">
-            Connect an AI assistant such as Claude
-          </span>
-        </span>
-      </Link>
-
-      <Link
-        to="/personal/feedback"
-        className="cyber-panel surface flex items-center gap-3 rounded-card px-4 py-3"
-      >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
-          <MessageSquareText size={18} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Testimony &amp; feedback</span>
-          <span className="block text-xs text-muted-foreground">
-            Share feedback, a testimony or a feature request
-          </span>
-        </span>
-      </Link>
 
       <section className="space-y-2.5">
         <div className="flex items-center justify-between px-1">
@@ -346,6 +301,53 @@ export default function Personal() {
               Retry
             </Button>
           )}
+        </Card>
+      </section>
+
+      {me?.role === 'owner' && (
+        <Link
+          to="/personal/dashboard"
+          className="cyber-panel surface flex items-center gap-3 rounded-card px-4 py-3"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+            <LayoutDashboard size={18} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Owner dashboard</span>
+            <span className="block text-xs text-muted-foreground">Manage members and access</span>
+          </span>
+        </Link>
+      )}
+
+      <Link
+        to="/personal/feedback"
+        className="cyber-panel surface flex items-center gap-3 rounded-card px-4 py-3"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">
+          <MessageSquareText size={18} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Testimony &amp; feedback</span>
+          <span className="block text-xs text-muted-foreground">
+            Share feedback, a testimony or a feature request
+          </span>
+        </span>
+      </Link>
+
+      <section className="space-y-2.5">
+        <div className="px-1">
+          <SectionTitle>MCP Connector</SectionTitle>
+        </div>
+        <Card className="cyber-panel p-0">
+          <Link to="/mcp" className="flex items-center gap-3 px-4 py-3">
+            <Plug size={18} className="shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">Connect an AI assistant</span>
+              <span className="block text-xs text-muted-foreground">
+                Steps for Claude, ChatGPT, Muse and others
+              </span>
+            </span>
+          </Link>
         </Card>
       </section>
 

@@ -14,7 +14,20 @@ test('the Personal page lists connected assistants and disconnects them', async 
   })
   await page.goto('/personal')
   await expect(page.getByText('No assistant is connected.')).toBeVisible()
-  await page.getByRole('link', { name: /MCP Connectors/ }).click()
+  const titles = [
+    'Sync status',
+    'Connected AI assistants',
+    'Active sessions',
+    'Testimony & feedback',
+    'MCP Connector',
+    'Privacy',
+  ]
+  const tops = await Promise.all(
+    titles.map(async (title) => (await page.getByText(title, { exact: true }).boundingBox())!.y),
+  )
+  expect(tops).toEqual([...tops].sort((a, b) => a - b))
+  await page.screenshot({ path: info.outputPath('order.png'), fullPage: true })
+  await page.getByRole('link', { name: /Connect an AI assistant/ }).click()
   await expect(page).toHaveURL(/\/mcp$/)
 
   const headers = { Authorization: `Bearer ${token}` }

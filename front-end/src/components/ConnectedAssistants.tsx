@@ -52,9 +52,9 @@ export function ConnectedAssistants() {
   }
 
   return (
-    <section className="space-y-2.5" aria-label="Connected assistants">
+    <section className="space-y-2.5" aria-label="Connected AI assistants">
       <div className="px-1">
-        <SectionTitle>Connected assistants</SectionTitle>
+        <SectionTitle>Connected AI assistants</SectionTitle>
       </div>
       <Card className="cyber-panel space-y-3">
         {assistants.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}

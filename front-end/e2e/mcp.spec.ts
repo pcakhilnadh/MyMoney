@@ -48,7 +48,7 @@ test('anyone can read and copy it without signing in', async ({ page, context },
   await expect(page).toHaveTitle(/Claude, ChatGPT or Muse/)
   await page.reload()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Connect your AI assistant/)
-  await expect(page.getByText('Connected assistants')).toHaveCount(0)
+  await expect(page.getByText('Connected AI assistants')).toHaveCount(0)
   await page.getByRole('button', { name: 'Copy address' }).click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(ADDRESS)
   await expect(page.getByText('Add custom connector')).toBeHidden()
