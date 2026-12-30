@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Transaction } from '@/db/types'
-import { computeSpendPace, paceCeiling } from './spend-pace'
+import { computeSpendPace, paceCeiling, paceOn } from './spend-pace'
 
 const tx = (amount: number, date: string, type = 'expense'): Transaction =>
   ({
@@ -71,6 +71,22 @@ describe('computeSpendPace', () => {
     expect(pace.ahead).toBeNull()
     expect(pace.limitDay).toBeNull()
     expect(pace.cumulative).toEqual([0, 0])
+  })
+})
+
+describe('paceOn', () => {
+  const days = [2000, 2000, 9000, 9000, 21000]
+
+  it('shows an earlier day as it stood then, without later spending', () => {
+    const pace = paceOn(days, 3, 30, 20000)
+    expect(pace).toMatchObject({ spent: 9000, spentToday: 7000, dailyRate: 3000, ahead: 7000 })
+    // On day 3 the limit was still a projection: 11000 left at 3000 a day.
+    expect(pace).toMatchObject({ limitDay: 7, limitReached: false })
+    expect(paceOn(days, 5, 30, 20000)).toMatchObject({ limitDay: 5, limitReached: true })
+  })
+
+  it('works on the first day', () => {
+    expect(paceOn(days, 1, 30, null)).toMatchObject({ spent: 2000, spentToday: 2000, ahead: null })
   })
 })
 

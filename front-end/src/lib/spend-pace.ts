@@ -45,9 +45,20 @@ export function computeSpendPace(input: {
   }
   let running = 0
   const cumulative = perDay.map((value) => (running += value))
-  const spent = cumulative[dayOfMonth - 1] ?? 0
-  const spentToday = perDay[dayOfMonth - 1] ?? 0
-  const dailyRate = spent / dayOfMonth
+  return paceOn(cumulative, dayOfMonth, daysInMonth, budget)
+}
+
+/** How things stood at the end of `day`, knowing only what had been spent by then. */
+export function paceOn(
+  allDays: number[],
+  day: number,
+  daysInMonth: number,
+  budget: number | null,
+): SpendPace {
+  const cumulative = allDays.slice(0, day)
+  const spent = cumulative[day - 1] ?? 0
+  const spentToday = spent - (cumulative[day - 2] ?? 0)
+  const dailyRate = spent / day
 
   let limitDay: number | null = null
   let limitReached = false
@@ -57,12 +68,12 @@ export function computeSpendPace(input: {
       limitDay = crossed + 1
       limitReached = true
     } else if (dailyRate > 0) {
-      const projected = Math.ceil(dayOfMonth + (budget - spent) / dailyRate)
+      const projected = Math.ceil(day + (budget - spent) / dailyRate)
       if (projected <= daysInMonth) limitDay = projected
     }
   }
 
-  const idealToday = budget === null ? null : (budget * dayOfMonth) / daysInMonth
+  const idealToday = budget === null ? null : (budget * day) / daysInMonth
   return {
     cumulative,
     spent,

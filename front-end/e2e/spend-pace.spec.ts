@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fakeSignIn } from './helpers'
 
 // [day, rupees]: past the ₹90,000 budget on the 21st, then smaller spends to ₹1,05,100.
@@ -14,7 +14,8 @@ const SPENDS = [
   [30, 1_900],
 ]
 
-test('the pace line keeps climbing after the limit is passed', async ({ page }) => {
+/** Home on 30 December, over budget since the 21st. */
+async function openMonth(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.route('**/auth/refresh', (route) => route.abort())
   await page.route('**/auth/login', (route) => route.abort())
@@ -80,11 +81,14 @@ test('the pace line keeps climbing after the limit is passed', async ({ page }) 
     SPENDS,
   )
   await page.reload()
+  return page.getByRole('slider', { name: 'Spending so far, by day of the month' })
+}
 
-  const chart = page.getByRole('img', { name: /^Cumulative spending compared/ })
+test('the pace line keeps climbing after the limit is passed', async ({ page }) => {
+  const chart = await openMonth(page)
   await expect(page.getByText('You · ₹15.10K over budget')).toBeVisible()
   await expect(page.getByText('Limit hit on Dec 21')).toBeVisible()
-  const path = await chart.locator('path[fill="none"]').getAttribute('d')
+  const path = await chart.locator('path[data-line="month"]').getAttribute('d')
   const heights = path!
     .split(/[ML]/)
     .slice(1)
@@ -97,4 +101,86 @@ test('the pace line keeps climbing after the limit is passed', async ({ page }) 
   await expect(chart.getByText('Today', { exact: true })).toBeVisible()
   await expect(chart.getByText('31', { exact: true })).toHaveCount(0)
   await chart.locator('xpath=..').screenshot({ path: test.info().outputPath('pace.png') })
+})
+
+/** Where a day sits on the screen: the 1st at the left edge of the plot, the 31st at the right. */
+async function spot(chart: Locator, day: number) {
+  const box = (await chart.boundingBox())!
+  return { x: box.x + ((6 + ((day - 1) / 30) * 322) / 340) * box.width, y: box.y + box.height / 2 }
+}
+
+test('hovering or using the keys goes back to an earlier day, and leaving returns to today', async ({
+  page,
+}) => {
+  const chart = await openMonth(page)
+  await chart.scrollIntoViewIfNeeded()
+  const card = chart.locator('xpath=..')
+  const today = 'You · ₹15.10K over budget'
+  await expect(card).toContainText(today)
+
+  const tenth = await spot(chart, 10)
+  await page.mouse.move(tenth.x, tenth.y)
+  await expect(chart).toHaveAttribute('aria-valuenow', '10')
+  await expect(card).toContainText('₹39.00K spent')
+  await expect(card).toContainText('Dec 10')
+  await expect(card).toContainText('₹3.90K') // a day, by then
+  await expect(card).toContainText('Limit by Dec 24') // still only a projection
+  await expect(card).not.toContainText(today)
+  await page.waitForTimeout(250)
+  await card.screenshot({ path: test.info().outputPath('pace-10.png') })
+
+  const after = await spot(chart, 22)
+  await page.mouse.move(after.x, after.y)
+  await expect(card).toContainText('₹98.50K spent')
+  await expect(card).toContainText('Limit hit on Dec 21')
+
+  await page.mouse.move(5, 5)
+  await expect(card).toContainText(today)
+  await expect(chart).toHaveAttribute('aria-valuenow', '30')
+
+  await chart.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(chart).toHaveAttribute('aria-valuetext', /^Dec 28: ₹1\.03L spent/)
+  await page.keyboard.press('Escape')
+  await expect(card).toContainText(today)
+})
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('swiping moves through the days, and tapping elsewhere returns to today', async ({
+    page,
+  }) => {
+    const chart = await openMonth(page)
+    await chart.evaluate((element) => element.scrollIntoView({ block: 'center' }))
+    const card = chart.locator('xpath=..')
+    const input = await page.context().newCDPSession(page)
+    const swipe = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
+      for (let i = 1; i <= 12; i += 1) {
+        const x = from.x + ((to.x - from.x) * i) / 12
+        const y = from.y + ((to.y - from.y) * i) / 12
+        await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+      }
+      await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+
+    await swipe(await spot(chart, 25), await spot(chart, 13))
+    await expect(card).toContainText('₹51.00K spent')
+    await expect(chart).toHaveAttribute('aria-valuenow', '13') // stays after lifting the finger
+
+    const eighth = await spot(chart, 8)
+    await page.touchscreen.tap(eighth.x, eighth.y)
+    await expect(card).toContainText('₹39.00K spent')
+    await page.getByText('Spend vs. pace').tap()
+    await expect(card).toContainText('You · ₹15.10K over budget')
+
+    // An up-down swipe on the chart scrolls the page and leaves the day alone.
+    const before = await page.evaluate(() => window.scrollY)
+    const middle = await spot(chart, 15)
+    await swipe(middle, { x: middle.x, y: middle.y - 150 })
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 50)
+    await expect(chart).toHaveAttribute('aria-valuenow', '30')
+  })
 })

@@ -1,9 +1,10 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { CircleCheck, OctagonAlert, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card } from '@/components/kit'
 import type { CurrencyCode } from '@/lib/currency'
 import { formatCompactMinor } from '@/lib/money'
-import { paceCeiling, type SpendPace } from '@/lib/spend-pace'
+import { paceCeiling, paceOn, type SpendPace } from '@/lib/spend-pace'
 
 const W = 340
 const H = 190
@@ -21,7 +22,14 @@ const GOOD = '#7fd8a6'
 /** Share of the budget spent that counts as near the limit. */
 const NEAR_SHARE = 0.85
 const IDEAL = 'rgba(180,190,230,0.45)'
+/** Finger travel, in px, that tells a sideways swipe from a scroll or a tap. */
+const SWIPE = 6
+const GLIDE = 'transition-[transform,width] duration-150 ease-out motion-reduce:transition-none'
 
+/**
+ * Spending this month against an even pace. Hovering, swiping or the arrow keys go back to any
+ * earlier day, and the whole card shows how things stood then; leaving returns to today.
+ */
 export function SpendPaceCard({
   pace,
   budget,
@@ -38,7 +46,17 @@ export function SpendPaceCard({
   monthStart: Date
   currency: CurrencyCode
 }) {
-  const { cumulative, spent, ahead, limitDay, limitReached, dailyRate } = pace
+  const { cumulative } = pace
+  const chartRef = useRef<HTMLDivElement>(null)
+  const clipId = useId()
+  // The earlier day being looked at; null is today.
+  const [picked, setPicked] = useState<number | null>(null)
+  const touch = useRef<{ x: number; y: number; swiping: boolean } | null>(null)
+  const day = Math.min(picked ?? dayOfMonth, dayOfMonth)
+  const past = day < dayOfMonth
+  const { spent, ahead, limitDay, limitReached, dailyRate } = past
+    ? paceOn(cumulative, day, daysInMonth, budget)
+    : pace
   const span = Math.max(daysInMonth - 1, 1)
   // Spending per day is above what the budget allows per day.
   const overPace = budget !== null && budget > 0 && dailyRate > budget / daysInMonth
@@ -47,22 +65,23 @@ export function SpendPaceCard({
   const y = (value: number) =>
     PAD.top + PLOT_H - (Math.min(Math.max(value, 0), yMax) / yMax) * PLOT_H
 
-  const dateLabel = (day: number) =>
-    new Date(monthStart.getFullYear(), monthStart.getMonth(), day).toLocaleDateString('en-US', {
+  const dateLabel = (date: number) =>
+    new Date(monthStart.getFullYear(), monthStart.getMonth(), date).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
     })
 
   const points = cumulative.map((value, index) => ({ px: x(index + 1), py: y(value) }))
   const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.px},${p.py}`).join(' ')
-  const todayPoint = points[points.length - 1]
-  const areaPath = `${linePath} L${todayPoint.px},${PAD.top + PLOT_H} L${points[0].px},${
+  const lastPoint = points[points.length - 1]
+  const point = points[day - 1]
+  const areaPath = `${linePath} L${lastPoint.px},${PAD.top + PLOT_H} L${points[0].px},${
     PAD.top + PLOT_H
   } Z`
 
   // Projection continues today's average pace to the month's end, clipped at the chart top.
   let projection: { x2: number; y2: number } | null = null
-  if (dailyRate > 0 && dayOfMonth < daysInMonth) {
+  if (!past && dailyRate > 0 && dayOfMonth < daysInMonth) {
     const endValue = spent + dailyRate * (daysInMonth - dayOfMonth)
     if (endValue <= yMax) projection = { x2: x(daysInMonth), y2: y(endValue) }
     else {
@@ -90,14 +109,68 @@ export function SpendPaceCard({
   // Whole rupees: paise only add noise to a chart label.
   const fmt = (minor: number) => formatCompactMinor(Math.round(minor / 100) * 100, currency)
   // Past the budget, pace no longer matters: say how far over, matching the overview.
-  const youLabel =
-    budget !== null && spent > budget
+  const youLabel = past
+    ? `${fmt(spent)} spent`
+    : budget !== null && spent > budget
       ? `You · ${fmt(spent - budget)} over budget`
       : ahead === null
         ? `You · ${fmt(spent)}`
         : `You · ${fmt(Math.abs(ahead))} ${ahead > 0 ? 'above pace' : 'below pace'}`
-  const anchor = todayPoint.px > W * 0.7 ? 'end' : todayPoint.px < W * 0.2 ? 'start' : 'middle'
+  const anchor = point.px > W * 0.7 ? 'end' : point.px < W * 0.2 ? 'start' : 'middle'
   const idealY = budget !== null ? y((budget * (daysInMonth * 0.8)) / daysInMonth) : 0
+
+  // On a phone the picked day stays after lifting the finger, until something else is tapped.
+  useEffect(() => {
+    if (picked === null) return
+    const onDown = (event: globalThis.PointerEvent) => {
+      if (!chartRef.current?.contains(event.target as Node)) setPicked(null)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [picked])
+
+  function pick(clientX: number) {
+    const box = chartRef.current?.getBoundingClientRect()
+    if (!box) return
+    const px = ((clientX - box.left) / box.width) * W
+    const nearest = Math.round(((px - PAD.left) / PLOT_W) * span) + 1
+    const next = Math.min(Math.max(nearest, 1), dayOfMonth)
+    setPicked(next === dayOfMonth ? null : next)
+  }
+
+  function onPointerDown(event: PointerEvent) {
+    if (event.pointerType !== 'mouse')
+      touch.current = { x: event.clientX, y: event.clientY, swiping: false }
+  }
+  function onPointerMove(event: PointerEvent) {
+    if (event.pointerType === 'mouse') return pick(event.clientX)
+    const start = touch.current
+    if (!start) return
+    const across = Math.abs(event.clientX - start.x)
+    if (!start.swiping && across > SWIPE && across > Math.abs(event.clientY - start.y))
+      start.swiping = true
+    if (start.swiping) pick(event.clientX)
+  }
+  function onPointerUp(event: PointerEvent) {
+    // A tap picks the day under it.
+    if (touch.current && !touch.current.swiping) pick(event.clientX)
+    touch.current = null
+  }
+  function onKeyDown(event: KeyboardEvent) {
+    const steps: Record<string, number> = {
+      ArrowLeft: day - 1,
+      ArrowDown: day - 1,
+      ArrowRight: day + 1,
+      ArrowUp: day + 1,
+      Home: 1,
+      End: dayOfMonth,
+      Escape: dayOfMonth,
+    }
+    const next = steps[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    setPicked(next >= dayOfMonth ? null : Math.max(next, 1))
+  }
 
   return (
     <Card className="space-y-3">
@@ -114,110 +187,162 @@ export function SpendPaceCard({
         )}
       </div>
 
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full"
-        role="img"
-        aria-label="Cumulative spending compared with the ideal pace for the monthly budget"
+      <div
+        ref={chartRef}
+        role="slider"
+        tabIndex={0}
+        aria-label="Spending so far, by day of the month"
+        aria-valuemin={1}
+        aria-valuemax={dayOfMonth}
+        aria-valuenow={day}
+        aria-valuetext={`${past ? dateLabel(day) : 'Today'}: ${fmt(spent)} spent${
+          ahead === null
+            ? ''
+            : `, ${fmt(Math.abs(ahead))} ${ahead > 0 ? 'above' : 'below'} the ideal pace`
+        }`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (touch.current = null)}
+        onPointerLeave={(event) => event.pointerType === 'mouse' && setPicked(null)}
+        onKeyDown={onKeyDown}
+        onBlur={() => setPicked(null)}
+        // Sideways swipes move through the days; up and down still scrolls the page.
+        className="cursor-crosshair touch-pan-y rounded-lg select-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
       >
-        <defs>
-          <linearGradient id="pace-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={LINE} stopOpacity="0.4" />
-            <stop offset="100%" stopColor={LINE} stopOpacity="0" />
-          </linearGradient>
-        </defs>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="pace-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={LINE} stopOpacity="0.4" />
+              <stop offset="100%" stopColor={LINE} stopOpacity="0" />
+            </linearGradient>
+            <clipPath id={clipId}>
+              <rect x="0" y="0" height={H} className={GLIDE} style={{ width: point.px }} />
+            </clipPath>
+          </defs>
 
-        {budget !== null && (
-          <>
+          {budget !== null && (
+            <>
+              <line
+                x1={PAD.left}
+                x2={W - PAD.right}
+                y1={y(budget)}
+                y2={y(budget)}
+                stroke={AMBER}
+                strokeOpacity="0.7"
+                strokeDasharray="1.5 3"
+                strokeLinecap="round"
+              />
+              <text x={PAD.left} y={y(budget) - 5} fontSize="10" fill={AMBER}>
+                {formatCompactMinor(budget, currency)} limit
+              </text>
+              <line
+                x1={x(1)}
+                y1={y(budget / daysInMonth)}
+                x2={x(daysInMonth)}
+                y2={y(budget)}
+                stroke={IDEAL}
+                strokeDasharray="4 3"
+              />
+              <text x={x(daysInMonth * 0.8)} y={idealY + 16} fontSize="10" fill="#9fb0ee">
+                Ideal pace
+              </text>
+            </>
+          )}
+
+          {/* The whole month stays faintly visible; the fill and bright line stop at the day shown. */}
+          {points.length > 1 && (
+            <path
+              data-line="month"
+              d={linePath}
+              fill="none"
+              stroke={LINE}
+              strokeOpacity="0.28"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+          <g clipPath={`url(#${clipId})`}>
+            <path d={areaPath} fill="url(#pace-area)" />
+            {points.length > 1 && (
+              <path
+                d={linePath}
+                fill="none"
+                stroke={LINE}
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </g>
+
+          {projection && (
             <line
-              x1={PAD.left}
-              x2={W - PAD.right}
-              y1={y(budget)}
-              y2={y(budget)}
+              x1={lastPoint.px}
+              y1={lastPoint.py}
+              x2={projection.x2}
+              y2={projection.y2}
               stroke={AMBER}
-              strokeOpacity="0.7"
-              strokeDasharray="1.5 3"
+              strokeWidth="3"
+              strokeDasharray="5 4"
               strokeLinecap="round"
             />
-            <text x={PAD.left} y={y(budget) - 5} fontSize="10" fill={AMBER}>
-              {formatCompactMinor(budget, currency)} limit
-            </text>
+          )}
+          {!past && budget !== null && limitDay !== null && !limitReached && (
+            <circle cx={x(limitDay)} cy={y(budget)} r="5" fill={AMBER} />
+          )}
+
+          {past && (
             <line
-              x1={x(1)}
-              y1={y(budget / daysInMonth)}
-              x2={x(daysInMonth)}
-              y2={y(budget)}
-              stroke={IDEAL}
-              strokeDasharray="4 3"
+              x1={point.px}
+              x2={point.px}
+              y1={point.py}
+              y2={PAD.top + PLOT_H}
+              stroke="#fff"
+              strokeOpacity="0.35"
             />
-            <text x={x(daysInMonth * 0.8)} y={idealY + 16} fontSize="10" fill="#9fb0ee">
-              Ideal pace
+          )}
+          <circle
+            r="6"
+            fill="#fff"
+            className={GLIDE}
+            style={{ transform: `translate(${point.px}px, ${point.py}px)` }}
+          />
+          <text
+            x={point.px}
+            y={Math.max(point.py - 13, 12)}
+            fontSize="11"
+            fontWeight="500"
+            fill="#fff"
+            textAnchor={anchor}
+          >
+            {youLabel}
+          </text>
+
+          {/* The month's first and last day give way to the day shown when it is right beside them. */}
+          {point.px - x(1) > (anchor === 'middle' ? 28 : 14) && (
+            <text x={PAD.left} y={H - 6} fontSize="10" fill="#8e8ea0">
+              1
             </text>
-          </>
-        )}
-
-        <path d={areaPath} fill="url(#pace-area)" />
-        {points.length > 1 && (
-          <path
-            d={linePath}
-            fill="none"
-            stroke={LINE}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-
-        {projection && (
-          <line
-            x1={todayPoint.px}
-            y1={todayPoint.py}
-            x2={projection.x2}
-            y2={projection.y2}
-            stroke={AMBER}
-            strokeWidth="3"
-            strokeDasharray="5 4"
-            strokeLinecap="round"
-          />
-        )}
-        {budget !== null && limitDay !== null && !limitReached && (
-          <circle cx={x(limitDay)} cy={y(budget)} r="5" fill={AMBER} />
-        )}
-
-        <circle cx={todayPoint.px} cy={todayPoint.py} r="6" fill="#fff" />
-        <text
-          x={todayPoint.px}
-          y={Math.max(todayPoint.py - 13, 12)}
-          fontSize="11"
-          fontWeight="500"
-          fill="#fff"
-          textAnchor={anchor}
-        >
-          {youLabel}
-        </text>
-
-        {/* The month's first and last day give way to "Today" when it is right beside them. */}
-        {todayPoint.px - x(1) > 14 && (
-          <text x={PAD.left} y={H - 6} fontSize="10" fill="#8e8ea0">
-            1
+          )}
+          <text
+            x={point.px}
+            y={H - 6}
+            fontSize="10"
+            fontWeight="600"
+            fill="#fff"
+            textAnchor={anchor}
+          >
+            {past ? dateLabel(day) : 'Today'}
           </text>
-        )}
-        <text
-          x={todayPoint.px}
-          y={H - 6}
-          fontSize="10"
-          fontWeight="600"
-          fill="#fff"
-          textAnchor={anchor}
-        >
-          Today
-        </text>
-        {x(daysInMonth) - todayPoint.px > 18 && (
-          <text x={W - PAD.right} y={H - 6} fontSize="10" fill="#8e8ea0" textAnchor="end">
-            {daysInMonth}
-          </text>
-        )}
-      </svg>
+          {x(daysInMonth) - point.px > (anchor === 'middle' ? 34 : 18) && (
+            <text x={W - PAD.right} y={H - 6} fontSize="10" fill="#8e8ea0" textAnchor="end">
+              {daysInMonth}
+            </text>
+          )}
+        </svg>
+      </div>
 
       <dl
         className={`grid divide-x divide-white/10 border-t border-white/10 pt-3 ${budget === null ? 'grid-cols-2' : 'grid-cols-3'}`}
@@ -230,7 +355,9 @@ export function SpendPaceCard({
           >
             {formatCompactMinor(Math.round(dailyRate), currency)}
           </dd>
-          <dd className="text-[10px] text-muted-foreground/60">actual so far</dd>
+          <dd className="text-[10px] text-muted-foreground/60">
+            {past ? `by ${dateLabel(day)}` : 'actual so far'}
+          </dd>
         </div>
         {budget === null ? (
           <div className="min-w-0 pl-4">
@@ -255,7 +382,9 @@ export function SpendPaceCard({
               >
                 {formatCompactMinor(Math.round(dailyRate * daysInMonth), currency)}
               </dd>
-              <dd className="text-[10px] text-muted-foreground/60">at this pace</dd>
+              <dd className="text-[10px] text-muted-foreground/60">
+                {past ? 'at that pace' : 'at this pace'}
+              </dd>
             </div>
           </>
         )}
