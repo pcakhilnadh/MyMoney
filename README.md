@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.2.11** · API **v1**
+Version **1.3.0** · API **v1**
 
 ## Core features
 
@@ -171,6 +171,26 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.3.0 (2026-12-30)
+  - **Export a budget report:** **Export** on the budget pages makes a PDF for a calendar year, this
+    month, the last 3 months or chosen dates (up to a year). It opens in the app first; download it
+    if you want it. Spending is coloured green, yellow (from 85%) or red against the budget. The
+    server draws it (`back-end/app/reports/`), so it needs a connection. Budgets are the current
+    ones, as earlier amounts are not kept.
+  - **Budgets and Allocate are separate pages.** Allocate (`/money/budgets/allocate`) opens from
+    "Where it's going"; the monthly budget is set and changed on Budgets only. Both share a Month /
+    Year toggle and Export. "+ Add budget" is gone.
+  - New users are asked to **set a budget** first, and to allocate to a category to see insights.
+  - **Transaction time** is set with a thumbwheel: tap the hour or minute, then turn, press or
+    scroll the wheel.
+  - **Spend vs. pace** can go back in time: hover, swipe or tap a day to see how things stood then.
+    The line no longer flattens once the limit is passed.
+  - **New version message:** any screen offers to refresh when a newer version is deployed, until
+    dismissed. Refreshing waits for the new build to install, so it no longer reopens the old one.
+    It compares version numbers, so **raise the version with every release**.
+  - Browser tests run against their own build, away from the dev server and any local API.
+  - New packages: `fpdf2` and `tzdata` (back end), `pdfjs-dist` (front end).
 
 ### 1.2.11 (2026-12-10)
   - **Access:** members see only **My Money** by default. **My Plate** (and My Food) are for
