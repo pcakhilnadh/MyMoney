@@ -202,7 +202,7 @@ export function LiveShoppingPill() {
   if (live.length === 0 || pathname.startsWith('/plate/cart')) return null
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+var(--update-space,0rem)+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md justify-center px-4">
       <div
         role="status"
         className="pointer-events-auto flex items-center gap-2 rounded-full border border-[#3f9d6a]/50 bg-[#173a28] py-1.5 pr-1.5 pl-3 text-sm shadow-lg shadow-black/40"

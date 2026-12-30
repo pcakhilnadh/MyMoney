@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { fakeSignIn } from './helpers'
 import pkg from '../package.json' with { type: 'json' }
 
@@ -31,7 +31,9 @@ test('an unreachable server is said plainly', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Reload to update' })).toHaveCount(0)
 })
 
-test('a new version is announced on any screen until dismissed', async ({ page }) => {
+test('a new version is announced on every screen for as long as the profile offers it', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   let version = pkg.version
   await openProfile(page, null)
@@ -39,29 +41,45 @@ test('a new version is announced on any screen until dismissed', async ({ page }
     route.fulfill({ json: { version, api: 'v1', apis: ['v1'], commit: null } }),
   )
   const message = page.getByRole('status', { name: 'New version' })
+  const link = page.getByRole('button', { name: 'Reload to update' })
   const checked = page.waitForResponse('**/api/version')
   await page.goto('/money/home')
   await checked
   await expect(message).toHaveCount(0)
 
-  version = '98.0.0'
-  await page.goto('/money/home')
-  await expect(message).toContainText('Refresh to get version 98.0.0.')
-  await page.screenshot({ path: test.info().outputPath('update.png') })
-  await message.getByRole('button', { name: 'Dismiss new version message' }).click()
-  await expect(message).toHaveCount(0)
-
-  // It stays away for that version, and comes back for the next one.
-  const again = page.waitForResponse('**/api/version')
-  await page.goto('/money/budgets')
-  await again
-  await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible()
-  await expect(message).toHaveCount(0)
+  // Released while the app is open: the profile finds it, and both show it together.
   version = '99.0.0'
-  await page.goto('/money/budgets')
-  await expect(message).toContainText('99.0.0')
+  await page.getByRole('link', { name: 'Personal' }).click()
+  await expect(link).toBeVisible()
+  await expect(message).toContainText('Refresh to get version 99.0.0.')
+  await page.screenshot({ path: test.info().outputPath('update-profile.png') })
+  // It never covers the end of a screen, or anything fixed to the bottom.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const clear = async (above: Locator, below: Locator) => {
+    const [a, b] = [(await above.boundingBox())!, (await below.boundingBox())!]
+    expect(a.y + a.height).toBeLessThanOrEqual(b.y)
+  }
+  await clear(page.getByRole('link', { name: 'Akhilnadh PC' }), message)
+  await clear(message, page.getByRole('button', { name: 'Sign out' }))
+  await page.screenshot({ path: test.info().outputPath('update-profile-end.png') })
 
-  // Refresh reloads the app, and doesn't nag if that version isn't out yet.
+  await page.getByRole('link', { name: /Testimony & feedback/ }).click()
+  await expect(page).toHaveURL(/\/personal\/feedback$/)
+  await expect(message).toBeVisible()
+  await clear(message, page.locator('form.personal-fixed-action'))
+  await clear(message, page.getByRole('heading').first())
+  await page.screenshot({ path: test.info().outputPath('update-profile-feedback.png') })
+  await page.goBack()
+
+  // There is no dismissing it, and it follows to every screen.
+  await expect(message.getByRole('button')).toHaveText(['Refresh'])
+  await page.getByRole('button', { name: 'My Money' }).click()
+  await expect(message).toBeVisible()
+  await page.goto('/money/budgets')
+  await expect(message).toBeVisible()
+
+  // Refresh reloads the app; the message goes once the new version is the one running.
+  version = pkg.version
   const reloaded = page.waitForEvent('load')
   const last = page.waitForResponse('**/api/version')
   await message.getByRole('button', { name: 'Refresh' }).click()

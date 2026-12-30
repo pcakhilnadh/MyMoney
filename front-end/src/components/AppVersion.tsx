@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { BUILD, fetchServerVersion, matchVersions, type ServerVersion } from '@/lib/version'
+import { BUILD } from '@/lib/version'
 import { reloadToUpdate } from '@/pwa/update'
+import { useAvailableUpdate, useVersionCheck } from '@/pwa/useServerVersion'
 
 function builtOn(iso: string | null) {
   if (!iso) return null
@@ -12,19 +12,8 @@ function builtOn(iso: string | null) {
 
 /** One quiet line with this build. Only a newer deploy adds anything to it. */
 export function AppVersion() {
-  const [server, setServer] = useState<ServerVersion | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchServerVersion(controller.signal)
-      .then(setServer)
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) console.error('Unable to check the server version', error)
-      })
-    return () => controller.abort()
-  }, [])
-
-  const match = server ? matchVersions(BUILD, server) : null
+  useVersionCheck()
+  const update = useAvailableUpdate()
   const built = builtOn(BUILD.builtAt)
   const details = [built && `built ${built}`, BUILD.commit].filter(Boolean).join(' · ')
 
@@ -34,9 +23,9 @@ export function AppVersion() {
         v{BUILD.version}
         {details && ` · ${details}`}
       </span>
-      {server && (match === 'update' || match === 'unsupported') && (
+      {update && (
         <>
-          <span data-testid="server-version">Server v{server.version}</span>
+          <span data-testid="server-version">Server v{update}</span>
           <button
             type="button"
             onClick={() => void reloadToUpdate()}

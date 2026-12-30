@@ -1181,6 +1181,23 @@ button.cyber-signout:hover:not(:disabled) {
 .bottom-sheet {
   animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+/* The new-version message can't be dismissed, so screens make room for it while it shows. */
+:root:has([data-update-prompt]) {
+  --update-space: 5rem;
+}
+:root:has([data-update-prompt]) main::after {
+  content: '';
+  display: block;
+  height: var(--update-space);
+}
+/* The feedback form fills the bottom of its screen, so the message goes to the top there. */
+:root:has(form.personal-fixed-action) .app-messages:has([data-update-prompt]) {
+  top: 4.5rem;
+  bottom: auto;
+}
+:root:has(form.personal-fixed-action):has([data-update-prompt]) main {
+  padding-top: calc(0.5rem + var(--update-space));
+}
 @keyframes sheet-up {
   from {
     transform: translateY(100%);

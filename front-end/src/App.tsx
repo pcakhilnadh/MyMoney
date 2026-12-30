@@ -122,7 +122,7 @@ export default function App() {
       <NavMemory />
       <CurrencyProvider>
         {/* Messages above the bottom bar, one over the other; taps between them pass through. */}
-        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 mx-auto max-w-md space-y-2 px-4">
+        <div className="app-messages pointer-events-none fixed inset-x-0 bottom-24 z-50 mx-auto max-w-md space-y-2 px-4">
           <UpdatePrompt />
           <InstallPrompt />
         </div>
