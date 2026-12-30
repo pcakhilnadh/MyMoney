@@ -8,19 +8,25 @@ import os
 
 os.environ["DATABASE_URL"] = "sqlite:///./e2e.db"
 os.environ["CORS_ORIGINS"] = os.environ.get("E2E_CORS_ORIGINS", '["http://localhost:5174"]')
+# Switches the assistant connection on, with values that reach nothing real.
+os.environ["GOOGLE_CLIENT_ID"] = "e2e-client"
+os.environ["GOOGLE_CLIENT_SECRET"] = "e2e-secret"
+os.environ["MCP_SIGNING_KEY"] = "e2e-signing-key-only-for-tests"
 if os.path.exists("e2e.db"):
     os.remove("e2e.db")
 
 import uuid  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
 
 import uvicorn  # noqa: E402
 from fastapi import Depends  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from app import auth, entitlements, suggestions  # noqa: E402
+from app.assistant.connections import GRANTS  # noqa: E402
 from app.db import Base, engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Profile  # noqa: E402
+from app.models import AssistantConnection, AssistantSignIn, Profile  # noqa: E402
 
 
 def fake_verify(token: str) -> auth.GoogleIdentity:
@@ -48,6 +54,28 @@ def suggest(
         )
     else:
         suggestions.suggest_delete(db, user, "Claude", uuid.UUID(body["transaction_id"]))
+
+
+@app.post("/api/test/assistant")
+def connect_assistant(
+    user: Profile = Depends(auth.get_current_user), db: Session = Depends(get_db)
+) -> None:
+    """Stands in for an AI assistant signing in."""
+    grant = uuid.uuid4().hex
+    now = datetime.now(timezone.utc)
+    db.add(AssistantSignIn(collection=GRANTS, key=grant, value="{}"))
+    db.add(
+        AssistantConnection(
+            user_id=user.id, grant_id=grant, name="Claude", connected_at=now, last_used_at=now
+        )
+    )
+    db.commit()
+
+
+# The assistant mount answers whatever is left under /api, so it has to stay last.
+assistant = next(r for r in app.router.routes if getattr(r, "path", "") == "/api")
+app.router.routes.remove(assistant)
+app.router.routes.append(assistant)
 
 
 if __name__ == "__main__":

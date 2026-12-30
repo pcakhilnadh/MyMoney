@@ -51,3 +51,11 @@ def version() -> dict[str, str | list[str] | None]:
         "apis": list(VERSIONS),
         "commit": commit[:7] or None,
     }
+
+
+# Last, as it answers whatever is left under /api. Imported only when switched on, because the
+# library adds about two seconds to a cold start.
+if settings.assistants_enabled:
+    from app.assistant.server import attach
+
+    attach(app, settings)

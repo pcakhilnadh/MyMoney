@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from app.ai.expense import router as ai_router
 from app.ai.food import router as food_ai_router
 from app.routers_admin import router as admin_router
+from app.routers_assistants import router as assistants_router
 from app.routers_auth import router as auth_router
 from app.routers_feedback import router as feedback_router
 from app.routers_food import router as food_router
@@ -35,6 +36,7 @@ v1 = _version(
     money_router,
     reports_router,
     suggestions_router,
+    assistants_router,
     feedback_router,
     admin_router,
     food_router,

@@ -296,6 +296,32 @@ class Transaction(Base):
     )
 
 
+class AssistantSignIn(Base):
+    """A connected AI assistant's sign-in state, encrypted; see app/assistant/storage.py."""
+
+    __tablename__ = "assistant_sign_ins"
+
+    collection: Mapped[str] = mapped_column(String(80), primary_key=True)
+    key: Mapped[str] = mapped_column(String(512), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class AssistantConnection(Base):
+    """One sign-in of an AI assistant, for the user to see and end; see app/assistant."""
+
+    __tablename__ = "assistant_connections"
+
+    id: Mapped[uuid.UUID] = _pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("profiles.id"), index=True)
+    # The sign-in's key in assistant_sign_ins; every token it was given leads back to it.
+    grant_id: Mapped[str] = mapped_column(String(512), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    disconnected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class TransactionSuggestion(Base):
     """An add, edit or delete an AI assistant suggested; see app/suggestions.py."""
 
