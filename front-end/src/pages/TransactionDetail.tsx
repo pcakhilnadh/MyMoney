@@ -354,7 +354,7 @@ export default function TransactionDetail() {
           )}
           {editing ? (
             <EditRow label="Time">
-              <TransactionTimePicker value={editTime} onChange={setEditTime} showLabel={false} />
+              <TransactionTimePicker value={editTime} onChange={setEditTime} />
             </EditRow>
           ) : (
             <DetailRow label="Time" value={timeLabel} />

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { chooseCategory, fakeSignIn } from './helpers'
 
 // Fake camera device so the bill-capture flow can run headlessly.
@@ -602,17 +602,28 @@ test('a transaction records an editable 12-hour time, shown on details and used 
   await page.getByRole('button', { name: 'Add payment account' }).click()
   await page.getByPlaceholder('e.g., ICICI Bank').fill('Wallet')
   await page.getByRole('button', { name: 'Add Account' }).click()
+  // Saved once the form closes; leaving earlier would drop the account.
+  await expect(page.getByText('1 account', { exact: true })).toBeVisible()
 
-  async function addAt(title: string, hour: string, minute: string, period: 'AM' | 'PM') {
+  // Picks the hour or minute on the display, then turns the wheel to it with the arrow keys.
+  async function setField(time: Locator, field: 'Hour' | 'Minute', target: number) {
+    await time.getByRole('button', { name: new RegExp(`^${field}`) }).click()
+    const wheel = time.getByRole('spinbutton', { name: `${field} wheel` })
+    const steps = target - Number(await wheel.getAttribute('aria-valuenow'))
+    for (let i = 0; i < Math.abs(steps); i++) {
+      await wheel.press(steps > 0 ? 'ArrowUp' : 'ArrowDown')
+    }
+    await expect(wheel).toHaveAttribute('aria-valuenow', String(target))
+  }
+
+  async function addAt(title: string, hour: number, minute: number, period: 'AM' | 'PM') {
     await page.goto('/money/expenses/new')
     await page.getByLabel('Title').fill(title)
     await page.getByLabel('Amount').fill('40')
     await chooseCategory(page, 'Food & Dining')
     const time = page.getByRole('group', { name: 'Time' })
-    await time.getByRole('combobox', { name: 'Hour' }).click()
-    await page.getByRole('option', { name: hour, exact: true }).click()
-    await time.getByRole('combobox', { name: 'Minute' }).click()
-    await page.getByRole('option', { name: minute, exact: true }).click()
+    await setField(time, 'Hour', hour)
+    await setField(time, 'Minute', minute)
     await time.getByRole('button', { name: period, exact: true }).click()
     await page.getByRole('button', { name: 'Save Expense' }).click()
     await expect(page).toHaveURL(/\/money\/transactions$/)
@@ -622,12 +633,12 @@ test('a transaction records an editable 12-hour time, shown on details and used 
   await page.goto('/money/expenses/new')
   const nowHour = await page.evaluate(() => String(new Date().getHours() % 12 || 12))
   await expect(
-    page.getByRole('group', { name: 'Time' }).getByRole('combobox', { name: 'Hour' }),
-  ).toContainText(nowHour)
+    page.getByRole('group', { name: 'Time' }).getByRole('button', { name: /^Hour/ }),
+  ).toHaveText(nowHour)
 
   // Saved later, but earlier in the day: it lists below the 9:30 PM one.
-  await addAt('Evening tea', '9', '30', 'PM')
-  await addAt('Morning tea', '10', '05', 'AM')
+  await addAt('Evening tea', 9, 30, 'PM')
+  await addAt('Morning tea', 10, 5, 'AM')
   const rows = page.getByRole('button', { name: /Expense: (Morning|Evening) tea/ })
   await expect(rows).toHaveCount(2)
   await expect(rows.nth(0)).toContainText('Evening tea')
@@ -637,8 +648,8 @@ test('a transaction records an editable 12-hour time, shown on details and used 
   await expect(page.getByText('10:05 AM')).toBeVisible()
   await page.getByRole('button', { name: 'Edit transaction' }).click()
   const editTime = page.getByRole('group', { name: 'Time' })
-  await expect(editTime.getByRole('combobox', { name: 'Hour' })).toContainText('10')
-  await expect(editTime.getByRole('combobox', { name: 'Minute' })).toContainText('05')
+  await expect(editTime.getByRole('button', { name: /^Hour/ })).toHaveText('10')
+  await expect(editTime.getByRole('button', { name: /^Minute/ })).toHaveText('05')
   await editTime.getByRole('button', { name: 'PM', exact: true }).click()
   await page.getByRole('button', { name: /^Save/ }).click()
   await expect(page.getByText('10:05 PM')).toBeVisible()

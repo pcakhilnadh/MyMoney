@@ -1,57 +1,115 @@
-import { Clock } from 'lucide-react'
-import { Select } from '@/components/kit'
+import { useEffect, useRef, useState } from 'react'
 import { SegmentedControl } from '@/components/SegmentedControl'
+import { ThumbWheel } from '@/components/kit/ThumbWheel'
+import { cn } from '@/lib/utils'
 import type { ClockTime } from '@/lib/transaction-time'
 
-const HOURS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))
-const MINUTES = Array.from({ length: 60 }, (_, i) => ({
-  value: String(i),
-  label: String(i).padStart(2, '0'),
-}))
+type TimeField = 'hour' | 'minute'
 
-/** Hour, minute and AM/PM, in 12-hour form. */
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/** Steps one field, wrapping round at either end. */
+function stepTime(time: ClockTime, field: TimeField, steps: number): ClockTime {
+  const wrap = (n: number, size: number) => ((n % size) + size) % size
+  return field === 'hour'
+    ? { ...time, hour: wrap(time.hour - 1 + steps, 12) + 1 }
+    : { ...time, minute: wrap(time.minute + steps, 60) }
+}
+
+/**
+ * The shared time control: a clock display joined to a thumbwheel, the height of an input. Tap the hour or minute to
+ * pick it, then turn the wheel to change it. AM/PM is a toggle beside it. Used for new and edited
+ * transactions.
+ */
 export function TransactionTimePicker({
   value,
   onChange,
   label = 'Time',
-  showLabel = true,
 }: {
   value: ClockTime
   onChange: (value: ClockTime) => void
   label?: string
-  showLabel?: boolean
 }) {
+  const [field, setField] = useState<TimeField>('minute')
+  // A fast flick can report several steps before the next render, so build on the latest time.
+  const latest = useRef(value)
+  useEffect(() => {
+    latest.current = value
+  }, [value])
+  const change = (next: ClockTime) => {
+    latest.current = next
+    onChange(next)
+  }
+
   return (
-    <div role="group" aria-label={label} className="space-y-1.5">
-      {showLabel && <span className="label">{label}</span>}
-      <div className="flex items-center gap-2">
-        <Clock aria-hidden="true" size={18} className="shrink-0 text-muted-foreground" />
-        <Select
-          aria-label="Hour"
-          className="w-20"
-          value={String(value.hour)}
-          onValueChange={(v) => v && onChange({ ...value, hour: Number(v) })}
-          options={HOURS}
-        />
-        <span aria-hidden="true" className="font-semibold text-muted-foreground">
-          :
-        </span>
-        <Select
-          aria-label="Minute"
-          className="w-20"
-          value={String(value.minute)}
-          onValueChange={(v) => v && onChange({ ...value, minute: Number(v) })}
-          options={MINUTES}
-        />
-        <div className="w-28 shrink-0">
-          <SegmentedControl
-            label="AM or PM"
-            options={['AM', 'PM']}
-            value={value.period}
-            onChange={(period) => onChange({ ...value, period })}
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
+      <div className="field flex h-[52px] min-w-[150px] flex-1 select-none" style={{ padding: 0 }}>
+        <div className="flex min-w-0 flex-1 items-center justify-center pl-2">
+          <DisplayField
+            label="Hour"
+            text={String(value.hour)}
+            selected={field === 'hour'}
+            onSelect={() => setField('hour')}
+          />
+          <span aria-hidden="true" className="-mt-1 w-3 text-center text-[27px] leading-none">
+            :
+          </span>
+          <DisplayField
+            label="Minute"
+            text={pad2(value.minute)}
+            selected={field === 'minute'}
+            onSelect={() => setField('minute')}
           />
         </div>
+        {/* Keyed so a wheel still rolling for one field never carries over to the other. */}
+        <ThumbWheel
+          key={field}
+          label={field === 'hour' ? 'Hour wheel' : 'Minute wheel'}
+          value={value[field]}
+          min={field === 'hour' ? 1 : 0}
+          max={field === 'hour' ? 12 : 59}
+          valueText={field === 'hour' ? String(value.hour) : pad2(value.minute)}
+          onStep={(steps) => change(stepTime(latest.current, field, steps))}
+          className="flex w-12 shrink-0 cursor-ns-resize items-center justify-center rounded-[15px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          drumClassName="block h-[34px] w-[22px]"
+        />
+      </div>
+      <div className="w-28 shrink-0">
+        <SegmentedControl
+          label="AM or PM"
+          options={['AM', 'PM']}
+          value={value.period}
+          onChange={(period) => change({ ...latest.current, period })}
+        />
       </div>
     </div>
+  )
+}
+
+function DisplayField({
+  label,
+  text,
+  selected,
+  onSelect,
+}: {
+  label: string
+  text: string
+  selected: boolean
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={`${label} ${text}`}
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={cn(
+        'relative h-[34px] w-[38px] rounded-[5px] text-center text-[28px] leading-[34px] tracking-tight tabular-nums focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        selected &&
+          'bg-white/12 after:absolute after:inset-y-0.5 after:-right-px after:w-px after:bg-white/45',
+      )}
+    >
+      {text}
+    </button>
   )
 }
