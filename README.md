@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.3.2** · API **v1**
+Version **1.3.3** · API **v1**
 
 ## Core features
 
@@ -171,6 +171,17 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### 1.3.3 (2026-12-30)
+  - **Connect an AI assistant** such as Claude, ChatGPT or Muse through MCP (`/api/mcp`). It can read
+    personal transactions and budgets and suggest changes. It is on only when `GOOGLE_CLIENT_SECRET`
+    and `MCP_SIGNING_KEY` are set, and it needs `APP_URL` to be the app's real address.
+  - **Review:** what an assistant wants to add, change or delete waits until you confirm it.
+  - A public page at `/mcp` explains how to connect. **Personal** lists the connected assistants, each
+    with a Disconnect button, and the privacy policy covers them.
+  - **New sign-in page** with the app's icon, for money, food (early access) and habits (coming soon).
+  - The **new version message** stays until the app is refreshed.
+  - Deposit and loan accounts accept only transfers on the server too.
 
 ### 1.3.2 (2026-12-30)
   - **Budgets and Allocate:** the Month / Year toggle sits beside the date, in the Export button's
