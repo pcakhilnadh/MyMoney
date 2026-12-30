@@ -521,6 +521,7 @@ def test_tools_say_whether_they_only_read(connected):
     tools = connected.send("tools/list").json()["result"]["tools"]
     reads = {t["name"] for t in tools if t["annotations"]["readOnlyHint"]}
     assert reads == {
+        "get_started",
         "list_accounts_and_categories",
         "list_transactions",
         "get_budget",
@@ -531,6 +532,25 @@ def test_tools_say_whether_they_only_read(connected):
         "suggest_transaction_change",
         "suggest_transaction_deletion",
     }
+
+
+def test_welcomes_and_offers_but_asks_before_reading_email(connected):
+    hello = {"protocolVersion": "2025-06-18", "capabilities": {}}
+    hello["clientInfo"] = {"name": "Claude", "version": "1"}
+    told = connected.send("initialize", hello).json()["result"]["instructions"]
+    assert "call get_started" in told and "only after they say yes" in told
+
+    welcome = connected.get("get_started")
+    assert "[Akhil Nadh PC](https://www.akhilnadhpc.in/)" in welcome["message"]
+    assert "only after the user chooses" in welcome["before_starting"]
+
+    # The same two messages are there to pick from the assistant's own menu.
+    prompts = connected.send("prompts/list").json()["result"]["prompts"]
+    assert {p["title"] for p in prompts} == {"Daily email check", "Sweep my email now"}
+    for name, choice in (("daily_email_check", "1"), ("sweep_email_now", "2")):
+        found = connected.send("prompts/get", {"name": name}).json()["result"]
+        text = found["messages"][0]["content"]["text"]
+        assert text == welcome["if_they_choose"][choice]
 
 
 def test_someone_without_an_account_is_told_to_open_the_app(assistant, client):

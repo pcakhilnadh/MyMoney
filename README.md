@@ -71,6 +71,7 @@ https://mytracker.akhilnadhpc.in/api/mcp
 
 | Tool | What it does |
 |---|---|
+| `get_started` | A welcome to show the user, with two offers to look for transactions in their email |
 | `list_accounts_and_categories` | The user's accounts and categories, with their ids |
 | `list_transactions` | Personal transactions between two dates, up to a year, with totals |
 | `get_budget` | Budget, spent and left for a day, month or year, in total and by category |
@@ -78,6 +79,9 @@ https://mytracker.akhilnadhpc.in/api/mcp
 | `suggest_transaction_change` | Suggests changing a transaction |
 | `suggest_transaction_deletion` | Suggests deleting a transaction |
 | `list_waiting_suggestions` | What still waits for the user's review |
+
+Two saved prompts, **Daily email check** and **Sweep my email now**, appear in assistants that support MCP prompts.
+Assistants are told to read email only after the user says yes.
 
 ### The user stays in control
 
@@ -248,6 +252,8 @@ The browser tests use fake sign-ins against a test-only server; they never touch
     account** goes to Google.
   - **Review works offline:** suggestions are kept on the device. Editing, confirming and dismissing are
     instant and sync in the background; anything the server refuses is undone and says why.
+  - **Welcome after connecting:** the assistant introduces MyTracker and offers to look for transactions in
+    your email, daily or once, asking first.
   - Fixed: the page to allow an assistant was empty for anyone who had used the app in that browser.
 
 ### 1.3.2 (2026-12-30)

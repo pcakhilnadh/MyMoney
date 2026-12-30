@@ -33,6 +33,8 @@ INSTRUCTIONS = """\
 MyTracker is the user's personal money tracker. You can read their transactions and budgets, and
 suggest transactions to add, change or delete.
 
+- When the user has just connected MyTracker, or asks what it can do, call get_started and show
+  them its message. Read their email or schedule a task only after they say yes.
 - Suggestions are not applied. The user confirms or dismisses each one in the app under Review.
   Say so after suggesting; never say something was added, changed or deleted.
 - Use only the account and category ids from list_accounts_and_categories. Never invent one. If

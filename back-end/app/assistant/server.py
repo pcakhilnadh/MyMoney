@@ -39,7 +39,7 @@ from app.assistant.own_sign_in import (
     person_in_browser,
 )
 from app.assistant.storage import DatabaseStore
-from app.assistant.tools import INSTRUCTIONS, register
+from app.assistant import tools, welcome
 from app.auth import REFRESH_COOKIE, GoogleIdentity
 from app.config import Settings
 
@@ -229,8 +229,9 @@ def attach(app: FastAPI, settings: Settings) -> AssistantSignInProvider | None:
     if not settings.assistants_enabled:
         return None
     provider = sign_in(settings)
-    server = FastMCP("MyTracker", instructions=INSTRUCTIONS, auth=provider)
-    register(server)
+    server = FastMCP("MyTracker", instructions=tools.INSTRUCTIONS, auth=provider)
+    welcome.register(server)
+    tools.register(server)
     # Stateless: on a serverless host the next request may reach another copy of the app.
     assistant = server.http_app(path=PATH, stateless_http=True, json_response=True)
     app.router.lifespan_context = assistant.lifespan
