@@ -256,7 +256,7 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   }
 })
 
-test('export offers a year, this month, three months or chosen dates', async ({ page }) => {
+test('export offers a year, this month or three months', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.route('**/auth/refresh', (route) => route.abort())
   await page.route('**/auth/login', (route) => route.abort())
@@ -278,18 +278,20 @@ test('export offers a year, this month, three months or chosen dates', async ({ 
     .toEqual([0, 390, 844])
   await page.screenshot({ path: test.info().outputPath('export.png') })
 
-  await dialog.getByText('Choose dates').click()
-  await dialog.getByLabel('From').fill(`${year - 1}-04-01`)
-  await dialog.getByLabel('To', { exact: true }).fill(`${year - 1}-09-30`)
-  await expect(status).toContainText(`1 Apr ${year - 1} to 30 Sep`)
-  await expect(view).toBeEnabled()
-  await page.screenshot({ path: test.info().outputPath('export-dates.png') })
-  await dialog.getByLabel('To', { exact: true }).fill(`${year - 1}-03-01`)
-  await expect(status).toHaveText('Choose a From date that is before the To date.')
-  await expect(view).toBeDisabled()
+  await expect(dialog.getByRole('radio')).toHaveCount(3)
+  await expect(dialog.getByText('Choose dates')).toHaveCount(0)
+  const first = (monthsBack: number) =>
+    new Date(year, new Date().getMonth() - monthsBack, 1).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    })
+  await dialog.getByText('Last 3 months').click()
+  await expect(status).toContainText(`Report covers ${first(2)} to`)
+  await dialog.getByText('This month').click()
+  await expect(status).toContainText(`Report covers ${first(0)} to`)
 
   // No server: it says so and stays open.
-  await dialog.getByText('This month').click()
   await page.context().setOffline(true)
   await view.click()
   await expect(dialog.getByRole('alert')).toContainText('You’re offline')

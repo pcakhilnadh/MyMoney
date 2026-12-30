@@ -3,17 +3,10 @@ import { Download } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { apiFile } from '@/auth/api'
 import { PdfPreview } from '@/components/PdfPreview'
-import { Button, Input } from '@/components/kit'
+import { Button } from '@/components/kit'
 import { BottomSheet } from '@/components/kit/BottomSheet'
 import { transactionsRepo } from '@/db/repos'
-import {
-  defaultCustomRange,
-  formatDay,
-  rangeError,
-  reportRange,
-  type ReportPeriod,
-  type ReportRange,
-} from '@/lib/report-period'
+import { formatDay, reportRange, type ReportPeriod } from '@/lib/report-period'
 import { currentDay } from '@/lib/summary'
 import { txDay } from '@/lib/transaction-time'
 import { RUNNERS } from '@/sync/runners'
@@ -49,13 +42,11 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
   const [period, setPeriod] = useState<ReportPeriod>('year')
   const [year, setYear] = useState(thisYear)
   const [firstYear, setFirstYear] = useState(thisYear)
-  const [custom, setCustom] = useState<ReportRange>(() => defaultCustomRange(today))
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
   const [report, setReport] = useState<{ file: Blob; name: string } | null>(null)
 
-  const range = reportRange(period, today, year, custom)
-  const problem = rangeError(range, today)
+  const range = reportRange(period, today, year)
 
   // Offer every year back to the first transaction.
   useEffect(() => {
@@ -167,11 +158,7 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
       locked={busy}
       onClose={onClose}
       footer={
-        <Button
-          className="w-full"
-          disabled={busy || problem !== null}
-          onClick={() => void makeReport()}
-        >
+        <Button className="w-full" disabled={busy} onClick={() => void makeReport()}>
           {busy ? 'Making the report…' : 'View report'}
         </Button>
       }
@@ -198,26 +185,9 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
           )}
           {option('month', 'This month')}
           {option('quarter', 'Last 3 months')}
-          {option('custom', 'Choose dates')}
-          {period === 'custom' && (
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              {(['start', 'end'] as const).map((key) => (
-                <label key={key} className="min-w-0 space-y-1 text-sm text-muted-foreground">
-                  <span>{key === 'start' ? 'From' : 'To'}</span>
-                  <Input
-                    type="date"
-                    max={today}
-                    value={custom[key]}
-                    onChange={(event) => setCustom({ ...custom, [key]: event.target.value })}
-                    className="min-w-0 !px-3 text-sm"
-                  />
-                </label>
-              ))}
-            </div>
-          )}
         </fieldset>
-        <p role="status" className={`text-sm ${problem ? 'text-[#ffab70]' : ''}`}>
-          {problem ?? `Report covers ${covers}`}
+        <p role="status" className="text-sm">
+          Report covers {covers}
         </p>
         {failure && (
           <p role="alert" className="text-sm text-destructive">
