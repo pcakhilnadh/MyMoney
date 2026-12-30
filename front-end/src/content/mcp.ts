@@ -1,6 +1,6 @@
 /**
- * Everything the public MCP Connectors page says. The page shows it, and the build also writes it
- * into plain HTML (see connectors-html.ts), because search engines and AI assistants often read a
+ * Everything the public MCP page says. The page shows it, and the build also writes it
+ * into plain HTML (see mcp-html.ts), because search engines and AI assistants often read a
  * page without running its scripts. **Bold** marks names of buttons and menus.
  */
 export const SITE = 'https://mytracker.akhilnadhpc.in'
@@ -8,39 +8,57 @@ export const SITE = 'https://mytracker.akhilnadhpc.in'
 export const MCP_ADDRESS = `${SITE}/api/mcp`
 
 export const PAGE = {
-  path: '/connectors',
-  title: 'Connect Claude, ChatGPT or Muse to your expense tracker | MyTracker MCP',
+  path: '/mcp',
+  title: 'MyTracker MCP: Connect Claude, ChatGPT or Muse to your expenses',
   description:
-    'Connect Claude, ChatGPT or Muse to MyTracker with MCP. Ask about your spending and budget in a chat, and suggest expenses that you confirm before they are saved.',
+    'Connect Claude, ChatGPT or Muse to the MyTracker expense tracker with MCP. Ask about your spending and budget, and let your AI assistant log expenses from email for you to review.',
   heading: 'Connect your AI assistant to MyTracker',
   intro:
-    'MyTracker is a personal money tracker for expenses, income, transfers and budgets. Its MCP server lets an AI assistant such as Claude, ChatGPT or Muse answer questions about your spending and suggest transactions for you to review.',
+    'MyTracker is a personal money tracker for expenses, income, transfers and budgets. With the MyTracker MCP server, your AI assistant can answer questions about your spending and suggest transactions for you to review.',
 }
 
-export const HOW_IT_WORKS: { title: string; text: string }[] = [
-  {
-    title: 'Add MyTracker to your assistant',
-    text: 'You paste one address, once. Claude and Muse call this a connector, and ChatGPT calls it a plugin.',
-  },
-  {
-    title: 'Link your profile',
-    text: 'You sign in with Google, so the assistant reaches your MyTracker profile and nobody else’s. It never sees your Google password.',
-  },
-  {
-    title: 'Ask in your own words',
-    text: 'The assistant asks MyTracker for what it needs and answers you in the chat. They talk through MCP (Model Context Protocol), a shared standard that lets AI assistants use other apps.',
-  },
-  {
-    title: 'You decide what is saved',
-    text: 'Anything it wants to add, change or delete waits in Review until you confirm it.',
-  },
-]
+/** Something to copy and paste. */
+interface Copy {
+  label: string
+  text: string
+}
 
 export interface Step {
   text: string
-  /** Something to copy and paste. */
-  copy?: { label: string; text: string }
+  copy?: Copy
 }
+
+export const STEPS: { title: string; text: string; copy?: Copy }[] = [
+  {
+    title: 'Open your AI assistant',
+    text: 'Claude, ChatGPT, Muse or any other that works with MCP.',
+  },
+  {
+    title: 'Ask it to connect to MyTracker MCP',
+    text: 'Send it this message. If it can’t connect from the chat, add the address in its settings: see **How to connect** below.',
+    copy: { label: 'Copy connect message', text: `Connect to MyTracker MCP: ${MCP_ADDRESS}` },
+  },
+  {
+    title: 'Allow access and sign in with Google',
+    text: 'Check what is shared, choose **Allow**, then sign in with the Google account you use for MyTracker.',
+  },
+  {
+    title: 'Ask for a summary of your spending',
+    text: 'Your assistant reads your transactions and answers in the chat.',
+    copy: {
+      label: 'Copy summary message',
+      text: 'Summarize my spending this month from MyTracker.',
+    },
+  },
+  {
+    title: 'Optional: log your email transactions every day',
+    text: 'If your assistant can read your email and run scheduled tasks, ask it to do this every midnight. Everything it finds waits in **Review** until you confirm it.',
+    copy: {
+      label: 'Copy daily task',
+      text: 'Every day at midnight, go through my email from the past day and find my spending, income, refunds and transfers between my own accounts. Suggest each one to MyTracker once, and skip any that are already recorded.',
+    },
+  },
+]
 
 export interface Guide {
   name: string
@@ -140,8 +158,5 @@ export const EXAMPLES: { title: string; questions: string[] }[] = [
   },
 ]
 
-export const ABILITIES: string[] = [
-  '**See** your payment account names, categories, personal transactions and budgets. Not group expenses, food or meals.',
-  '**Suggest** adding, changing or deleting transactions. Nothing changes until you confirm it in the app under **Review**.',
-  'What it reads goes to the company that runs it. You can disconnect it at any time on your Personal page.',
-]
+export const PRIVACY =
+  'Your assistant can see your account names, categories, personal transactions and budgets. What it reads goes to the company that runs it. Nothing in MyTracker changes until you confirm it, and you can disconnect at any time on your Personal page.'

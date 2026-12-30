@@ -15,7 +15,7 @@ test('the Personal page lists connected assistants and disconnects them', async 
   await page.goto('/personal')
   await expect(page.getByText('No assistant is connected.')).toBeVisible()
   await page.getByRole('link', { name: /MCP Connectors/ }).click()
-  await expect(page).toHaveURL(/\/connectors$/)
+  await expect(page).toHaveURL(/\/mcp$/)
 
   const headers = { Authorization: `Bearer ${token}` }
   expect((await page.request.post(`${API}/test/assistant`, { headers })).ok()).toBe(true)

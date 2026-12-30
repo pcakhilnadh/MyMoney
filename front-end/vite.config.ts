@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { connectorsHtml, llmsText } from './src/content/connectors-html.ts'
+import { mcpHtml, llmsText } from './src/content/mcp-html.ts'
 
 // Stamped into the build, so the profile can show which build is running.
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
@@ -23,7 +23,7 @@ function buildCommit() {
   }
 }
 
-/** Writes the public MCP Connectors page as readable HTML, next to the app's empty shell. */
+/** Writes the public MCP page as readable HTML, next to the app's empty shell. */
 function searchablePages(): Plugin {
   return {
     name: 'searchable-pages',
@@ -34,8 +34,8 @@ function searchablePages(): Plugin {
     writeBundle({ dir }) {
       const index = path.join(dir ?? 'dist', 'index.html')
       writeFileSync(
-        path.join(path.dirname(index), 'connectors.html'),
-        connectorsHtml(readFileSync(index, 'utf8')),
+        path.join(path.dirname(index), 'mcp.html'),
+        mcpHtml(readFileSync(index, 'utf8')),
       )
     },
   }

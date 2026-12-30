@@ -39,7 +39,7 @@ export default function Login() {
         </p>
         <p className="text-xs text-muted-foreground">
           Using Claude or ChatGPT?{' '}
-          <Link to="/connectors" className="underline underline-offset-2 hover:text-primary">
+          <Link to="/mcp" className="underline underline-offset-2 hover:text-primary">
             See how to connect it
           </Link>
           .

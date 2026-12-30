@@ -3,15 +3,7 @@ import { Link } from 'react-router-dom'
 import { Check, ChevronDown, Copy } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { Card, SectionTitle } from '@/components/kit'
-import {
-  ABILITIES,
-  EXAMPLES,
-  GUIDES,
-  HOW_IT_WORKS,
-  MCP_ADDRESS,
-  PAGE,
-  type Guide,
-} from '@/content/connectors'
+import { EXAMPLES, GUIDES, MCP_ADDRESS, PAGE, PRIVACY, STEPS, type Guide } from '@/content/mcp'
 import { BackButton } from '@/nav/BackButton'
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -103,7 +95,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Public, like the privacy policy: anyone can read how connecting works before signing up. */
-export default function Connectors() {
+export default function Mcp() {
   const { user } = useAuth()
 
   useEffect(() => {
@@ -118,15 +110,15 @@ export default function Connectors() {
     <div className="mx-auto min-h-screen max-w-md space-y-5 px-5 pt-6 pb-16">
       <BackButton fallback="/personal" />
       <header className="space-y-1.5">
-        <p className="text-xs font-semibold text-primary">MCP Connectors</p>
+        <p className="text-xs font-semibold text-primary">MyTracker MCP</p>
         <h1 className="text-2xl font-bold tracking-tight">{PAGE.heading}</h1>
         <p className="text-sm leading-relaxed text-muted-foreground">{PAGE.intro}</p>
       </header>
 
-      <Section title="How it works">
+      <Section title="Get started in 5 steps">
         <Card className="cyber-panel">
-          <ol className="space-y-4">
-            {HOW_IT_WORKS.map(({ title, text }, index) => (
+          <ol className="space-y-5">
+            {STEPS.map(({ title, text, copy }, index) => (
               <li key={title} className="flex gap-3">
                 <span
                   aria-hidden="true"
@@ -134,9 +126,16 @@ export default function Connectors() {
                 >
                   {index + 1}
                 </span>
-                <div className="min-w-0">
-                  <p className="font-medium">{title}</p>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-medium">{title}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    <Rich text={text} />
+                  </p>
+                  {copy && (
+                    <div className="mt-2">
+                      <CopyLine text={copy.text} label={copy.label} />
+                    </div>
+                  )}
                 </div>
               </li>
             ))}
@@ -166,7 +165,7 @@ export default function Connectors() {
         </Card>
       </Section>
 
-      <Section title="What you can ask">
+      <Section title="Examples">
         <Card className="cyber-panel space-y-4">
           {EXAMPLES.map(({ title, questions }) => (
             <div key={title} className="space-y-1.5">
@@ -181,23 +180,12 @@ export default function Connectors() {
         </Card>
       </Section>
 
-      <Section title="What an assistant can do">
-        <Card className="cyber-panel space-y-3 text-sm leading-relaxed text-muted-foreground">
-          {ABILITIES.map((text) => (
-            <p key={text}>
-              <Rich text={text} />
-            </p>
-          ))}
-          <p>
-            <Link
-              to="/privacy"
-              className="font-medium text-primary underline-offset-2 hover:underline"
-            >
-              Privacy policy
-            </Link>
-          </p>
-        </Card>
-      </Section>
+      <p className="px-1 text-xs leading-relaxed text-muted-foreground">
+        {PRIVACY}{' '}
+        <Link to="/privacy" className="font-medium text-primary underline-offset-2 hover:underline">
+          Privacy policy
+        </Link>
+      </p>
     </div>
   )
 }

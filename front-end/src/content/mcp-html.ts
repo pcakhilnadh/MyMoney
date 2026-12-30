@@ -1,4 +1,4 @@
-import { ABILITIES, EXAMPLES, GUIDES, HOW_IT_WORKS, MCP_ADDRESS, PAGE, SITE } from './connectors.ts'
+import { PRIVACY, EXAMPLES, GUIDES, STEPS, MCP_ADDRESS, PAGE, SITE } from './mcp.ts'
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -14,10 +14,14 @@ function body(): string {
     '<main class="mx-auto min-h-screen max-w-md space-y-5 px-5 pt-6 pb-16">',
     `<h1>${escape(PAGE.heading)}</h1><p>${escape(PAGE.intro)}</p>`,
     section(
-      'How it works',
+      'Get started in 5 steps',
       list(
         'ol',
-        HOW_IT_WORKS.map((step) => `<b>${escape(step.title)}</b>. ${escape(step.text)}`),
+        STEPS.map(
+          (step) =>
+            `<h3>${escape(step.title)}</h3><p>${rich(step.text)}</p>` +
+            (step.copy ? `<p><code>${escape(step.copy.text)}</code></p>` : ''),
+        ),
       ),
     ),
     section('Address', `<p><code>${MCP_ADDRESS}</code></p>`),
@@ -36,7 +40,7 @@ function body(): string {
       ).join(''),
     ),
     section(
-      'What you can ask',
+      'Examples',
       EXAMPLES.map(
         (group) =>
           `<h3>${escape(group.title)}</h3>` +
@@ -46,24 +50,38 @@ function body(): string {
           ),
       ).join(''),
     ),
-    section('What an assistant can do', ABILITIES.map((text) => `<p>${rich(text)}</p>`).join('')),
+    `<p>${escape(PRIVACY)}</p>`,
     '<p><a href="/login">Open MyTracker</a> · <a href="/privacy">Privacy policy</a></p>',
     '</main>',
   ].join('')
 }
 
 /** The app's own page with this page's title, description and full text already in it. */
-export function connectorsHtml(index: string): string {
+export function mcpHtml(index: string): string {
   const url = SITE + PAGE.path
-  const about = {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: 'MyTracker',
-    url: SITE,
-    applicationCategory: 'FinanceApplication',
-    operatingSystem: 'Web, Android',
-    description: PAGE.intro,
-  }
+  const about = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'MyTracker',
+      url: SITE,
+      applicationCategory: 'FinanceApplication',
+      operatingSystem: 'Web, Android',
+      description: PAGE.intro,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'HowTo',
+      name: PAGE.heading,
+      description: PAGE.description,
+      step: STEPS.map((step, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        name: step.title,
+        text: plain(step.text) + (step.copy ? ` ${step.copy.text}` : ''),
+      })),
+    },
+  ]
   const head = [
     `<title>${escape(PAGE.title)}</title>`,
     `<meta name="description" content="${escape(PAGE.description)}" />`,
@@ -82,7 +100,7 @@ export function connectorsHtml(index: string): string {
     .replace(/<title>[^<]*<\/title>/, () => head)
     .replace('<div id="root"></div>', () => `<div id="root">${body()}</div>`)
   if (!page.includes(head) || !page.includes('<h1>')) {
-    throw new Error('index.html changed: the MCP Connectors page could not be written into it')
+    throw new Error('index.html changed: the MCP page could not be written into it')
   }
   return page
 }
@@ -93,17 +111,17 @@ export function llmsText(): string {
     '# MyTracker',
     `> ${PAGE.intro}`,
     `- App: ${SITE}\n- Connecting an AI assistant: ${SITE}${PAGE.path}\n- MCP server (Streamable HTTP, OAuth): ${MCP_ADDRESS}\n- Privacy policy: ${SITE}/privacy`,
-    `## How it works\n\n${HOW_IT_WORKS.map((s, i) => `${i + 1}. ${s.title}. ${s.text}`).join('\n')}`,
+    `## Get started\n\n${STEPS.map((s, i) => `${i + 1}. ${s.title}. ${plain(s.text)}${s.copy ? ` \`${s.copy.text}\`` : ''}`).join('\n')}`,
     `## How to connect\n\n${GUIDES.map(
       (guide) =>
         `### ${guide.name}\n\n${guide.note}\n\n${guide.steps
           .map((s, i) => `${i + 1}. ${plain(s.text)}${s.copy ? ` \`${s.copy.text}\`` : ''}`)
           .join('\n')}`,
     ).join('\n\n')}`,
-    `## What you can ask\n\n${EXAMPLES.flatMap((g) => g.questions)
+    `## Examples\n\n${EXAMPLES.flatMap((g) => g.questions)
       .map((q) => `- ${q}`)
       .join('\n')}`,
-    `## What an assistant can do\n\n${ABILITIES.map((a) => `- ${plain(a)}`).join('\n')}`,
+    PRIVACY,
     '',
   ].join('\n\n')
 }

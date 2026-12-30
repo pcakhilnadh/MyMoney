@@ -268,7 +268,7 @@ export default function Personal() {
       <ConnectedAssistants />
 
       <Link
-        to="/connectors"
+        to="/mcp"
         className="cyber-panel surface flex items-center gap-3 rounded-card px-4 py-3"
       >
         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary">

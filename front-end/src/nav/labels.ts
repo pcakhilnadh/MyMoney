@@ -31,7 +31,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/plate\/kitchens$/, 'Kitchens'],
   [/^\/plate\/kitchens\/[^/]+$/, 'Kitchen'],
   [/^\/personal$/, 'Personal'],
-  [/^\/connectors$/, 'MCP Connectors'],
+  [/^\/mcp$/, 'MCP Connectors'],
   [/^\/personal\/feedback$/, 'Feedback'],
   [/^\/personal\/dashboard$/, 'Owner dashboard'],
 ]
