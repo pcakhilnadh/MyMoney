@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CircleArrowUp, RefreshCw } from 'lucide-react'
-import { TOAST_ACTION, type ToastItem } from '@/components/ToastStack'
+import { CircleArrowUp } from 'lucide-react'
+import type { ToastItem } from '@/components/ToastStack'
 import { reloadToUpdate } from './update'
 import { checkServerVersion, useAvailableUpdate } from './useServerVersion'
 
@@ -41,23 +41,13 @@ export function useUpdateToast(): ToastItem | null {
     title: 'New version available',
     text: `Refresh to get version ${version}.`,
     permanent: true,
-    actions: (
-      <button
-        type="button"
-        disabled={updating}
-        onClick={() => {
-          setUpdating(true)
-          void reloadToUpdate()
-        }}
-        className={TOAST_ACTION}
-      >
-        <RefreshCw
-          size={14}
-          aria-hidden="true"
-          className={updating ? 'animate-spin motion-reduce:animate-none' : ''}
-        />
-        {updating ? 'Updating…' : 'Refresh'}
-      </button>
-    ),
+    button: {
+      text: updating ? 'Updating…' : 'Refresh',
+      disabled: updating,
+      onClick: () => {
+        setUpdating(true)
+        void reloadToUpdate()
+      },
+    },
   }
 }

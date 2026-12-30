@@ -254,7 +254,7 @@ The browser tests use fake sign-ins against a test-only server; they never touch
     instant and sync in the background; anything the server refuses is undone and says why.
   - **A short message** on My Money's pages when an assistant's suggestions arrive, with a Review button.
   - **Messages pile up like phone notifications:** new suggestions, a new version and installing share one
-    stack above the menu. Tap it to spread them out.
+    stack above the menu, shown as **2 Notifications**. Tap it to spread them out.
   - **Welcome after connecting:** the assistant introduces MyTracker and offers to look for transactions in
     your email, daily or once, asking first.
   - Fixed: the page to allow an assistant was empty for anyone who had used the app in that browser.

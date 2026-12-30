@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Share, Smartphone, X } from 'lucide-react'
-import { TOAST_ACTION, type ToastItem } from '@/components/ToastStack'
+import { Share, Smartphone } from 'lucide-react'
+import type { ToastItem } from '@/components/ToastStack'
 import { useInstall } from './useInstall'
 
 const INSTALL_STEPS: Record<'ios' | 'safari-mac' | 'firefox-android', ReactNode> = {
@@ -26,37 +26,40 @@ const INSTALL_STEPS: Record<'ios' | 'safari-mac' | 'firefox-android', ReactNode>
 export function useInstallToast(): ToastItem | null {
   const { method, dismissed, dismiss, install } = useInstall()
   if (!method || dismissed) return null
-  return {
+  const shared = {
     id: 'install',
     label: 'Install MyTracker',
     icon: <Smartphone size={18} />,
     title: 'Install MyTracker',
-    text: method === 'prompt' ? 'Quick access, including offline.' : INSTALL_STEPS[method],
-    actions: (
+  }
+  if (method !== 'prompt')
+    return {
+      ...shared,
+      text: INSTALL_STEPS[method],
+      button: { text: 'Got it', label: 'Dismiss install prompt', onClick: dismiss },
+    }
+  return {
+    ...shared,
+    text: (
       <>
-        {method === 'prompt' && (
-          <button
-            type="button"
-            aria-label="Install MyTracker as an app"
-            onClick={() =>
-              void install().catch((error: unknown) => {
-                console.error('Unable to open the app install prompt', error)
-              })
-            }
-            className={TOAST_ACTION}
-          >
-            Install
-          </button>
-        )}
+        Works offline too.{' '}
         <button
           type="button"
           aria-label="Dismiss install prompt"
           onClick={dismiss}
-          className="rounded-lg p-2 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+          className="-m-2 p-2 font-medium text-white underline underline-offset-2"
         >
-          <X className="size-4" />
+          Not now
         </button>
       </>
     ),
+    button: {
+      text: 'Install',
+      label: 'Install MyTracker as an app',
+      onClick: () =>
+        void install().catch((error: unknown) => {
+          console.error('Unable to open the app install prompt', error)
+        }),
+    },
   }
 }

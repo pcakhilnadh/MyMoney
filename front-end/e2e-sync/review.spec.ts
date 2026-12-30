@@ -216,7 +216,7 @@ test('new suggestions are announced once, with a way to review them', async ({ p
   await page.waitForTimeout(2500)
   await expect(message).toHaveCount(0)
   await page.getByRole('link', { name: 'Budgets' }).click()
-  await expect(message).toContainText('3 new transactions detected by Claude')
+  await expect(message).toContainText(/3 new transactions\s*Detected by Claude/)
   await page.waitForTimeout(400)
   await page.screenshot({ path: test.info().outputPath('announced.png') })
   await expect(message).toHaveCount(0, { timeout: 7000 }) // goes by itself
@@ -226,45 +226,56 @@ test('new suggestions are announced once, with a way to review them', async ({ p
 
   await suggest('Snacks')
   await page.reload()
-  await expect(message).toContainText('1 new transaction detected by Claude')
-  await message.getByRole('link', { name: 'Review' }).click()
+  await expect(message).toContainText('1 new transaction')
+  await message.getByRole('button', { name: 'Review' }).click()
   await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Expense: Snacks/ })).toBeVisible()
   await expect(message).toHaveCount(0)
 })
 
-test('several messages pile up, and a tap spreads them upwards', async ({ page }) => {
+test('several messages wait behind their number, and a tap spreads them', async ({ page }) => {
   await page.route('**/api/version', (route) =>
     route.fulfill({ json: { version: '99.0.0', api: 'v1', apis: ['v1'], commit: null } }),
   )
   const suggest = await readyForSuggestions(page, 'pile-user')
   for (const title of ['Dinner', 'Taxi', 'Coffee']) await suggest(title)
   await page.goto('/money/budgets')
+  const pile = page.getByRole('button', { name: 'View 2 notifications' })
   const detected = page.getByRole('status', { name: 'New from your AI assistant' })
   const update = page.getByRole('status', { name: 'New version' })
-  const top = async (item: typeof update) => (await item.boundingBox())!.y
-  await expect(detected).toContainText('3 new transactions detected by Claude')
-  await expect(detected).toContainText('+1 more')
-  await page.waitForTimeout(700)
   const outOfReach = page.locator('[inert]')
-  await expect(outOfReach).toContainText('New version available')
+  await expect(pile).toBeVisible()
+  await expect(page.getByText('2 Notifications')).toBeVisible()
+  await expect(outOfReach).toHaveCount(2)
+  // It names no message, so none may go before it was opened.
+  await page.waitForTimeout(5500)
+  await expect(pile).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('pile.png') })
 
-  await page.getByRole('button', { name: 'Show all 2 messages' }).click()
-  await expect(update.getByRole('button', { name: 'Refresh' })).toBeVisible()
+  await pile.click()
+  const review = detected.getByRole('button', { name: 'Review' })
+  const refresh = update.getByRole('button', { name: 'Refresh' })
+  await expect(refresh).toBeVisible()
   await page.waitForTimeout(700)
-  expect(await top(update)).toBeLessThan((await top(detected)) - 50)
+  const boxes = async (...found: (typeof update)[]) =>
+    Promise.all(found.map(async (item) => (await item.boundingBox())!))
+  const [low, high, first, second] = await boxes(detected, update, review, refresh)
+  expect(high.y + high.height).toBeLessThan(low.y)
+  // All alike: the same card and the same button in the same place.
+  expect([high.width, high.height]).toEqual([low.width, low.height])
+  expect([second.width, second.height, second.x]).toEqual([first.width, first.height, first.x])
   await page.screenshot({ path: test.info().outputPath('pile-open.png') })
   await page.waitForTimeout(5500)
-  await expect(detected).toBeVisible() // never goes while being read
+  await expect(review).toBeVisible() // never goes while being read
 
   await page.getByRole('heading', { name: 'Budgets' }).click()
-  await expect(outOfReach).toContainText('New version available')
+  await expect(pile).toBeVisible()
   await page.waitForTimeout(900)
-  // Reviewing takes one tap from the pile, and leaves the other message.
-  await detected.getByRole('link', { name: 'Review' }).click()
+  await pile.click()
+  await review.click()
   await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
   await expect(detected).toHaveCount(0)
-  await expect(update.getByRole('button')).toHaveText(['Refresh'])
+  await expect(pile).toHaveCount(0)
+  await expect(refresh).toBeVisible()
   await page.waitForTimeout(500)
 })

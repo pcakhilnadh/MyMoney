@@ -1,29 +1,44 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
+import { Bell } from 'lucide-react'
 
-/** One message. Its `id` stays the same while its words change. */
+/** One message: an icon, a heading, a line below it and one button. All look the same. */
 export interface ToastItem {
   id: string
   /** What screen readers call it. */
   label: string
-  icon?: ReactNode
+  icon: ReactNode
   title: string
-  text?: ReactNode
-  actions?: ReactNode
+  text: ReactNode
+  button: {
+    text: string
+    /** For screen readers, when the text alone says too little. */
+    label?: string
+    disabled?: boolean
+    onClick: () => void
+  }
   /** Can't be dismissed, so screens leave room for it (see index.css). */
   permanent?: boolean
 }
-
-export const TOAST_ACTION =
-  'flex shrink-0 items-center gap-1.5 rounded-lg bg-[#4b8bff] px-3 py-2 text-sm font-semibold text-[#08101f] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none disabled:opacity-70'
 
 const GAP = 8
 const PEEK = 9
 const MOTION =
   'transition-[transform,height,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1.15,0.36,1)] motion-reduce:transition-none'
+const BUTTON =
+  'flex h-9 w-24 shrink-0 items-center justify-center rounded-lg bg-[#4b8bff] text-sm font-semibold text-[#08101f]'
+const PILE = 'pile'
 
 /**
- * Messages above the bottom bar, the first in front. Several sit in a pile, like a phone's
- * notifications; a tap spreads them upwards, and a tap elsewhere piles them up again.
+ * Messages above the bottom bar. One shows as it is; several wait behind a card with their
+ * number, like a phone's notifications. A tap spreads them upwards, and a tap elsewhere piles
+ * them up again.
  */
 export function ToastStack({
   items,
@@ -51,6 +66,7 @@ export function ToastStack({
 
   const many = items.length > 1
   const spread = open && many
+  const piled = many && !spread
   useEffect(() => {
     if (open && !many) onOpenChange(false)
   }, [open, many, onOpenChange])
@@ -72,69 +88,124 @@ export function ToastStack({
 
   if (items.length === 0 && leaving.length === 0) return null
 
-  const height = (item: ToastItem) => heights[item.id] ?? 0
-  const front = items[0] ? height(items[0]) : 0
+  const height = (id: string) => heights[id] ?? 0
+  const measured = (id: string) => (value: number) =>
+    setHeights((all) => (all[id] === value ? all : { ...all, [id]: value }))
   const below = (index: number) =>
-    items.slice(0, index).reduce((sum, item) => sum + height(item) + GAP, 0)
-  const total = spread
-    ? below(items.length) - GAP
-    : front + PEEK * Math.max(0, Math.min(items.length, 3) - 1)
+    items.slice(0, index).reduce((sum, item) => sum + height(item.id) + GAP, 0)
+  // The edges of at most two cards show behind the one with the number.
+  const step = (index: number) => Math.min(index + 1, 2)
+  const total = piled ? height(PILE) + PEEK * step(items.length) : below(items.length) - GAP
 
   return (
-    <div ref={stack} className={`relative ${MOTION}`} style={{ height: total }}>
+    <div ref={stack} className={`relative ${MOTION}`} style={{ height: Math.max(0, total) }}>
       {[...items, ...leaving].map((item, index) => {
         const gone = index >= items.length
-        const behind = !gone && index > 0 && !spread
         return (
-          <div
+          <Card
             key={item.id}
-            inert={behind || gone}
-            className={`app-toast absolute inset-x-0 bottom-0 origin-top overflow-hidden rounded-xl ${MOTION} ${gone ? 'pointer-events-none' : 'pointer-events-auto'}`}
+            off={gone || piled}
             style={{
               zIndex: gone ? 0 : 10 - index,
-              height: (behind ? front : height(item)) || undefined,
-              opacity: gone || (behind && index > 2) ? 0 : 1,
+              height: (piled ? height(PILE) : height(item.id)) || undefined,
+              opacity: gone || (piled && index > 1) ? 0 : 1,
               transform: gone
                 ? 'translateY(10px) scale(0.96)'
-                : spread
-                  ? `translateY(${-below(index)}px)`
-                  : `translateY(${-PEEK * index}px) scale(${1 - 0.05 * index})`,
+                : piled
+                  ? `translateY(${-PEEK * step(index)}px) scale(${1 - 0.05 * step(index)})`
+                  : `translateY(${-below(index)}px)`,
             }}
           >
             <Toast
-              item={item}
-              hidden={behind}
-              onHeight={(value) =>
-                setHeights((all) => (all[item.id] === value ? all : { ...all, [item.id]: value }))
-              }
-              toggle={
-                index === 0 && many
-                  ? {
-                      label: spread ? 'Show fewer messages' : `Show all ${items.length} messages`,
-                      count: items.length,
-                      open: spread,
-                      onClick: () => onOpenChange(!spread),
-                    }
-                  : undefined
+              {...item}
+              hidden={piled}
+              onHeight={measured(item.id)}
+              action={
+                <button
+                  type="button"
+                  aria-label={item.button.label}
+                  disabled={item.button.disabled}
+                  onClick={item.button.onClick}
+                  className={`${BUTTON} focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none disabled:opacity-70`}
+                >
+                  {item.button.text}
+                </button>
               }
             />
-          </div>
+          </Card>
         )
       })}
+      {many && (
+        <Card
+          off={spread}
+          style={{
+            zIndex: 20,
+            height: height(PILE) || undefined,
+            opacity: spread ? 0 : 1,
+            transform: spread ? 'scale(0.96)' : 'none',
+          }}
+        >
+          <Toast
+            label="Notifications"
+            icon={<Bell size={18} />}
+            title={`${items.length} Notifications`}
+            text="Tap to see them all."
+            onHeight={measured(PILE)}
+            action={
+              <>
+                <span aria-hidden="true" className={BUTTON}>
+                  View
+                </span>
+                {/* The whole card is the button. */}
+                <button
+                  type="button"
+                  aria-label={`View ${items.length} notifications`}
+                  onClick={() => onOpenChange(true)}
+                  className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
+                />
+              </>
+            }
+          />
+        </Card>
+      )}
+    </div>
+  )
+}
+
+function Card({
+  off,
+  style,
+  children,
+}: {
+  /** Out of reach: behind the pile's card, or on its way out. */
+  off: boolean
+  style: CSSProperties
+  children: ReactNode
+}) {
+  return (
+    <div
+      inert={off}
+      style={style}
+      className={`app-toast absolute inset-x-0 bottom-0 origin-top overflow-hidden rounded-xl ${MOTION} ${off ? 'pointer-events-none' : 'pointer-events-auto'}`}
+    >
+      {children}
     </div>
   )
 }
 
 function Toast({
-  item,
-  hidden,
+  label,
+  icon,
+  title,
+  text,
+  permanent,
+  action,
+  hidden = false,
   onHeight,
-  toggle,
-}: {
-  item: ToastItem
-  hidden: boolean
+}: Omit<ToastItem, 'id' | 'button'> & {
+  action: ReactNode
+  hidden?: boolean
   onHeight: (height: number) => void
-  toggle?: { label: string; count: number; open: boolean; onClick: () => void }
 }) {
   const card = useRef<HTMLElement>(null)
   const report = useRef(onHeight)
@@ -154,36 +225,18 @@ function Toast({
     <aside
       ref={card}
       role="status"
-      aria-label={item.label}
-      data-update-prompt={item.permanent ? '' : undefined}
-      className={`relative flex animate-in items-center gap-3 px-4 py-3 transition-opacity duration-300 fade-in-0 slide-in-from-bottom-2 ${hidden ? 'opacity-0' : ''}`}
+      aria-label={label}
+      data-update-prompt={permanent ? '' : undefined}
+      className={`relative flex min-h-16 animate-in items-center gap-3 px-4 py-2.5 transition-opacity duration-300 fade-in-0 slide-in-from-bottom-2 ${hidden ? 'opacity-0' : ''}`}
     >
-      {item.icon && (
-        <span aria-hidden="true" className="shrink-0 text-[#8fbaff]">
-          {item.icon}
-        </span>
-      )}
+      <span aria-hidden="true" className="shrink-0 text-[#8fbaff]">
+        {icon}
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold break-words">{item.title}</p>
-        {item.text && <p className="text-xs text-[#b3c3e2]">{item.text}</p>}
-        {toggle && !toggle.open && (
-          <p aria-hidden="true" className="mt-0.5 text-xs text-[#b3c3e2]">
-            +{toggle.count - 1} more
-          </p>
-        )}
+        <p className="text-sm font-semibold break-words">{title}</p>
+        <p className="text-xs break-words text-[#b3c3e2]">{text}</p>
       </div>
-      {toggle && (
-        <button
-          type="button"
-          aria-label={toggle.label}
-          aria-expanded={toggle.open}
-          onClick={toggle.onClick}
-          className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none focus-visible:ring-inset"
-        />
-      )}
-      {item.actions && (
-        <div className="relative flex shrink-0 items-center gap-1">{item.actions}</div>
-      )}
+      {action}
     </aside>
   )
 }
