@@ -1,9 +1,9 @@
-import { Pencil, Sparkles } from 'lucide-react'
+import { Pencil, PiggyBank, Sparkles } from 'lucide-react'
 import { BudgetBar } from '@/components/BudgetBar'
 import { InsightTiles } from '@/components/InsightTiles'
 import { SpendingBreakdown } from '@/components/SpendingBreakdown'
 import { TEXT_TONES } from '@/lib/budget-tones'
-import { MetalCard } from '@/components/kit'
+import { Button, MetalCard } from '@/components/kit'
 import { scopeWords, type BudgetInsights, type InsightScope } from '@/lib/budget-insights'
 import type { CurrencyCode } from '@/lib/currency'
 import { formatShortMinor } from '@/lib/money'
@@ -36,6 +36,31 @@ function Stat({
   )
 }
 
+/** Takes the overview card's place until there is a monthly budget: one thing to do. */
+function SetBudgetCard({ onSet }: { onSet: () => void }) {
+  return (
+    <MetalCard className="px-5 py-8">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <span
+          aria-hidden="true"
+          className={`flex size-14 items-center justify-center rounded-2xl text-primary ${raised}`}
+        >
+          <PiggyBank size={26} />
+        </span>
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold tracking-tight">Set your budget</h2>
+          <p className="text-sm text-muted-foreground">
+            Choose what you want to spend in a month and see how much is left as you go.
+          </p>
+        </div>
+        <Button className="w-full" onClick={onSet}>
+          Set budget
+        </Button>
+      </div>
+    </MetalCard>
+  )
+}
+
 /**
  * The "Budget" view: how the month is going against the budget, what stands out, and
  * where the money went category by category against each allocation.
@@ -62,41 +87,34 @@ export function BudgetOverview({
 }) {
   const money = (minor: number) => formatShortMinor(minor, currency)
   const words = scopeWords(scope.kind)
-  const { total, spent, projected, perDayLeft, lastMonthToDate, insights } = data
+  const { total, spent, projected, perDayLeft, insights } = data
   const over = total !== null && spent > total
   const projectedOver = total !== null && projected > total
 
   return (
     <div className="space-y-4">
-      <MetalCard className="p-4">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className={sectionTitle}>{scope.label}</h2>
-            <button
-              type="button"
-              onClick={onEdit}
-              aria-label={total !== null ? 'Edit monthly budget' : 'Set monthly budget'}
-              className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${raised} ${tactile}`}
-            >
-              {total !== null ? (
-                <>
-                  <Pencil size={12} aria-hidden="true" />
-                  Edit budget
-                </>
-              ) : (
-                'Set monthly budget'
-              )}
-            </button>
-          </div>
+      {total === null ? (
+        <SetBudgetCard onSet={onEdit} />
+      ) : (
+        <MetalCard className="p-4">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className={sectionTitle}>{scope.label}</h2>
+              <button
+                type="button"
+                onClick={onEdit}
+                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${raised} ${tactile}`}
+              >
+                <Pencil size={12} aria-hidden="true" />
+                Set budget
+              </button>
+            </div>
 
-          <div>
-            <p className="flex items-baseline gap-1.5">
-              <span className="money text-2xl font-bold tracking-tight">{money(spent)}</span>
-              <span className="text-sm text-muted-foreground">
-                {total !== null ? <>spent of {money(total)}</> : 'spent'}
-              </span>
-            </p>
-            {total !== null && (
+            <div>
+              <p className="flex items-baseline gap-1.5">
+                <span className="money text-2xl font-bold tracking-tight">{money(spent)}</span>
+                <span className="text-sm text-muted-foreground">spent of {money(total)}</span>
+              </p>
               <p
                 className="mt-0.5 text-xs font-medium"
                 style={{ color: over ? TEXT_TONES.over : undefined }}
@@ -113,10 +131,8 @@ export function BudgetOverview({
                   </span>
                 )}
               </p>
-            )}
-          </div>
+            </div>
 
-          {total !== null && (
             <div className="space-y-1">
               <BudgetBar
                 spent={spent}
@@ -130,26 +146,20 @@ export function BudgetOverview({
                 where an even pace would be today
               </p>
             </div>
-          )}
 
-          <dl className="grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-3">
-            <Stat
-              label={words.perLeft}
-              value={perDayLeft === null ? '—' : over ? money(0) : money(perDayLeft)}
-              hint={
-                total === null
-                  ? 'no budget'
-                  : `for ${data.daysLeft} ${words.unit}${data.daysLeft === 1 ? '' : 's'}`
-              }
-              color={over ? TEXT_TONES.over : undefined}
-            />
-            <Stat
-              label={words.end}
-              value={money(projected)}
-              hint="at this pace"
-              color={projectedOver ? TEXT_TONES.near : undefined}
-            />
-            {total !== null ? (
+            <dl className="grid grid-cols-3 divide-x divide-white/10 border-t border-white/10 pt-3">
+              <Stat
+                label={words.perLeft}
+                value={perDayLeft === null ? '—' : over ? money(0) : money(perDayLeft)}
+                hint={`for ${data.daysLeft} ${words.unit}${data.daysLeft === 1 ? '' : 's'}`}
+                color={over ? TEXT_TONES.over : undefined}
+              />
+              <Stat
+                label={words.end}
+                value={money(projected)}
+                hint="at this pace"
+                color={projectedOver ? TEXT_TONES.near : undefined}
+              />
               <Stat
                 label="Unallocated"
                 value={
@@ -160,24 +170,12 @@ export function BudgetOverview({
                 }
                 color={data.overAllocated > 0 ? TEXT_TONES.over : undefined}
               />
-            ) : (
-              <Stat
-                label={words.previous}
-                value={lastMonthToDate > 0 ? money(lastMonthToDate) : '—'}
-                hint={words.previousHint}
-              />
-            )}
-          </dl>
+            </dl>
 
-          {chart}
-
-          {total === null && (
-            <p className="text-xs text-muted-foreground">
-              Set a monthly budget to see what's left, your daily allowance and when you'd run out.
-            </p>
-          )}
-        </div>
-      </MetalCard>
+            {chart}
+          </div>
+        </MetalCard>
+      )}
 
       {insights.length > 0 && (
         <MetalCard className="p-4">

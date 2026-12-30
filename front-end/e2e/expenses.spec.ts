@@ -115,7 +115,7 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
   await page.getByRole('link', { name: 'Budgets' }).click()
   // Categories cannot be allocated until a monthly budget is set.
   await expect(page.getByRole('button', { name: 'Set Food & Dining budget' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Set monthly budget' }).click()
+  await page.getByRole('button', { name: 'Set budget' }).click()
   await page.getByPlaceholder('0').fill('5000')
   await page.getByRole('button', { name: 'Save monthly budget' }).click()
   await page.getByRole('tab', { name: 'Allocate' }).click()

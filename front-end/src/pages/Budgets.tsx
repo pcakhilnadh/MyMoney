@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader, SegmentedControl } from '@/components/kit'
@@ -18,8 +17,6 @@ import { useCurrency } from '@/money/CurrencyContext'
 
 type Tab = 'budget' | 'allocate'
 
-const raised =
-  'bg-gradient-to-br from-[#2a3260] to-[#1a2147] shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_4px_rgba(148,176,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform,box-shadow] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 type Period = 'month' | 'year'
 
 /** A small Month / Year switch that sits beside the period arrows. */
@@ -80,7 +77,8 @@ export default function Budgets() {
       ? requestedYear
       : Number(month.slice(0, 4))
 
-  const budgets = useLiveQuery(() => budgetsRepo.list(), []) ?? []
+  const savedBudgets = useLiveQuery(() => budgetsRepo.list(), [])
+  const budgets = savedBudgets ?? []
   const cats = useLiveQuery(() => db.categories.toArray(), []) ?? []
   // Read only what the view needs from the date index: the year or the month, plus the one
   // before it for the Budget tab's comparisons.
@@ -101,16 +99,8 @@ export default function Budgets() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div>
         <PageHeader title="Budgets" />
-        <button
-          type="button"
-          onClick={() => navigate('/money/budgets/edit')}
-          className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold ${raised}`}
-        >
-          <Plus size={14} aria-hidden="true" />
-          Add budget
-        </button>
       </div>
       <SegmentedControl
         label="Budget view"
@@ -146,7 +136,8 @@ export default function Budgets() {
         </div>
       </div>
 
-      {tab === 'allocate' ? (
+      {/* Wait for the budgets, so someone who has one never sees the prompt to set it. */}
+      {savedBudgets === undefined ? null : tab === 'allocate' ? (
         <BudgetAllocate
           budgets={budgets}
           cats={cats}

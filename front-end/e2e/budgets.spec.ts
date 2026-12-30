@@ -95,7 +95,12 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await nav.getByRole('link', { name: 'Budgets', exact: true }).click()
 
   // The monthly total.
-  await page.getByRole('button', { name: 'Set monthly budget' }).click()
+  // With no budget yet, the overview card only asks for one.
+  await expect(page.getByRole('heading', { name: 'Set your budget' })).toBeVisible()
+  await expect(page.getByText('at this pace')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Add budget' })).toHaveCount(0)
+  await page.screenshot({ path: test.info().outputPath('set-budget.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Set budget' }).click()
   await page.getByRole('textbox', { name: 'Monthly budget' }).fill('100000')
   await expect(page.getByText('₹12,00,000.00', { exact: true })).toBeVisible()
   const split = page.getByRole('region', { name: 'Split across categories' })
@@ -104,11 +109,11 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await page.getByRole('button', { name: 'Save monthly budget' }).click()
   await expect(page).toHaveURL(/\/money\/budgets$/)
 
-  // Add budget opens the editor with a category to pick.
-  await page.getByRole('button', { name: 'Add budget' }).click()
-  await expect(page.getByRole('heading', { name: 'New budget' })).toBeVisible()
-  await expect(page.getByRole('combobox', { name: 'Category', exact: true })).toBeVisible()
-  await page.goBack()
+  // Once set, the card shows the overview, and Set budget changes the amount.
+  await expect(page.getByRole('heading', { name: 'Set your budget' })).toHaveCount(0)
+  await expect(page.getByText('at this pace')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Set budget' })).toBeVisible()
+  await page.screenshot({ path: test.info().outputPath('overview.png'), fullPage: true })
 
   // Allocate: the trip shows as spent without a budget, apart from untouched categories.
   await page.getByRole('tab', { name: 'Allocate' }).click()
