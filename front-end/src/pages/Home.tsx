@@ -105,7 +105,7 @@ export default function Home() {
 
   const budgetRows = topBudgetRows({ txs, cats, budgets, month: period.month, limit: 5 })
   // No monthly budget yet: set one first. With a budget, go straight to allocating it.
-  const budgetsPath = `/money/budgets?view=${budgetMinor === null ? 'budget' : 'allocate'}`
+  const budgetsPath = budgetMinor === null ? '/money/budgets' : '/money/budgets/allocate'
 
   return (
     <div className="space-y-5">

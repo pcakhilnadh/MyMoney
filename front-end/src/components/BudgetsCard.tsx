@@ -80,11 +80,11 @@ export function BudgetsCard({
       tabIndex={0}
       aria-label="Open budget breakdown"
       className="cursor-pointer rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-      onClick={() => navigate('/money/budgets?view=budget')}
+      onClick={() => navigate('/money/budgets')}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault()
-          navigate('/money/budgets?view=budget')
+          navigate('/money/budgets')
         }
       }}
     >
@@ -101,7 +101,7 @@ export function BudgetsCard({
             ))}
           </div>
           <Link
-            to="/money/budgets?view=budget"
+            to="/money/budgets"
             onClick={stop}
             className="shrink-0 text-xs font-semibold text-primary"
           >
@@ -126,7 +126,7 @@ export function BudgetsCard({
               <span className="flex shrink-0 items-baseline gap-2 text-xs">
                 <span className="money font-semibold">{money(row.spent, currency)}</span>
                 <Link
-                  to="/money/budgets?view=budget"
+                  to="/money/budgets"
                   onClick={stop}
                   className="text-[11px] font-semibold text-primary"
                 >

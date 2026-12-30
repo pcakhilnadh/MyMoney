@@ -25,6 +25,7 @@ import CurrencySettings from './pages/CurrencySettings'
 import Layout from './components/Layout'
 import AccountDetail from './pages/AccountDetail'
 import BudgetCategoryDetail from './pages/BudgetCategoryDetail'
+import BudgetAllocation from './pages/BudgetAllocation'
 import BudgetEditor from './pages/BudgetEditor'
 import CategoryEdit from './pages/CategoryEdit'
 import FoodHome from './pages/FoodHome'
@@ -149,6 +150,7 @@ export default function App() {
               <Route path="/money/expenses/new" element={<AddExpense />} />
               <Route path="/money/insights" element={<Insights />} />
               <Route path="/money/budgets" element={<Budgets />} />
+              <Route path="/money/budgets/allocate" element={<BudgetAllocation />} />
               <Route path="/money/budgets/edit" element={<BudgetEditor />} />
               <Route
                 path="/money/budgets/categories/:categoryId"

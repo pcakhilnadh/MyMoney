@@ -31,7 +31,6 @@ export function BudgetAllocate({
   spendLabel,
   yearly = false,
   currency,
-  onEditTotal,
 }: {
   budgets: Budget[]
   cats: Category[]
@@ -41,7 +40,6 @@ export function BudgetAllocate({
   spendLabel: string
   yearly?: boolean
   currency: CurrencyCode
-  onEditTotal: () => void
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const toggleHidden = useToggleHidden()
@@ -171,24 +169,7 @@ export function BudgetAllocate({
     <div className="space-y-4">
       <MetalCard className="p-4">
         <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className={sectionTitle}>{yearly ? 'Yearly plan' : 'Monthly plan'}</h2>
-            <button
-              type="button"
-              onClick={onEditTotal}
-              aria-label={total !== null ? 'Edit monthly budget' : 'Set monthly budget'}
-              className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${raised}`}
-            >
-              {total !== null ? (
-                <>
-                  <Pencil size={12} aria-hidden="true" />
-                  Edit total
-                </>
-              ) : (
-                'Set monthly budget'
-              )}
-            </button>
-          </div>
+          <h2 className={sectionTitle}>{yearly ? 'Yearly plan' : 'Monthly plan'}</h2>
           {total !== null ? (
             <>
               <div>
@@ -232,8 +213,8 @@ export function BudgetAllocate({
             </>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Set a monthly total to split it across categories. You can still give categories their
-              own budgets without one.
+              Set your monthly budget on the Budgets page to split it across categories. You can
+              still give categories their own budgets without one.
             </p>
           )}
         </div>

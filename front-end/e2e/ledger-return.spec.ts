@@ -143,11 +143,11 @@ test('opening a screen starts at its top; coming back lands where you were', asy
     .toBe(before)
 })
 
-test('Set budget opens the budget view when no monthly budget is set', async ({ page }) => {
+test('Set budget opens the Budgets page when no monthly budget is set', async ({ page }) => {
   await page.route('**/auth/refresh', (route) => route.abort())
   await page.route('**/auth/login', (route) => route.abort())
   await fakeSignIn(page)
   await page.goto('/money/home')
   await page.getByRole('link', { name: 'Set budget' }).click()
-  await expect(page).toHaveURL(/\/money\/budgets\?view=budget$/)
+  await expect(page).toHaveURL(/\/money\/budgets$/)
 })

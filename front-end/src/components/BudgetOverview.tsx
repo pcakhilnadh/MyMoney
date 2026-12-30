@@ -62,8 +62,8 @@ function SetBudgetCard({ onSet }: { onSet: () => void }) {
 }
 
 /**
- * The "Budget" view: how the month is going against the budget, what stands out, and
- * where the money went category by category against each allocation.
+ * The Budgets page: how the month is going against the budget, where the money went
+ * category by category against each allocation, and what stands out.
  */
 export function BudgetOverview({
   data,
@@ -89,6 +89,8 @@ export function BudgetOverview({
   const words = scopeWords(scope.kind)
   const { total, spent, projected, perDayLeft, insights } = data
   const over = total !== null && spent > total
+  // Insights compare categories with their budgets, so they wait for the first one.
+  const allocates = data.allocated > 0
   const projectedOver = total !== null && projected > total
 
   return (
@@ -106,7 +108,7 @@ export function BudgetOverview({
                 className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${raised} ${tactile}`}
               >
                 <Pencil size={12} aria-hidden="true" />
-                Set budget
+                Modify budget
               </button>
             </div>
 
@@ -177,18 +179,6 @@ export function BudgetOverview({
         </MetalCard>
       )}
 
-      {insights.length > 0 && (
-        <MetalCard className="p-4">
-          <div className="space-y-3">
-            <h2 className={`${sectionTitle} flex items-center gap-2`}>
-              <Sparkles size={13} aria-hidden="true" />
-              Insights
-            </h2>
-            <InsightTiles insights={insights} />
-          </div>
-        </MetalCard>
-      )}
-
       <MetalCard className="p-4">
         <SpendingBreakdown
           data={data}
@@ -201,11 +191,38 @@ export function BudgetOverview({
               onClick={onAddBudget}
               className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${raised} ${tactile}`}
             >
-              Allocate
+              {allocates ? 'Modify allocation' : 'Allocate'}
             </button>
           }
         />
       </MetalCard>
+
+      {(!allocates || insights.length > 0) && (
+        <MetalCard className="p-4">
+          <div className="space-y-3">
+            <h2 className={`${sectionTitle} flex items-center gap-2`}>
+              <Sparkles size={13} aria-hidden="true" />
+              Insights
+            </h2>
+            {allocates ? (
+              <InsightTiles insights={insights} />
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  Allocate money to at least one category to see your insights.
+                </p>
+                <button
+                  type="button"
+                  onClick={onAddBudget}
+                  className={`w-full rounded-xl px-3 py-2.5 text-sm font-semibold ${raised} ${tactile}`}
+                >
+                  Allocate to categories
+                </button>
+              </>
+            )}
+          </div>
+        </MetalCard>
+      )}
     </div>
   )
 }

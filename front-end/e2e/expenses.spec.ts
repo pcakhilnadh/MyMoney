@@ -118,7 +118,7 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
   await page.getByRole('button', { name: 'Set budget' }).click()
   await page.getByPlaceholder('0').fill('5000')
   await page.getByRole('button', { name: 'Save monthly budget' }).click()
-  await page.getByRole('tab', { name: 'Allocate' }).click()
+  await page.getByRole('button', { name: 'Allocate', exact: true }).click()
   await page.getByRole('button', { name: 'Set Food & Dining budget' }).click()
   await expect(page.getByPlaceholder('Name (optional)')).toHaveCount(0)
   // The form is inline in the category card; it does not offer a category picker.

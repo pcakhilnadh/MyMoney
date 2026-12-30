@@ -160,7 +160,9 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
     'aria-checked',
     'false',
   )
+  // The old address of Allocate, when it was a tab.
   await page.goto('/money/budgets?view=allocate')
+  await expect(page).toHaveURL(/\/money\/budgets\/allocate$/)
   const hidden = page.getByRole('region', { name: 'Hidden' })
   await expect(hidden.getByRole('link', { name: 'Renamed category' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Allocated' })).toHaveCount(0)

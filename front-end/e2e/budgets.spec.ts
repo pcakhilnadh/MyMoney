@@ -109,14 +109,30 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await page.getByRole('button', { name: 'Save monthly budget' }).click()
   await expect(page).toHaveURL(/\/money\/budgets$/)
 
-  // Once set, the card shows the overview, and Set budget changes the amount.
+  // Once set, the card shows the overview, and Modify budget changes the amount.
   await expect(page.getByRole('heading', { name: 'Set your budget' })).toHaveCount(0)
   await expect(page.getByText('at this pace')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Set budget' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Modify budget' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Allocate', exact: true })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('overview.png'), fullPage: true })
 
+  // Insights wait until a category has a budget, and lead to setting one.
+  await expect(page.getByText('to see your insights')).toBeVisible()
+  await expect(page.getByText('No-spend days')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Year', exact: true }).click()
+  await expect(page.getByText('to see your insights')).toBeVisible()
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
+
   // Allocate: the trip shows as spent without a budget, apart from untouched categories.
-  await page.getByRole('tab', { name: 'Allocate' }).click()
+  await page.getByRole('button', { name: 'Allocate to categories' }).click()
+  await expect(page).toHaveURL(/\/money\/budgets\/allocate/)
+  await expect(page.getByRole('heading', { name: 'Allocate', level: 1 })).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Export' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Budgets', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await expect(page.getByText('Left to allocate', { exact: true })).toBeVisible()
   await expect(
     page.getByRole('region', { name: 'No budget' }).getByText('Shopping', { exact: true }),
@@ -135,14 +151,17 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await expect(page.getByText('₹90K', { exact: true })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('allocate.png'), fullPage: true })
 
-  // The monthly budget page shows the split: allocated vs unallocated.
-  await page.getByRole('button', { name: 'Edit monthly budget' }).click()
+  // The monthly budget is only changed from Budgets, where its page shows the split.
+  await expect(page.getByRole('button', { name: /(Set|Modify) budget$/ })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Back to Budgets' }).click()
+  await page.getByRole('button', { name: 'Modify budget' }).click()
   await expect(split).toContainText('Allocated to 1 category₹10,000.00')
   await expect(split).toContainText('Unallocated₹90,000.00')
   await page.getByRole('textbox', { name: 'Monthly budget' }).fill('5000')
   await expect(split).toContainText('Over-allocated by₹5,000.00')
   await page.screenshot({ path: test.info().outputPath('edit-budget.png'), fullPage: true })
   await page.goBack()
+  await page.getByRole('button', { name: 'Modify allocation' }).click()
 
   // Allocate, year: the plan × 12 next to the year's spend; edits are yearly, saved monthly.
   const periodToggle = page.getByRole('group', { name: 'Budget period' })
@@ -164,8 +183,10 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await periodToggle.getByRole('button', { name: 'Month' }).click()
   await expect(allocated.getByText('₹1.2L a year · 10% of total')).toBeVisible()
 
-  // Budget, month: ₹50K against ₹10K is over for the month.
-  await page.getByRole('tab', { name: 'Budget', exact: true }).click()
+  // Back on Budgets, month: ₹50K against ₹10K is over for the month.
+  await page.getByRole('link', { name: 'Back to Budgets' }).click()
+  await expect(page.getByRole('heading', { name: 'Budgets', level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Modify allocation' })).toBeVisible()
   const periods = page.getByRole('group', { name: 'Budget period' })
   await expect(periods.getByRole('button', { name: 'Month' })).toHaveAttribute(
     'aria-pressed',
@@ -185,7 +206,10 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
     page.getByRole('heading', { name: String(now.getFullYear()), exact: true }),
   ).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible()
+  await expect(page.getByText('to see your insights')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: "Where it's going" })).toBeVisible()
+  const cards = await page.getByRole('heading', { level: 2 }).allTextContents()
+  expect(cards.indexOf("Where it's going")).toBeLessThan(cards.indexOf('Insights'))
   const row = page.getByRole('link', {
     name: new RegExp(`^${NAME_RE}: ₹50K spent, ₹70K left of ₹1\\.2L$`),
   })
