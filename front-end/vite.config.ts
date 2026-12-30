@@ -56,7 +56,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       // The PDF viewer is only for exported reports, which need a connection anyway.
-      workbox: { globIgnores: ['**/pdf*'] },
+      workbox: {
+        globIgnores: ['**/pdf*'],
+        // Pages the server makes, such as allowing an AI assistant, and plain files are not the app.
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//, /\.(txt|xml|json)$/],
+      },
       manifest: {
         id: '/',
         name: 'MyTracker',
