@@ -17,6 +17,8 @@ Version **1.3.3** · API **v1**
 - Groups: split expenses with others, see who owes whom, and settle up. Invite people by email, or share
   a 6-character join code.
 - Snap a bill and let AI fill in the transaction for you to review.
+- [Connect an AI assistant](#connect-an-ai-assistant-mcp) such as Claude, ChatGPT or Muse to ask about your spending and log
+  transactions, which wait for you to confirm them.
 
 **My Food**
 - Log meals from a shared food catalogue, or snap a photo and let AI find the foods.
@@ -33,6 +35,57 @@ Version **1.3.3** · API **v1**
 **Everywhere**
 - Works offline and opens instantly. Changes save on the phone first and sync in the background.
 - Sign in with Google. One sync status for all three apps on the profile page.
+
+## Connect an AI assistant (MCP)
+
+MyTracker has an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work with **My Money** for you.
+The public guide is at [mytracker.akhilnadhpc.in/mcp](https://mytracker.akhilnadhpc.in/mcp).
+
+```
+https://mytracker.akhilnadhpc.in/api/mcp
+```
+
+1. Give your assistant this address: ask it to "Connect to MyTracker MCP" with the address, or add it in its settings.
+2. A MyTracker page opens. Check the account and choose **Allow**; sign in with Google if you aren't signed in.
+3. Ask: "Summarize my spending this month from MyTracker."
+4. Optional: if it can read your email and run scheduled tasks, ask it to look for transactions every day and suggest
+   them to MyTracker.
+
+| Assistant | Where to add it |
+|---|---|
+| Claude (web, desktop, mobile) | Customize → Connectors → Add → Add custom connector, then paste the address |
+| ChatGPT (paid plans, web) | Plugins → + → Add custom MCP server, then paste the address and choose OAuth |
+| Muse | Ask in a chat to add a custom connector for the address. New there, so it may not work for everyone |
+| Claude Code | `claude mcp add --scope user --transport http mytracker https://mytracker.akhilnadhpc.in/api/mcp`, then `/mcp` |
+| Any other agent | Add a remote MCP server: Streamable HTTP, with OAuth sign-in |
+
+### For AI agents
+
+- **Transport:** Streamable HTTP at `/api/mcp`, stateless. **Sign-in:** OAuth 2.1 with PKCE. An unsigned request gets a
+  `401` that points to the sign-in details, and clients can register themselves.
+- **Plain-text guide:** [`/llms.txt`](https://mytracker.akhilnadhpc.in/llms.txt).
+- **Give the user's time zone** (such as `Asia/Kolkata`), and get ids from `list_accounts_and_categories` before
+  suggesting anything.
+- **Pass `source_reference`** (such as the email's message id) when suggesting a transaction found somewhere, so the same
+  one is never suggested twice.
+
+| Tool | What it does |
+|---|---|
+| `list_accounts_and_categories` | The user's accounts and categories, with their ids |
+| `list_transactions` | Personal transactions between two dates, up to a year, with totals |
+| `get_budget` | Budget, spent and left for a day, month or year, in total and by category |
+| `suggest_transaction` | Suggests an expense, income, refund or transfer |
+| `suggest_transaction_change` | Suggests changing a transaction |
+| `suggest_transaction_deletion` | Suggests deleting a transaction |
+| `list_waiting_suggestions` | What still waits for the user's review |
+
+### The user stays in control
+
+- Suggestions wait in **Review** and count only once the user confirms them. A transaction an assistant added is then
+  marked **Added by AI**, with the assistant's name.
+- Assistants cannot see group expenses, My Food or MyPlate.
+- **Personal → Connected AI assistants** lists them, and **Disconnect** ends access at once.
+- The server uses no AI model of its own for this. What an assistant reads goes to the company that runs it.
 
 ## How it works
 
@@ -62,6 +115,8 @@ front-end/            React + TypeScript + Vite PWA
   src/pages           screens
 back-end/             FastAPI
   app/versions.py     API versions
+  app/assistant/      MCP server for AI assistants: sign-in, tools, connections
+  app/suggestions.py  what assistants suggest, held until the user confirms
   app/memberships.py  joining a group or kitchen: email invites and join codes
   app/routers_*.py    routes per app; app/sync.py for money/food sync
   migrations/         Alembic database migrations
@@ -103,6 +158,8 @@ put them in `front-end/.env`: everything there ends up in the browser. The value
 |---|---|---|---|---|
 | `DATABASE_URL` | back-end | **yes** | `postgresql+psycopg://<user>:<password>@<host>:5432/<db>` | PostgreSQL connection |
 | `GOOGLE_CLIENT_ID` | back-end | no | `<google-client-id>` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | back-end | **yes** | `<google-client-secret>` | Same Google client. Only needed for AI assistants |
+| `MCP_SIGNING_KEY` | back-end | **yes** | `<long-random-text>` | Signs and encrypts assistant connections; changing it disconnects them all |
 | `CORS_ORIGINS` | back-end | no | `["<front-end-origin>"]` | Front-end origins allowed to call the API |
 | `APP_URL` | back-end | no | `<front-end-origin>` | The front-end's address |
 | `EXPENSE_AI_PROVIDER` | back-end | no | `<provider>` | AI provider for bill and food photos |
@@ -112,6 +169,10 @@ put them in `front-end/.env`: everything there ends up in the browser. The value
 | `NVIDIA_BASE_URL` | back-end | no | `<nvidia-endpoint>` | NVIDIA endpoint |
 | `VITE_GOOGLE_CLIENT_ID` | front-end | no (public) | `<google-client-id>` | Same Google client ID |
 | `VITE_API_URL` | front-end | no | `<api-origin>/api` | API root, without the version |
+
+The assistant connection is off until `GOOGLE_CLIENT_SECRET` and `MCP_SIGNING_KEY` are both set. It also needs `APP_URL` to
+be the site's real address, and the Google client to have `<api-origin>/api/mcp/auth/callback` under **Authorized redirect
+URIs** (`http://localhost:8000/api/mcp/auth/callback` when run locally).
 
 AI requests and responses, including photos, are kept on the server for auditing, so restrict database access and
 set a retention policy.
@@ -171,6 +232,12 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 
 ## Changelog
+
+### Since 1.3.3
+  - **Added by AI:** a transaction an assistant suggested says so, with the assistant's name, once confirmed.
+  - **Connecting takes one click** for someone already signed in to MyTracker in that browser; **Use another
+    account** goes to Google.
+  - Fixed: the page to allow an assistant was empty for anyone who had used the app in that browser.
 
 ### 1.3.3 (2026-12-30)
   - **Connect an AI assistant** such as Claude, ChatGPT or Muse through MCP (`/api/mcp`). It can read
