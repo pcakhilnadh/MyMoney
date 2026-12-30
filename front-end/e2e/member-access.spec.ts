@@ -7,6 +7,7 @@ test('a member sees only My Money and is sent back from My Plate', async ({ page
   const who = { sub: 'member-1', email: 'member@gmail.com', name: 'Member One' }
   const token = `h.${b64({ ...who, exp: Math.floor(Date.now() / 1000) + 3600 })}.s`
   await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
   await page.route('**/auth/me', (route) =>
     route.fulfill({ json: { role: 'member', plan: 'free', entitlements: ['money'] } }),
   )

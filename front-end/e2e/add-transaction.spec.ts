@@ -19,6 +19,7 @@ test('required fields come first, are marked, and a category can be created inli
   page,
 }) => {
   await page.goto('/money/expenses/new')
+  await expect(page.getByLabel('Title')).toBeVisible()
 
   const labels = await page
     .locator('label > span.label, div.relative > span.label, h2.label')
@@ -66,9 +67,13 @@ test('suggests a category from the title and lets the user override it', async (
   const hint = page.getByText('Suggested from the title — change it if you like.')
 
   // Leaving the title fills the category from what was typed.
+  // Retried because on a new account the categories may still be loading at this point.
   await page.getByLabel('Title').fill('Dinner with the team')
-  await page.getByLabel('Amount').focus()
-  await expect(category).toHaveValue('Food & Dining')
+  await expect(async () => {
+    await page.getByLabel('Title').focus()
+    await page.getByLabel('Amount').focus()
+    await expect(category).toHaveValue('Food & Dining', { timeout: 500 })
+  }).toPass()
   await expect(hint).toBeVisible()
 
   // Editing the title again re-runs the guess while it is still only a suggestion.
@@ -128,7 +133,9 @@ test('group context offers a way to add a group', async ({ page }) => {
   const group = page.getByRole('button', { name: 'Group', exact: true })
   await expect(personal).toHaveAttribute('aria-pressed', 'true')
   await expect(group).toHaveAttribute('aria-pressed', 'false')
-  await expect(personal).toHaveCSS('color', 'rgb(75, 139, 255)')
+  // The picked option is white on the raised thumb; the other one is dimmed.
+  await expect(personal).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(group).not.toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(personal).toHaveCSS('background-image', 'none')
   await expect(page.getByRole('button', { name: 'Save Expense' })).not.toHaveCSS(
     'background-image',
@@ -147,7 +154,8 @@ test('group context offers a way to add a group', async ({ page }) => {
   await group.click()
   await expect(group).toHaveAttribute('aria-pressed', 'true')
   await expect(personal).toHaveAttribute('aria-pressed', 'false')
-  await expect(group).toHaveCSS('color', 'rgb(75, 139, 255)')
+  await expect(group).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(personal).not.toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(group).toHaveCSS('background-image', 'none')
   await expect(page.getByText("You don't have a group yet.")).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add a group' })).toHaveAttribute(
@@ -165,6 +173,7 @@ test('the account selector toggles across its whole trigger', async ({ page }) =
   await page.getByRole('button', { name: 'Add payment account' }).click()
   await page.getByPlaceholder('e.g., ICICI Bank').fill('Wallet')
   await page.getByRole('button', { name: 'Add Account' }).click()
+  await expect(page.getByText('1 account', { exact: true })).toBeVisible()
   await page.goto('/money/expenses/new')
   const account = page.getByRole('combobox', { name: 'Paid from' })
   await expect(account).toContainText('Wallet')
@@ -390,8 +399,10 @@ test.describe('bill capture', () => {
     await page.getByRole('button', { name: 'Scan a bill' }).click()
     await page.getByLabel('Upload a bill photo').setInputFiles('public\\icon-192.png')
     const preview = page.getByRole('dialog', { name: 'Review bill photo' })
-    await page.clock.install()
-    await page.clock.pauseAt(Date.now())
+    // Pause a little ahead: the installed clock keeps running and cannot be paused in its past.
+    const now = Date.now()
+    await page.clock.install({ time: now })
+    await page.clock.pauseAt(now + 10_000)
     await preview.getByRole('button', { name: 'Analyse with AI' }).click()
     await expect(preview.getByRole('button', { name: 'Analysing…' })).toBeDisabled()
     await expect(preview.locator('.bill-scan-overlay')).toBeVisible()

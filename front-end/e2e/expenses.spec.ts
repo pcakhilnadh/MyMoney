@@ -6,7 +6,7 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
   await page.route('**/auth/login', (route) => route.abort())
   await fakeSignIn(page)
   await page.goto('/money/home')
-  await expect(page.getByText('Spent this month')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText('Spent this month')
   await context.setOffline(true) // local-first: no network needed from here
 
   await page.getByRole('link', { name: 'Add expense' }).click()
@@ -14,6 +14,7 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
   await page.getByRole('button', { name: 'Add payment account' }).click()
   await page.getByPlaceholder('e.g., ICICI Bank').fill('Everyday')
   await page.getByRole('button', { name: 'Add Account' }).click()
+  await expect(page.getByRole('button', { name: 'Add payment account' })).toBeVisible()
   await page.goBack()
   await chooseOption(page, 'Paid from', 'Everyday')
   await expect(page.getByLabel('Paid from')).toContainText('Everyday')
@@ -123,27 +124,27 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
   // The form is inline in the category card; it does not offer a category picker.
   await expect(page.getByLabel('Category')).toHaveCount(0)
   await page.getByPlaceholder('0').fill('6000')
-  await expect(page.getByRole('alert')).toContainText('exceed the monthly budget')
-  await expect(page.getByRole('button', { name: 'Add Budget' })).toBeDisabled()
+  // Going over the monthly total warns but does not block saving.
+  await expect(page.getByText(/^Over-allocated: .*₹1,000\.00 more/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save budget' })).toBeEnabled()
   await page.getByPlaceholder('0').fill('1000')
-  await expect(page.getByRole('alert')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Add Budget' }).click()
-  await expect(page.getByText('₹749.50')).toBeVisible()
-  await expect(page.getByText('₹250.50 spent')).toBeVisible()
-  await expect(page.getByText('₹1,000.00', { exact: true }).first()).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Delete Food & Dining budget' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Delete category Food & Dining' })).toHaveCount(0)
-  await expect(page.getByText('On track')).toHaveCount(0)
+  await expect(page.getByText(/^Over-allocated/)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Save budget' }).click()
+  const main = page.locator('main')
+  await expect(main).toContainText('₹1K of ₹5K a month allocated to 1 category')
+  await expect(page.getByRole('region', { name: 'Allocated', exact: true })).toContainText(
+    '₹251 spent this month',
+  )
 
-  await page.getByRole('button', { name: 'Edit Food & Dining' }).click()
+  await page.getByRole('button', { name: 'Edit Food & Dining budget' }).click()
   await page.getByPlaceholder('0').fill('2000')
-  await page.getByRole('button', { name: 'Save Budget' }).click()
-  await expect(page.getByText('₹1,749.50')).toBeVisible()
+  await page.getByRole('button', { name: 'Save budget' }).click()
+  await expect(main).toContainText('₹2K of ₹5K a month allocated to 1 category')
 
-  await page.getByRole('button', { name: 'Edit Food & Dining' }).click()
-  await page.getByRole('button', { name: 'Delete budget' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Clear allocation' }).click()
-  await expect(page.getByText('₹1,749.50')).not.toBeVisible()
+  await page.getByRole('button', { name: 'Edit Food & Dining budget' }).click()
+  await page.getByRole('button', { name: 'Free up Food & Dining budget' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: /Free up/ }).click()
+  await expect(main).toContainText('₹0 of ₹5K a month allocated to 0 categories')
 
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('link', { name: 'Payment Account' }).click()
@@ -175,6 +176,7 @@ test('capture income and transfers from the add-transaction flow', async ({ page
   await page.getByRole('button', { name: 'Add payment account' }).click()
   await page.getByPlaceholder('e.g., ICICI Bank').fill('Checking')
   await page.getByRole('button', { name: 'Add Account' }).click()
+  await expandAccountGroups(page)
   await expect(page.getByRole('heading', { name: 'Checking' })).toBeVisible()
   await page.getByRole('button', { name: 'Add payment account' }).click()
   await page.getByPlaceholder('e.g., ICICI Bank').fill('Savings')
@@ -193,6 +195,7 @@ test('capture income and transfers from the add-transaction flow', async ({ page
   await page.getByPlaceholder('e.g., ICICI Bank').fill('Visa')
   await chooseOption(page, 'Account type', 'Credit Card')
   await page.getByRole('button', { name: 'Add Account' }).click()
+  await expect(page.getByRole('button', { name: 'Add payment account' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Add expense' }).click()
   await page.getByLabel('Paid from').click()

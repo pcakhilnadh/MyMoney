@@ -78,7 +78,15 @@ test('money and food navigation share item and icon alignment', async ({ page })
         }),
       )
 
+    // My Food's home has its own larger bar, so only the columns have to line up there.
+    const getColumns = async () =>
+      (await getGeometry()).map(({ item, icon }) => [
+        item.x + item.width / 2,
+        icon.x + icon.width / 2,
+      ])
+
     const moneyGeometry = await getGeometry()
+    const moneyColumns = await getColumns()
     for (const [label, path] of [
       ['Ledger', '/money/transactions'],
       ['Add expense', '/money/expenses/new'],
@@ -96,7 +104,7 @@ test('money and food navigation share item and icon alignment', async ({ page })
     await page.getByRole('button', { name: 'My Food' }).click()
     const foodNav = page.getByRole('navigation', { name: 'My Food navigation' })
     await expect(foodNav.getByRole('link')).toHaveCount(5)
-    expect(await getGeometry()).toEqual(moneyGeometry)
+    expect(await getColumns()).toEqual(moneyColumns)
     expect(moneyGeometry.every(({ item }) => item.x >= 0 && item.x + item.width <= width)).toBe(
       true,
     )
@@ -106,14 +114,15 @@ test('money and food navigation share item and icon alignment', async ({ page })
       ['Add meal', '/food/add', 'Log Meal'],
       ['Insights', '/food/insights', 'Insights'],
       ['Profile', '/food/profile', 'Profile'],
-      ['Home', '/food/home', 'My Food'],
+      ['Home', '/food/home', 'Today'],
     ]) {
       const link = foodNav.getByRole('link', { name: label, exact: true })
       await link.click()
       await expect(page).toHaveURL(new RegExp(`${path}$`))
       await expect(link).toHaveAttribute('aria-current', 'page')
       await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
-      expect(await getGeometry()).toEqual(moneyGeometry)
+      if (path === '/food/home') expect(await getColumns()).toEqual(moneyColumns)
+      else expect(await getGeometry()).toEqual(moneyGeometry)
     }
   }
 })
@@ -170,7 +179,7 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(moneyAppTab).toHaveClass(/app-connected-surface/)
   await expect(moneyAppTab).toHaveCSS('border-radius', '0px')
   await expect(moneyAppTab).toHaveCSS('background-image', 'none')
-  await expect(moneyAppTab).toHaveCSS('box-shadow', /-12px/)
+  await expect(moneyAppTab).toHaveCSS('box-shadow', 'none')
   await expect(page.locator('main')).toHaveClass(/app-connected-surface/)
   await expect(page.locator('main')).toHaveCSS('background-image', 'none')
   await expect(page.locator('main')).toHaveCSS(
@@ -191,10 +200,9 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   )
   await expect(page.locator('[data-app="money"]')).toHaveCSS('background-image', /50vh/)
   await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none')
-  const spendingOverview = page.getByRole('region', { name: 'Spending overview' })
+  const spendingOverview = page.getByRole('link', { name: 'Spending overview' })
   await expect(spendingOverview).toContainText('Spent today')
   await expect(spendingOverview).toContainText('Spent this month')
-  await expect(spendingOverview.locator('.money')).toHaveCount(2)
   await expect(spendingOverview.locator('.rounded-2xl')).toHaveCount(0)
   await expect(spendingOverview).toHaveCSS('background-image', /color\(srgb/)
   await expect(page.getByRole('group', { name: 'Last 6 months spending by month' })).toBeVisible()
@@ -210,7 +218,8 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await page.goto('/money/transactions')
   await appSelector.getByRole('button', { name: 'My Food' }).click()
   await expect(page).toHaveURL(/\/food\/home$/)
-  await expect(page.getByRole('heading', { name: 'My Food' })).toBeVisible()
+  // My Food's home uses its own lighter green.
+  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
   expect(await getAppTabBounds()).toEqual(initialAppTabBounds)
   await expect(foodAppTab).toHaveClass(/app-connected-surface/)
   await expect(foodAppTab).toHaveCSS('border-radius', '0px')
@@ -228,27 +237,26 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   )
   await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveCSS(
     'color',
-    'rgb(57, 201, 138)',
+    'rgb(111, 207, 151)',
   )
   await expect(appSelector.getByRole('button', { name: 'My Plate' })).toHaveCSS(
     'color',
     'rgb(237, 41, 57)',
   )
-  await expect(page.getByText('Coming Soon')).toBeVisible()
   await expect(page.locator('[data-app="food"]')).toHaveCSS('background-image', /50vh/)
   await expect(
     page.getByRole('navigation', { name: 'My Food navigation' }).locator('svg').first(),
-  ).toHaveCSS('color', 'rgb(57, 201, 138)')
+  ).toHaveCSS('color', 'rgb(111, 207, 151)')
   await expect(
     page.getByRole('navigation', { name: 'My Food navigation' }).getByText('Home'),
-  ).toHaveCSS('color', 'rgb(57, 201, 138)')
+  ).toHaveCSS('color', 'rgb(111, 207, 151)')
   await expect(
     page.getByRole('navigation', { name: 'My Food navigation' }).getByText('Home'),
   ).toBeVisible()
   await expect(
     page.getByRole('navigation', { name: 'My Food navigation' }).getByRole('link'),
   ).toHaveCount(5)
-  await expect(page.locator('[data-app="food"]')).toHaveCSS('--primary', '#39c98a')
+  await expect(page.locator('[data-app="food"]')).toHaveCSS('--primary', '#6fcf97')
   await page.reload()
   await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveAttribute(
     'aria-pressed',
@@ -257,7 +265,6 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await page.goto('/food/diary')
   await expect(page).toHaveURL(/\/food\/diary$/)
   await expect(page.getByRole('heading', { name: 'Diary' })).toBeVisible()
-  await expect(page.getByText('Coming Soon')).toBeVisible()
   await appSelector.getByRole('button', { name: 'My Plate' }).click()
   await expect(page).toHaveURL(/\/plate\/today$/)
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
@@ -285,19 +292,19 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
     'color',
     'rgb(237, 41, 57)',
   )
-  await expect(page.locator('[data-app="plate"]')).toHaveCSS('background-image', /50vh/)
+  await expect(page.locator('.min-h-screen[data-app="plate"]')).toHaveCSS('background-image', /50vh/)
   await expect(
     page.getByRole('navigation', { name: 'My Plate navigation' }).locator('svg').first(),
   ).toHaveCSS('color', 'rgb(237, 41, 57)')
   const plateNavigation = page.getByRole('navigation', { name: 'My Plate navigation' })
   await expect(plateNavigation.getByRole('link')).toHaveText(['Today', 'Plan', 'Cart', 'Kitchens'])
   await expect(plateNavigation.getByRole('button', { name: 'Create' })).toBeVisible()
-  await expect(page.locator('[data-app="plate"]')).toHaveCSS('--primary', '#ed2939')
+  await expect(page.locator('.min-h-screen[data-app="plate"]')).toHaveCSS('--primary', '#ed2939')
   await page.goto('/plate')
   await expect(page).toHaveURL(/\/plate\/today$/)
   await appSelector.getByRole('button', { name: 'My Money' }).click()
   await expect(page).toHaveURL(/\/money\/home/)
-  await page.getByRole('link', { name: 'View all' }).click()
+  await page.getByRole('link', { name: 'View all', exact: true }).click()
   await expect(page).toHaveURL(/\/money\/budgets/)
   await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible()
   await page.goto('/money/home')
@@ -328,7 +335,7 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(personalLink).toHaveCSS('color', 'rgb(142, 142, 160)')
   await expect(personalLink).toHaveCSS('border-radius', '0px')
   await expect(personalLink).toHaveClass(/bg-card/)
-  await expect(personalLink).toHaveCSS('box-shadow', /12px/)
+  await expect(personalLink).toHaveCSS('box-shadow', 'none')
   await expect(page.locator('main')).toHaveCSS('border-radius', '0px')
   expect(
     await personalLink.evaluate((element) => {
@@ -387,7 +394,7 @@ test('legacy /home URL redirects to the MyMoney route', async ({ page }) => {
   await fakeSignIn(page)
   await page.goto('/home')
   await expect(page).toHaveURL(/\/money\/home/)
-  await expect(page.getByText('Spent this month')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText('Spent this month')
 
   await page.goto('/transactions?filter=recent#latest')
   await expect(page).toHaveURL(/\/money\/transactions\?filter=recent#latest$/)

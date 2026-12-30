@@ -11,7 +11,10 @@ test('installable and reloads offline from the service worker', async ({ page, c
   await page.reload() // let the SW take control
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByText('Spent this month')).toBeVisible({ timeout: 3000 })
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText(
+    'Spent this month',
+    { timeout: 3000 },
+  )
 })
 
 test('offers an install action when Chrome exposes the install prompt', async ({ page }) => {
@@ -45,6 +48,9 @@ test('alerts when more than ten offline changes are waiting to sync', async ({ p
     await page.getByRole('button', { name: 'Add Account' }).click()
   }
 
+  // The reminder lives on the profile.
+  await expect(page.getByText('11 accounts', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Personal' }).click()
   const pendingAlert = page.getByRole('status')
   await expect(pendingAlert).toContainText(/changes (are )?waiting/, { timeout: 10_000 })
   await expect(pendingAlert).toContainText('Reconnect to sync your data.')

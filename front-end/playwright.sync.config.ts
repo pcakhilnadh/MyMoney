@@ -1,10 +1,11 @@
 import { defineConfig } from '@playwright/test'
+import { isolatedBrowser } from './e2e/isolation'
 
 // Full-stack: front-end dev server pointed at the test API (fake Google verification, SQLite).
 export default defineConfig({
   testDir: './e2e-sync',
   workers: 1,
-  use: { baseURL: 'http://localhost:5174' },
+  use: { baseURL: 'http://localhost:5174', launchOptions: isolatedBrowser },
   webServer: [
     {
       command: 'uv run python -m tests.e2e_server',

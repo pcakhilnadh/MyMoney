@@ -16,6 +16,7 @@ test('create group, invite by email, join, split expense, see balances, settle',
   await a.getByRole('button', { name: 'Add payment account' }).click()
   await a.getByPlaceholder('e.g., ICICI Bank').fill('Checking')
   await a.getByRole('button', { name: 'Add Account' }).click()
+  await expect(a.getByRole('button', { name: 'Add payment account' })).toBeVisible()
 
   // Bob signs in once so his profile exists
   await b.goto('/groups')
@@ -34,7 +35,9 @@ test('create group, invite by email, join, split expense, see balances, settle',
 
   // Bob sees the invitation and joins; his Google name is captured
   await b.goto('/groups')
-  await b.getByRole('button', { name: 'Join' }).click()
+  // The invitation comes first; the form below it has a Join button of its own.
+  await expect(b.getByText('You have been invited')).toBeVisible()
+  await b.getByRole('button', { name: 'Join' }).first().click()
   await expect(b.getByText('Goa Trip')).toBeVisible()
   await b.getByText('Goa Trip').click()
   await b.getByRole('button', { name: 'Members' }).click()
@@ -66,12 +69,8 @@ test('create group, invite by email, join, split expense, see balances, settle',
   await expect(b.getByText('₹200.00').first()).toBeVisible()
 
   await b.getByRole('button', { name: 'Members' }).click()
-  b.once('dialog', async (dialog) => {
-    expect(dialog.type()).toBe('confirm')
-    expect(dialog.message()).toContain('Goa Trip')
-    await dialog.accept()
-  })
   await b.getByRole('button', { name: 'Leave Group' }).click()
+  await b.getByRole('alertdialog', { name: /Goa Trip/ }).getByRole('button', { name: 'Leave group' }).click()
   await expect(b).toHaveURL(/\/groups$/)
   await expect(b.getByText('No groups yet')).toBeVisible()
 
@@ -96,12 +95,8 @@ test('create group, invite by email, join, split expense, see balances, settle',
     }
     await route.continue()
   })
-  a.once('dialog', async (dialog) => {
-    expect(dialog.type()).toBe('confirm')
-    expect(dialog.message()).toContain('Goa Trip')
-    await dialog.accept()
-  })
   await a.getByRole('button', { name: 'Delete Group' }).click()
+  await a.getByRole('alertdialog', { name: /Goa Trip/ }).getByRole('button', { name: 'Delete group' }).click()
   await deleteRequested
   try {
     await expect(a).toHaveURL(/\/groups$/)
@@ -135,8 +130,8 @@ test('restore a group and report an error when its deletion fails', async ({ pag
     }
     await route.continue()
   })
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Delete Group' }).click()
+  await page.getByRole('alertdialog', { name: /Keep This Group/ }).getByRole('button', { name: 'Delete group' }).click()
 
   await expect(page).toHaveURL(/\/groups$/)
   await expect(page.getByRole('alert')).toContainText('Delete failed')

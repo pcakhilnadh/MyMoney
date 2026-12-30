@@ -54,6 +54,7 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
   await page.getByRole('button', { name: 'Add payment account' }).click()
   await page.getByPlaceholder('e.g., ICICI Bank').fill('Category test account')
   await page.getByRole('button', { name: 'Add Account' }).click()
+  await expect(page.getByRole('button', { name: 'Add payment account' })).toBeVisible()
   await page.goBack()
   await chooseOption(page, 'Paid from', 'Category test account')
   await page.getByLabel('Amount').fill('123.45')

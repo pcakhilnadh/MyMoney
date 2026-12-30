@@ -26,6 +26,7 @@ test('login links to the privacy policy', async ({ page }) => {
 
 test('profile links to privacy and account deletion', async ({ page }) => {
   await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
   await fakeSignIn(page)
   await page.goto('/personal')
   await page.getByRole('link', { name: /Delete my account/ }).click()

@@ -1,8 +1,11 @@
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
 
-/** Pretend to be signed in (against the test API, which accepts these fake tokens). */
+/**
+ * Pretend to be signed in (against the test API, which accepts these fake tokens). Returns the
+ * token, as the app drops its own copy once it has a session.
+ */
 export async function fakeSignIn(
   page: Page,
   who: { sub: string; email: string; name: string; picture?: string } = {
@@ -14,6 +17,7 @@ export async function fakeSignIn(
   const token = `h.${b64({ ...who, exp: Math.floor(Date.now() / 1000) + 3600 })}.s`
   await page.addInitScript((t) => localStorage.setItem('exptracker.idtoken', t), token)
   await grantFullAccess(page, who.sub)
+  return token
 }
 
 /** Remember owner access for a user so every app opens even without reaching /auth/me. */
@@ -128,6 +132,8 @@ export async function chooseCategory(page: Page, name: string, label = 'Category
 
 /** Payment account groups start collapsed; open every group so its accounts can be reached. */
 export async function expandAccountGroups(page: Page) {
+  // The list appears once the accounts load, or once a saved form closes.
+  await expect(page.locator('button[aria-controls^="accounts-"]').first()).toBeVisible()
   const collapsed = page.locator('button[aria-expanded="false"][aria-controls^="accounts-"]')
   while ((await collapsed.count()) > 0) await collapsed.first().click()
 }
