@@ -19,6 +19,23 @@ test('privacy policy and account deletion pages are public', async ({ page }) =>
   )
 })
 
+test('login shows the app icon and its three areas', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await page.goto('/login')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Manage your money, food and habits.',
+  )
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Money',
+    /Food.*Early access/,
+    /Habits.*Coming soon/,
+  ])
+  const icon = page.locator('img[src="/icon.svg"]')
+  expect(await icon.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(wide).toBeLessThanOrEqual(360)
+})
+
 test('login links to the privacy policy', async ({ page }) => {
   await page.goto('/login')
   await page.getByRole('link', { name: 'privacy policy' }).click()

@@ -7,8 +7,8 @@ test('signed-out users are sent to login', async ({ page }) => {
   await expect(page).toHaveTitle('MyTracker')
   await expect(page.getByText('MyTracker')).toBeVisible()
   await expect(page.getByRole('heading', { name: /Manage your money/ })).toBeVisible()
-  await expect(page.locator('h1 span')).toHaveCSS('background-image', /rgb\(124, 108, 255\)/)
-  await expect(page.locator('.gloss svg')).toBeVisible()
+  await expect(page.locator('h1 span').first()).toHaveCSS('color', 'rgb(118, 168, 255)')
+  await expect(page.locator('img[src="/icon.svg"]')).toBeVisible()
 })
 
 test('scrolling to the bottom keeps navigation clearance on the app surface', async ({ page }) => {

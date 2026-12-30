@@ -61,7 +61,7 @@ export default defineConfig({
         id: '/',
         name: 'MyTracker',
         short_name: 'MyTracker',
-        description: 'Manage your money, with more tools coming soon',
+        description: 'Manage your money, food and habits in one place',
         theme_color: '#0A0A0F',
         background_color: '#0A0A0F',
         display: 'standalone',
