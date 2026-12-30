@@ -103,7 +103,10 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   expect(await server.list('transactions')).toHaveLength(1) // saved on the suggestion only
   await page.getByRole('button', { name: 'Confirm' }).click()
 
-  // Each answer returns to the list.
+  // Each answer returns to the list. The rest is done offline.
+  await expect(page.getByRole('button', { name: /Expense: Lunch again/ })).toBeVisible()
+  await expect.poll(async () => (await server.list('transactions')).length).toBe(2)
+  await page.context().setOffline(true)
   await page.getByRole('button', { name: /Expense: Lunch again/ }).click()
   await expect(page.getByText('You may already have this: Team lunch')).toBeVisible()
   await page.getByRole('button', { name: 'Dismiss' }).click()
@@ -122,6 +125,10 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   )
   await expect(page.getByText('Lunch again')).toHaveCount(0)
   await expect(reminder).toHaveCount(0)
+  expect(await server.list('suggestions')).toHaveLength(2)
+  await page.context().setOffline(false)
+  await expect.poll(async () => (await server.list('suggestions')).length).toBe(0)
+  expect(await server.list('transactions')).toHaveLength(2)
 
   // What the assistant added says so, also after an edit; what it only changed does not.
   const tag = page.getByText('Added by AI · Claude')
@@ -151,16 +158,15 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await page.getByLabel('Long Description').fill('Changed on the phone')
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Changed on the phone')).toBeVisible()
-  await page.unroute('**/sync/money/push')
   await page.getByRole('link', { name: 'Ledger' }).click()
   await page.getByRole('link', { name: /1 suggestion to review/ }).click()
   await remove.click()
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Confirm' }).click()
   await expect(page.getByText('This transaction has changed since')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Confirm' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Dismiss' }).click()
   await expect(page.getByText('Nothing to review.')).toBeVisible()
+  await page.unroute('**/sync/money/push')
   await page.getByRole('link', { name: 'Ledger' }).click()
   await page.getByRole('button', { name: /Expense: Team lunch at Cafe/ }).click()
   await expect(page.getByText('Changed on the phone')).toBeVisible()

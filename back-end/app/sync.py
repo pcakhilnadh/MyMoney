@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.entitlements import require_feature
+from app import suggestions
 from app.account_defaults import clear_other_defaults, lock_account_defaults
 from app.category_rules import transfer_category_account_error
 from app.db import get_db
@@ -485,6 +486,7 @@ def _pull(
             _tag_added_by(db, user, out[name])
     if not with_groups:
         return out
+    out["suggestions"] = suggestions.pending(db, user)
     out["groups"] = [
         {
             "id": group.id,
@@ -529,7 +531,8 @@ def _pull(
 
 
 # ─── My Money ────────────────────────────────────────────────────────────────────────────
-# Also carries the money group list, which the client keeps as a snapshot.
+# Also carries the money group list and the AI suggestions waiting for review, which the client
+# keeps as snapshots.
 
 
 @router.post("/money/push")

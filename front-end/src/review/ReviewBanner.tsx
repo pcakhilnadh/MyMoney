@@ -4,7 +4,7 @@ import { useSuggestions } from './api'
 
 /** Points to the review list while something waits there. */
 export function ReviewBanner() {
-  const count = useSuggestions().data?.length ?? 0
+  const count = useSuggestions()?.length ?? 0
   if (count === 0) return null
   return (
     <Link

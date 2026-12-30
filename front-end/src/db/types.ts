@@ -87,6 +87,50 @@ export interface Transaction extends Syncable {
   added_by?: string
 }
 
+/** The fields of a transaction an AI assistant can suggest and the user can correct. */
+export type SuggestedValues = Pick<
+  Transaction,
+  | 'account_id'
+  | 'transfer_to_account_id'
+  | 'category_id'
+  | 'transaction_type'
+  | 'title'
+  | 'long_description'
+  | 'merchant'
+  | 'amount_minor'
+  | 'transaction_date'
+  | 'notes'
+>
+
+export interface SuggestedTransaction extends SuggestedValues {
+  account: string | null
+  transfer_to_account: string | null
+  category: string | null
+}
+
+/** Something an AI assistant suggested, waiting for an answer. */
+export interface Suggestion {
+  id: string
+  action: 'add' | 'edit' | 'delete'
+  source: string
+  /** What an edit or delete changes, and the version of it the assistant saw. */
+  transaction_id: string | null
+  base_version: number | null
+  created_at: string
+  current: SuggestedTransaction | null
+  proposed: SuggestedTransaction | null
+  possible_duplicate: { title: string; transaction_date: string } | null
+  outdated: boolean
+  /** Why the server refused the last answer, if it did. */
+  problem: string | null
+}
+
+/** A suggestion as kept on this device, with what the server hasn't been told yet. */
+export interface SuggestionRow extends Suggestion {
+  answer: 'confirm' | 'dismiss' | null
+  revised: Partial<SuggestedValues> | null
+}
+
 export interface Budget extends Syncable {
   group_id: string | null
   category_id: string | null

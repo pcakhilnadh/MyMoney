@@ -226,6 +226,8 @@ def describe(db: Session, user: Profile, suggestion: TransactionSuggestion) -> d
         "id": suggestion.id,
         "action": suggestion.action,
         "source": suggestion.source,
+        "transaction_id": suggestion.transaction_id,
+        "base_version": suggestion.base_version,
         "created_at": utc(suggestion.created_at),
         "current": None,
         "proposed": None,
@@ -296,6 +298,8 @@ def confirm(db: Session, user: Profile, suggestion_id: uuid.UUID) -> None:
             owner_user_id=user.id,
             context="personal",
             currency=user.preferred_currency,
+            # The app already shows its own copy under this id.
+            id=suggestion.id,
             client_id=suggestion.id,
             **{field: getattr(body, field) for field in FIELDS},
         )

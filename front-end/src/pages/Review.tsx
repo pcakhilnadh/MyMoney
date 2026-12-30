@@ -1,7 +1,8 @@
 import { TransactionList } from '@/components/TransactionList'
 import { PageHeader } from '@/components/kit'
 import { BackButton } from '@/nav/BackButton'
-import { asTransaction, useSuggestions, type Suggestion } from '@/review/api'
+import type { Suggestion } from '@/db/types'
+import { asTransaction, useSuggestions } from '@/review/api'
 
 const TAGS = { add: 'New', edit: 'Change', delete: 'Delete' }
 
@@ -21,7 +22,7 @@ function tagOf({ action, possible_duplicate, outdated }: Suggestion) {
 
 /** What AI assistants suggested, as a ledger of its own. Nothing here counts until confirmed. */
 export default function Review() {
-  const { data, isError } = useSuggestions()
+  const data = useSuggestions()
   const byId = new Map(data?.map((suggestion) => [suggestion.id, suggestion]))
   const transactions = (data ?? [])
     .map(asTransaction)
@@ -45,13 +46,6 @@ export default function Review() {
       )}
       {data?.length === 0 && (
         <p className="py-10 text-center text-sm text-muted-foreground">Nothing to review.</p>
-      )}
-      {!data && (
-        <p className="py-10 text-center text-sm text-muted-foreground">
-          {isError || !navigator.onLine
-            ? 'Connect to the internet to see your suggestions.'
-            : 'Loading…'}
-        </p>
       )}
     </div>
   )

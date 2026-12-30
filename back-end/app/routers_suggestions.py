@@ -43,6 +43,9 @@ class SuggestionOut(BaseModel):
     id: uuid.UUID
     action: Literal["add", "edit", "delete"]
     source: str
+    # What an edit or delete changes, and the version of it the assistant saw.
+    transaction_id: uuid.UUID | None
+    base_version: int | None
     created_at: datetime
     # The transaction as it is now, for edits and deletes.
     current: SuggestedTransaction | None

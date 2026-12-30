@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SuggestedTransaction } from './api'
+import type { SuggestedTransaction } from '@/db/types'
 import { listChanges } from './changes'
 
 const lunch: SuggestedTransaction = {

@@ -233,12 +233,6 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 ## Changelog
 
-### Since 1.3.3
-  - **Added by AI:** a transaction an assistant suggested says so, with the assistant's name, once confirmed.
-  - **Connecting takes one click** for someone already signed in to MyTracker in that browser; **Use another
-    account** goes to Google.
-  - Fixed: the page to allow an assistant was empty for anyone who had used the app in that browser.
-
 ### 1.3.3 (2026-12-30)
   - **Connect an AI assistant** such as Claude, ChatGPT or Muse through MCP (`/api/mcp`). It can read
     personal transactions and budgets and suggest changes. It is on only when `GOOGLE_CLIENT_SECRET`
@@ -249,6 +243,12 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **New sign-in page** with the app's icon, for money, food (early access) and habits (coming soon).
   - The **new version message** stays until the app is refreshed.
   - Deposit and loan accounts accept only transfers on the server too.
+  - **Added by AI:** a transaction an assistant suggested says so, with the assistant's name, once confirmed.
+  - **Connecting takes one click** for someone already signed in to MyTracker in that browser; **Use another
+    account** goes to Google.
+  - **Review works offline:** suggestions are kept on the device. Editing, confirming and dismissing are
+    instant and sync in the background; anything the server refuses is undone and says why.
+  - Fixed: the page to allow an assistant was empty for anyone who had used the app in that browser.
 
 ### 1.3.2 (2026-12-30)
   - **Budgets and Allocate:** the Month / Year toggle sits beside the date, in the Export button's

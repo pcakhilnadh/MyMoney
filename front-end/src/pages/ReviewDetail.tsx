@@ -1,19 +1,15 @@
 import { useState, type ReactNode } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { Sparkles, TriangleAlert } from 'lucide-react'
-import { useAuth } from '@/auth/AuthContext'
-import { ApiError, api } from '@/auth/api'
 import { TransactionView } from '@/components/TransactionView'
 import { Button } from '@/components/kit'
-import { merchantsRepo } from '@/db/repos'
+import type { Suggestion } from '@/db/types'
 import { useCurrency } from '@/money/CurrencyContext'
 import { BackButton } from '@/nav/BackButton'
 import { useBack } from '@/nav/useBack'
-import { SUGGESTIONS_KEY, asTransaction, useSuggestions, type Suggestion } from '@/review/api'
+import { asTransaction, useSuggestions } from '@/review/api'
 import { formatWhen, listChanges } from '@/review/changes'
-import { useSync } from '@/sync/SyncProvider'
-import { useSendPendingChanges } from '@/sync/useSendPendingChanges'
+import { confirmSuggestion, dismissSuggestion, reviseSuggestion } from '@/review/store'
 
 const WANTS = {
   add: 'wants to add this',
@@ -24,7 +20,7 @@ const WANTS = {
 /** One suggestion in the ledger's own details view. Its edits stay on the suggestion. */
 export default function ReviewDetail() {
   const { suggestionId } = useParams()
-  const { data, isError } = useSuggestions()
+  const data = useSuggestions()
   const suggestion = data?.find((item) => item.id === suggestionId)
   return (
     <div className="space-y-4">
@@ -33,11 +29,7 @@ export default function ReviewDetail() {
         <SuggestionView key={suggestion.id} suggestion={suggestion} />
       ) : (
         <p className="text-muted-foreground">
-          {data
-            ? 'This suggestion was already answered.'
-            : isError || !navigator.onLine
-              ? 'Connect to the internet to see this suggestion.'
-              : 'Loading…'}
+          {data ? 'This suggestion was already answered.' : 'Loading…'}
         </p>
       )}
     </div>
@@ -46,45 +38,21 @@ export default function ReviewDetail() {
 
 function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
   const { currency } = useCurrency()
-  const token = useAuth().token ?? ''
-  const queryClient = useQueryClient()
   const back = useBack('/money/review')
-  const { syncNow } = useSync()
-  const sendPendingChanges = useSendPendingChanges()
-  const [busy, setBusy] = useState<'confirm' | 'dismiss' | null>(null)
+  const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState('')
-  const { id, action, current, proposed, outdated } = suggestion
-  const path = `/money/suggestions/${id}`
+  const { id, action, current, proposed, outdated, problem } = suggestion
 
-  async function answer(reply: 'confirm' | 'dismiss') {
-    setBusy(reply)
+  async function answer(save: () => Promise<void>) {
+    setBusy(true)
     setFailure('')
     try {
-      // An edit made on this device moments ago has to be there first, so it isn't overwritten.
-      if (reply === 'confirm' && !(await sendPendingChanges())) {
-        setFailure('Some recent changes haven’t synced yet. Try again in a moment.')
-        return
-      }
-      await api<void>(`${path}/${reply}`, token, { method: 'POST' })
-      if (reply === 'confirm') {
-        if (proposed?.merchant) await merchantsRepo.ensure(proposed.merchant)
-        await syncNow('money')
-      }
+      await save()
       back.go()
-      queryClient.setQueryData<Suggestion[]>(SUGGESTIONS_KEY, (list) =>
-        list?.filter((item) => item.id !== id),
-      )
     } catch (error) {
-      console.error('Unable to answer the suggestion', error)
-      setFailure(
-        error instanceof ApiError
-          ? `${error.message}.`
-          : 'Couldn’t reach the server. Check your connection and try again.',
-      )
-      // It may have been answered on another device, or its transaction changed.
-      void queryClient.invalidateQueries({ queryKey: SUGGESTIONS_KEY })
-    } finally {
-      setBusy(null)
+      console.error('Unable to save the answer', error)
+      setFailure('Couldn’t save your answer. Try again.')
+      setBusy(false)
     }
   }
 
@@ -93,15 +61,7 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
       transaction={asTransaction(suggestion)}
       canEditTitle
       editLabel="Edit"
-      onSave={async (values) => {
-        const revised = await api<Suggestion>(path, token, {
-          method: 'PATCH',
-          body: JSON.stringify(values),
-        })
-        queryClient.setQueryData<Suggestion[]>(SUGGESTIONS_KEY, (list) =>
-          list?.map((item) => (item.id === id ? revised : item)),
-        )
-      }}
+      onSave={(values) => reviseSuggestion(id, values)}
       // Nothing to correct in a delete, or once the transaction itself has moved on.
       readOnly={(action === 'delete' || outdated) && <></>}
       notice={
@@ -121,6 +81,7 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
               assistant again.
             </Warning>
           )}
+          {problem && !outdated && <Warning>Couldn’t be saved: {problem}.</Warning>}
           {action === 'edit' && (
             <dl
               aria-label="What changes"
@@ -143,7 +104,7 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
       actions={(editing) =>
         !editing && (
           <>
-            {failure && !outdated && (
+            {failure && (
               <p role="alert" className="text-sm text-destructive">
                 {failure}
               </p>
@@ -152,18 +113,18 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
               <Button
                 variant="outline"
                 className="flex-1"
-                disabled={busy !== null}
-                onClick={() => void answer('dismiss')}
+                disabled={busy}
+                onClick={() => void answer(() => dismissSuggestion(id))}
               >
-                {busy === 'dismiss' ? 'Dismissing…' : 'Dismiss'}
+                Dismiss
               </Button>
               {!outdated && (
                 <Button
                   className="flex-1"
-                  disabled={busy !== null}
-                  onClick={() => void answer('confirm')}
+                  disabled={busy}
+                  onClick={() => void answer(() => confirmSuggestion(suggestion, currency))}
                 >
-                  {busy === 'confirm' ? 'Saving…' : 'Confirm'}
+                  Confirm
                 </Button>
               )}
             </div>

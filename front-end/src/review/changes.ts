@@ -1,6 +1,6 @@
 import { formatMinor } from '@/lib/money'
 import type { CurrencyCode } from '@/lib/currency'
-import type { SuggestedTransaction } from './api'
+import type { SuggestedTransaction } from '@/db/types'
 
 export interface Change {
   label: string

@@ -18,20 +18,14 @@ export const RUNNERS: SyncRunner[] = [
   {
     name: 'money',
     label: 'My Money',
-    run: async (token, sub) => {
-      await runSync(moneySync, token, sub)
-      return 0
-    },
+    run: (token, sub) => runSync(moneySync, token, sub),
     countPending: () => countPending(moneySync),
     lastSyncedAt: async (sub) => localStorage.getItem(moneySync.lastKey(sub)),
   },
   {
     name: 'food',
     label: 'My Food',
-    run: async (token, sub) => {
-      await runSync(foodSync, token, sub)
-      return 0
-    },
+    run: (token, sub) => runSync(foodSync, token, sub),
     countPending: () => countPending(foodSync),
     lastSyncedAt: async (sub) => localStorage.getItem(foodSync.lastKey(sub)),
   },

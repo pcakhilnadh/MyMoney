@@ -8,6 +8,7 @@ import type {
   GroupCache,
   MealLog,
   Merchant,
+  SuggestionRow,
   Transaction,
 } from './types'
 
@@ -36,6 +37,8 @@ export class AppDB extends Dexie {
     'id'
   >
   groups!: EntityTable<GroupCache, 'id'>
+  /** AI suggestions waiting for review, and answers not sent yet; see review/store.ts. */
+  suggestions!: EntityTable<SuggestionRow, 'id'>
   /**
    * Pre-1.0 installs kept My Food here. `food/db.ts` moves the rows into My Food's own
    * database on first open, so these stay until no pre-1.0 installs remain.
@@ -151,6 +154,7 @@ export class AppDB extends Dexie {
       meal_logs: 'id, entry_date, meal, food_id, status, sync_state, [entry_date+meal]',
       food_settings: 'key',
     })
+    this.version(10).stores({ suggestions: 'id' })
   }
 }
 

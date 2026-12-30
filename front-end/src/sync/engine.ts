@@ -8,6 +8,12 @@ import { api, ApiError } from '@/auth/api'
 import { db } from '@/db/db'
 import type { Budget, Category, GroupCache, Syncable } from '@/db/types'
 import { foodDb, foodReady } from '@/food/db'
+import {
+  countUnsentAnswers,
+  heldTransactionIds,
+  sendAnswers,
+  storeSuggestions,
+} from '@/review/store'
 
 type Row = Syncable & { id: string }
 type Payload = Record<string, Row[]>
@@ -37,14 +43,28 @@ export interface RecordDomain {
   adoptCanonical?: (entity: string, id: string, canonicalId: string) => Promise<boolean>
   /** Snapshots that come with every pull. */
   afterPull?: (pulled: Pulled) => Promise<void>
+  /** Answers given on this device that the server carries out itself. */
+  answers?: {
+    count: () => Promise<number>
+    /** What an answer may refer to, so it is pushed before them. */
+    needs: readonly string[]
+    /** Resolves with how many the server refused; `onRefused` runs before one is undone. */
+    send: (token: string, onRefused: () => void) => Promise<number>
+    /** Records to leave alone, both ways, until their answer has been sent. */
+    held: () => Promise<Set<string>>
+  }
 }
 
 // ─── My Money ────────────────────────────────────────────────────────────────────────────
 
 async function mergeCategoryId(id: string, canonicalId: string): Promise<void> {
-  await db.transaction('rw', db.categories, db.transactions, db.budgets, async () => {
+  const tables = [db.categories, db.transactions, db.budgets, db.suggestions]
+  await db.transaction('rw', tables, async () => {
     await db.transactions.where('category_id').equals(id).modify({ category_id: canonicalId })
     await db.budgets.where('category_id').equals(id).modify({ category_id: canonicalId })
+    await db.suggestions.toCollection().modify((row) => {
+      if (row.revised?.category_id === id) row.revised.category_id = canonicalId
+    })
     await db.categories.delete(id)
   })
 }
@@ -110,6 +130,14 @@ export const moneySync: RecordDomain = {
       await db.groups.clear()
       await db.groups.bulkPut(snapshots)
     })
+    if (pulled.suggestions)
+      await storeSuggestions(pulled.suggestions as Parameters<typeof storeSuggestions>[0])
+  },
+  answers: {
+    count: countUnsentAnswers,
+    needs: ['categories', 'accounts'],
+    send: sendAnswers,
+    held: heldTransactionIds,
   },
 }
 
@@ -149,8 +177,10 @@ async function pullAndMerge(
 ): Promise<Pulled> {
   const qs = since && conflicts.size === 0 ? `?since=${encodeURIComponent(since)}` : ''
   const pulled = await api<Pulled>(`/sync/${domain.name}/pull${qs}`, token)
+  const held = await domain.answers?.held()
   for (const e of domain.entities) {
     for (const remote of (pulled[e] ?? []) as Row[]) {
+      if (held?.has(remote.id)) continue
       const local: Syncable | undefined = await table(domain, e).get(remote.id)
       const serverWins =
         !local ||
@@ -171,7 +201,7 @@ async function pullAndMerge(
   return pulled
 }
 
-const activeSyncs = new Map<string, Promise<void>>()
+const activeSyncs = new Map<string, Promise<number>>()
 
 /** Forget every app's cursor, so the next sign-in starts fresh. */
 export function clearSyncState(sub: string): void {
@@ -190,25 +220,74 @@ export async function waitForSync(sub: string): Promise<void> {
 
 export async function countPending(domain: RecordDomain): Promise<number> {
   await domain.ready
-  let n = 0
+  let n = (await domain.answers?.count()) ?? 0
   for (const e of domain.entities)
     n += await table(domain, e).where('sync_state').notEqual('synced').count()
   return n
 }
 
-/** One full cycle for one app: push local changes, then pull server changes. */
-export async function runSync(domain: RecordDomain, token: string, sub: string): Promise<void> {
+/**
+ * One full cycle for one app: push local changes, then pull server changes. Resolves with how
+ * many answers the server refused (they were undone locally).
+ */
+export async function runSync(domain: RecordDomain, token: string, sub: string): Promise<number> {
   const key = `${domain.name}:${sub}`
   const sync = syncCycle(domain, token, sub)
   activeSyncs.set(key, sync)
   try {
-    await sync
+    return await sync
   } finally {
     if (activeSyncs.get(key) === sync) activeSyncs.delete(key)
   }
 }
 
-async function syncCycle(domain: RecordDomain, token: string, sub: string): Promise<void> {
+async function push(
+  domain: RecordDomain,
+  token: string,
+  entities: readonly string[],
+): Promise<{ conflicts: string[]; merged: boolean }> {
+  const payload: Payload = {}
+  const sent = new Map<string, number>() // `${entity}:${id}` -> version sent
+  for (const e of entities)
+    payload[e] = await table(domain, e).where('sync_state').notEqual('synced').toArray()
+  // Read after the rows: whatever was confirmed and then edited meanwhile waits for the next sync.
+  const held = await domain.answers?.held()
+  for (const e of entities) {
+    payload[e] = payload[e].filter((row) => !held?.has(row.id))
+    payload[e].forEach((r) => sent.set(`${e}:${r.id}`, r.version))
+  }
+  if (entities === domain.entities) await domain.extendPush?.(payload, sent)
+  if (sent.size === 0) return { conflicts: [], merged: false }
+  let merged = false
+  try {
+    const res = await api<PushResponse>(`/sync/${domain.name}/push`, token, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+    for (const { entity, id, canonical_id } of res.accepted) {
+      if (canonical_id && canonical_id !== id && domain.adoptCanonical) {
+        if (await domain.adoptCanonical(entity, id, canonical_id)) {
+          merged = true
+          continue
+        }
+      }
+      // Only mark synced if the record was not edited again while the request was in flight.
+      const row: Syncable | undefined = await table(domain, entity).get(id)
+      if (row && row.version === sent.get(`${entity}:${id}`)) {
+        await table(domain, entity).update(id, { sync_state: 'synced' })
+      }
+    }
+    return { conflicts: res.conflicts.map((c) => c.id), merged }
+  } catch (err) {
+    if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+      for (const e of entities)
+        for (const r of payload[e]) await table(domain, e).update(r.id, { sync_state: 'failed' })
+    }
+    throw err
+  }
+}
+
+async function syncCycle(domain: RecordDomain, token: string, sub: string): Promise<number> {
   await domain.ready
   await domain.beforeCycle?.(token)
 
@@ -219,48 +298,26 @@ async function syncCycle(domain: RecordDomain, token: string, sub: string): Prom
     pullSince = initial.server_time
   }
 
+  // ---- answers: before the rest, so a later edit of the same transaction lands on top ----
+  let refused = 0
+  let early: Awaited<ReturnType<typeof push>> = { conflicts: [], merged: false }
+  if (domain.answers && (await domain.answers.count()) > 0) {
+    early = await push(domain, token, domain.answers.needs)
+    refused = await domain.answers.send(token, () => {
+      // Everything is pulled again, even if this sync is interrupted.
+      localStorage.removeItem(domain.cursorKey(sub))
+      pullSince = undefined
+    })
+  }
+
   // ---- push ----
-  const payload: Payload = {}
-  const sent = new Map<string, number>() // `${entity}:${id}` -> version sent
-  for (const e of domain.entities) {
-    const rows: Row[] = await table(domain, e).where('sync_state').notEqual('synced').toArray()
-    payload[e] = rows
-    rows.forEach((r) => sent.set(`${e}:${r.id}`, r.version))
-  }
-  await domain.extendPush?.(payload, sent)
-  let conflicts = new Set<string>()
-  let merged = false
-  if (sent.size > 0) {
-    try {
-      const res = await api<PushResponse>(`/sync/${domain.name}/push`, token, {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      })
-      conflicts = new Set(res.conflicts.map((c) => c.id))
-      for (const { entity, id, canonical_id } of res.accepted) {
-        if (canonical_id && canonical_id !== id && domain.adoptCanonical) {
-          if (await domain.adoptCanonical(entity, id, canonical_id)) {
-            merged = true
-            continue
-          }
-        }
-        // Only mark synced if the record was not edited again while the request was in flight.
-        const row: Syncable | undefined = await table(domain, entity).get(id)
-        if (row && row.version === sent.get(`${entity}:${id}`)) {
-          await table(domain, entity).update(id, { sync_state: 'synced' })
-        }
-      }
-    } catch (err) {
-      if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
-        for (const e of domain.entities)
-          for (const r of payload[e]) await table(domain, e).update(r.id, { sync_state: 'failed' })
-      }
-      throw err
-    }
-  }
+  const rest = await push(domain, token, domain.entities)
+  const conflicts = new Set([...early.conflicts, ...rest.conflicts])
+  const merged = early.merged || rest.merged
 
   // ---- pull ----
   const pulled = await pullAndMerge(domain, token, merged ? undefined : pullSince, conflicts)
   localStorage.setItem(domain.cursorKey(sub), pulled.server_time)
   localStorage.setItem(domain.lastKey(sub), new Date().toISOString())
+  return refused
 }

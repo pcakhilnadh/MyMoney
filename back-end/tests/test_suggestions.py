@@ -137,6 +137,25 @@ def test_only_what_the_assistant_added_is_marked_as_such(books):
     assert synced()["Edited"]["added_by"] == "Claude"
 
 
+def test_the_sync_brings_what_waits_for_review(books):
+    def synced(user="alice"):
+        return books.client.get("/api/v1/sync/money/pull", headers=H(user)).json()
+
+    lunch = books.record()
+    added = books.add(title="Dinner")
+    books.call(suggestions.suggest_edit, lunch, {"amount_minor": 100})
+    found = {item["action"]: item for item in synced()["suggestions"]}
+    assert found["add"]["transaction_id"] is None
+    assert (found["edit"]["transaction_id"], found["edit"]["base_version"]) == (str(lunch), 1)
+    assert synced("bob")["suggestions"] == []
+
+    # The app shows its own copy at once, under the same id.
+    books.answer(added, "confirm")
+    after = synced()
+    assert str(added) in {tx["id"] for tx in after["transactions"]}
+    assert [item["action"] for item in after["suggestions"]] == ["edit"]
+
+
 def test_confirming_twice_adds_once(books):
     suggestion = books.add()
     assert [books.answer(suggestion, "confirm").status_code for _ in range(2)] == [204, 204]
