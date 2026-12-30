@@ -1,4 +1,4 @@
-import { PRIVACY, EXAMPLES, GUIDES, STEPS, MCP_ADDRESS, PAGE, SITE } from './mcp.ts'
+import { PRIVACY, EXAMPLES, GUIDES, QUESTIONS, STEPS, MCP_ADDRESS, PAGE, SITE } from './mcp.ts'
 
 const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -50,6 +50,10 @@ function body(): string {
           ),
       ).join(''),
     ),
+    section(
+      'Common questions',
+      QUESTIONS.map((q) => `<h3>${escape(q.question)}</h3><p>${escape(q.answer)}</p>`).join(''),
+    ),
     `<p>${escape(PRIVACY)}</p>`,
     '<p><a href="/login">Open MyTracker</a> · <a href="/privacy">Privacy policy</a></p>',
     '</main>',
@@ -68,6 +72,17 @@ export function mcpHtml(index: string): string {
       applicationCategory: 'FinanceApplication',
       operatingSystem: 'Web, Android',
       description: PAGE.intro,
+      keywords: PAGE.keywords.join(', '),
+      featureList: PAGE.features,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: QUESTIONS.map((q) => ({
+        '@type': 'Question',
+        name: q.question,
+        acceptedAnswer: { '@type': 'Answer', text: q.answer },
+      })),
     },
     {
       '@context': 'https://schema.org',
@@ -85,6 +100,8 @@ export function mcpHtml(index: string): string {
   const head = [
     `<title>${escape(PAGE.title)}</title>`,
     `<meta name="description" content="${escape(PAGE.description)}" />`,
+    `<meta name="keywords" content="${escape(PAGE.keywords.join(', '))}" />`,
+    '<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />',
     `<link rel="canonical" href="${url}" />`,
     '<meta property="og:type" content="website" />',
     '<meta property="og:site_name" content="MyTracker" />',
@@ -92,6 +109,7 @@ export function mcpHtml(index: string): string {
     `<meta property="og:description" content="${escape(PAGE.description)}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${SITE}/icon-512.png" />`,
+    '<meta property="og:image:alt" content="MyTracker" />',
     '<meta name="twitter:card" content="summary" />',
     `<script type="application/ld+json">${JSON.stringify(about).replace(/</g, '\\u003c')}</script>`,
   ].join('\n    ')
@@ -111,6 +129,7 @@ export function llmsText(): string {
     '# MyTracker',
     `> ${PAGE.intro}`,
     `- App: ${SITE}\n- Connecting an AI assistant: ${SITE}${PAGE.path}\n- MCP server (Streamable HTTP, OAuth): ${MCP_ADDRESS}\n- Privacy policy: ${SITE}/privacy`,
+    `## What it does\n\n${PAGE.features.map((f) => `- ${f}`).join('\n')}`,
     `## Get started\n\n${STEPS.map((s, i) => `${i + 1}. ${s.title}. ${plain(s.text)}${s.copy ? ` \`${s.copy.text}\`` : ''}`).join('\n')}`,
     `## How to connect\n\n${GUIDES.map(
       (guide) =>
@@ -121,6 +140,7 @@ export function llmsText(): string {
     `## Examples\n\n${EXAMPLES.flatMap((g) => g.questions)
       .map((q) => `- ${q}`)
       .join('\n')}`,
+    `## Common questions\n\n${QUESTIONS.map((q) => `### ${q.question}\n\n${q.answer}`).join('\n\n')}`,
     PRIVACY,
     '',
   ].join('\n\n')

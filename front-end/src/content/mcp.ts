@@ -9,13 +9,57 @@ export const MCP_ADDRESS = `${SITE}/api/mcp`
 
 export const PAGE = {
   path: '/mcp',
-  title: 'MyTracker MCP: Connect Claude, ChatGPT or Muse to your expenses',
+  title: 'Expense Tracker with MCP for Claude, ChatGPT or Muse | MyTracker',
   description:
-    'Connect Claude, ChatGPT or Muse to the MyTracker expense tracker with MCP. Ask about your spending and budget, and let your AI assistant log expenses from email for you to review.',
+    'MyTracker is an expense tracker with a built-in MCP server. Let Claude, ChatGPT or Muse answer questions about your spending and log expenses for you to review.',
   heading: 'Connect your AI assistant to MyTracker',
   intro:
-    'MyTracker is a personal money tracker for expenses, income, transfers and budgets. With the MyTracker MCP server, your AI assistant can answer questions about your spending and suggest transactions for you to review.',
+    'MyTracker is a personal expense tracker and budget app with a built-in MCP server. Your AI assistant can answer questions about your spending, income and budgets, and suggest transactions for you to review.',
+  /** What people search for. Only what is true of the app. */
+  keywords: [
+    'expense tracker with MCP',
+    'MCP expense tracker',
+    'budget app with MCP server',
+    'personal finance MCP server',
+    'AI expense tracker',
+    'expense tracker for Claude',
+    'expense tracker for ChatGPT',
+    'expense tracker for Muse',
+    'track expenses from email with AI',
+    'remote MCP server for personal finance',
+  ],
+  features: [
+    'Track expenses, income, refunds and transfers',
+    'Monthly and yearly budgets by category',
+    'Built-in remote MCP server with OAuth sign-in',
+    'Ask an AI assistant about your spending and budget',
+    'AI assistants suggest transactions, and you confirm each one',
+    'Works offline',
+  ],
 }
+
+export const QUESTIONS: { question: string; answer: string }[] = [
+  {
+    question: 'What is an expense tracker with MCP?',
+    answer:
+      'MCP (Model Context Protocol) is an open standard that lets AI assistants use other apps. An expense tracker with MCP, like MyTracker, lets your assistant look up your spending and suggest new transactions from a chat.',
+  },
+  {
+    question: 'Which AI assistants work with MyTracker?',
+    answer:
+      'Claude, Claude Code, ChatGPT, Muse and any other assistant that can use a remote MCP server with OAuth.',
+  },
+  {
+    question: 'Can AI log my expenses from email?',
+    answer:
+      'Yes, if your assistant can read your email. It finds payments in messages from your bank, UPI app or shops and suggests them to MyTracker. MyTracker itself never reads your email.',
+  },
+  {
+    question: 'Can an AI assistant change my data on its own?',
+    answer:
+      'No. Everything it wants to add, change or delete waits in Review until you confirm it.',
+  },
+]
 
 /** Something to copy and paste. */
 interface Copy {

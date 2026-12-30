@@ -19,7 +19,16 @@ test.describe('without scripts', () => {
       'https://mytracker.akhilnadhpc.in/mcp',
     )
     await expect(page.locator('meta[name=description]')).toHaveCount(1)
-    JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!)
+    await expect(page).toHaveTitle(/^Expense Tracker with MCP/)
+    await expect(page.locator('meta[name=keywords]')).toHaveCount(1)
+    // The questions told to search engines are the ones people can read here.
+    const about = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').textContent())!,
+    ) as { '@type': string; mainEntity?: { name: string }[] }[]
+    const faq = about.find((item) => item['@type'] === 'FAQPage')!
+    expect(faq.mainEntity).toHaveLength(4)
+    for (const { name } of faq.mainEntity!)
+      await expect(page.getByRole('heading', { name })).toBeVisible()
   })
 
   test('crawlers find it', async ({ request }) => {

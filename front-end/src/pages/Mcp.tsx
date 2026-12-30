@@ -3,7 +3,16 @@ import { Link } from 'react-router-dom'
 import { Check, ChevronDown, Copy } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { Card, SectionTitle } from '@/components/kit'
-import { EXAMPLES, GUIDES, MCP_ADDRESS, PAGE, PRIVACY, STEPS, type Guide } from '@/content/mcp'
+import {
+  EXAMPLES,
+  GUIDES,
+  MCP_ADDRESS,
+  PAGE,
+  PRIVACY,
+  QUESTIONS,
+  STEPS,
+  type Guide,
+} from '@/content/mcp'
 import { BackButton } from '@/nav/BackButton'
 
 function CopyButton({ text, label }: { text: string; label: string }) {
@@ -175,6 +184,17 @@ export default function Mcp() {
                   <li key={question}>“{question}”</li>
                 ))}
               </ul>
+            </div>
+          ))}
+        </Card>
+      </Section>
+
+      <Section title="Common questions">
+        <Card className="cyber-panel space-y-4">
+          {QUESTIONS.map(({ question, answer }) => (
+            <div key={question} className="space-y-1">
+              <h3 className="text-sm font-medium">{question}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{answer}</p>
             </div>
           ))}
         </Card>
