@@ -189,9 +189,16 @@ export function BudgetOverview({
             <button
               type="button"
               onClick={onAddBudget}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-semibold ${raised} ${tactile}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap ${raised} ${tactile}`}
             >
-              {allocates ? 'Modify allocation' : 'Allocate'}
+              {allocates ? (
+                <>
+                  <Pencil size={12} aria-hidden="true" />
+                  Modify allocation
+                </>
+              ) : (
+                'Allocate'
+              )}
             </button>
           }
         />

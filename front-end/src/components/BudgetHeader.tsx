@@ -9,7 +9,10 @@ const OPTIONS: { value: BudgetPeriod; label: string }[] = [
   { value: 'year', label: 'Year' },
 ]
 
-/** An iPhone-style control: a pill whose blue thumb slides to the picked side. */
+/**
+ * An iPhone-style control: a pill whose thumb, raised like the Export button, slides
+ * to the picked side.
+ */
 function PeriodToggle({
   value,
   onChange,
@@ -21,11 +24,11 @@ function PeriodToggle({
     <div
       role="group"
       aria-label="Budget period"
-      className="relative grid h-8 w-[108px] shrink-0 grid-cols-2 rounded-full bg-[#0a0e1a] p-0.5 ring-1 ring-primary/25 ring-inset"
+      className="relative grid h-[38px] w-[116px] shrink-0 grid-cols-2 rounded-full border border-white/[0.06] bg-[#0a0e1a]/70 p-[3px]"
     >
       <span
         aria-hidden="true"
-        className={`absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-gradient-to-b from-[#76a8ff] to-primary shadow-[0_2px_6px_rgba(0,0,0,0.35)] transition-transform duration-250 ease-[cubic-bezier(0.3,0.9,0.3,1)] motion-reduce:transition-none ${
+        className={`absolute inset-y-[3px] left-[3px] w-[calc(50%-3px)] rounded-full bg-gradient-to-br from-[#2a3260] to-[#1a2147] shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_4px_rgba(148,176,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1)] transition-transform duration-250 ease-[cubic-bezier(0.3,0.9,0.3,1)] motion-reduce:transition-none ${
           value === 'year' ? 'translate-x-full' : ''
         }`}
       />
@@ -36,7 +39,7 @@ function PeriodToggle({
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
           className={`relative rounded-full text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none ${
-            value === option.value ? 'text-[#08101f]' : 'text-white/70 hover:text-white'
+            value === option.value ? 'text-white' : 'text-white/55 hover:text-white/80'
           }`}
         >
           {option.label}
@@ -46,7 +49,7 @@ function PeriodToggle({
   )
 }
 
-/** The top of both budget pages: title, Month / Year, Export, and which month or year. */
+/** The top of both budget pages: title and Export, then which month or year. */
 export function BudgetHeader({
   title,
   subtitle,
@@ -60,32 +63,35 @@ export function BudgetHeader({
   return (
     <div className="space-y-4">
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        <div className="flex items-center justify-between gap-3">
           <PageHeader title={title} />
-          <div className="flex items-center gap-2">
-            <PeriodToggle value={period} onChange={(next) => update({ period: next })} />
-            <BudgetExport />
-          </div>
+          <BudgetExport />
         </div>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {period === 'year' ? (
-        <PeriodPager
-          label={String(year)}
-          unit="year"
-          onPrev={() => update({ year: String(year - 1) })}
-          onNext={() => update({ year: String(year + 1) })}
-          canNext={year < thisYear}
-        />
-      ) : (
-        <PeriodPager
-          label={formatMonth(month)}
-          unit="month"
-          onPrev={() => update({ month: shiftMonth(month, -1) })}
-          onNext={() => update({ month: shiftMonth(month, 1) })}
-          canNext={month < thisMonth}
-        />
-      )}
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          {period === 'year' ? (
+            <PeriodPager
+              label={String(year)}
+              unit="year"
+              onPrev={() => update({ year: String(year - 1) })}
+              onNext={() => update({ year: String(year + 1) })}
+              canNext={year < thisYear}
+            />
+          ) : (
+            <PeriodPager
+              label={formatMonth(month)}
+              shortLabel={`${formatMonth(month, 'short')} ${month.slice(0, 4)}`}
+              unit="month"
+              onPrev={() => update({ month: shiftMonth(month, -1) })}
+              onNext={() => update({ month: shiftMonth(month, 1) })}
+              canNext={month < thisMonth}
+            />
+          )}
+        </div>
+        <PeriodToggle value={period} onChange={(next) => update({ period: next })} />
+      </div>
     </div>
   )
 }

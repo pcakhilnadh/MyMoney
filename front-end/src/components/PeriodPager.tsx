@@ -6,12 +6,15 @@ const ARROW =
 /** A period (a month or a year) between previous / next arrows, in a quiet outlined field. */
 export function PeriodPager({
   label,
+  shortLabel,
   unit,
   onPrev,
   onNext,
   canNext,
 }: {
   label: string
+  /** Used on narrow phones, when the pager shares its row. */
+  shortLabel?: string
   /** "month" or "year", for the buttons' accessible names. */
   unit: string
   onPrev: () => void
@@ -23,9 +26,19 @@ export function PeriodPager({
       <button type="button" aria-label={`Previous ${unit}`} onClick={onPrev} className={ARROW}>
         <ChevronLeft size={18} />
       </button>
-      <p aria-live="polite" className="flex items-center gap-1.5 text-sm font-semibold">
-        <CalendarDays size={14} aria-hidden="true" className="text-white/55" />
-        {label}
+      <p
+        aria-live="polite"
+        className="flex min-w-0 items-center gap-1.5 text-sm font-semibold whitespace-nowrap"
+      >
+        <CalendarDays size={14} aria-hidden="true" className="shrink-0 text-white/55" />
+        {shortLabel ? (
+          <>
+            <span className="max-[374px]:hidden">{label}</span>
+            <span className="hidden max-[374px]:inline">{shortLabel}</span>
+          </>
+        ) : (
+          label
+        )}
       </p>
       <button
         type="button"
