@@ -257,6 +257,9 @@ The browser tests use fake sign-ins against a test-only server; they never touch
     stack above the menu, shown as **2 Notifications**. Tap it to spread them out.
   - **Welcome after connecting:** the assistant introduces MyTracker and offers to look for transactions in
     your email, daily or once, asking first.
+  - The public **MCP page** is easier to find in searches and for AI assistants, and answers common questions.
+  - **Export a budget report** asks for a monthly budget and one allocated category first, with buttons to set
+    them up.
   - Fixed: the page to allow an assistant was empty for anyone who had used the app in that browser.
 
 ### 1.3.2 (2026-12-30)

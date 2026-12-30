@@ -1,11 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Download } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Check, Download } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { apiFile } from '@/auth/api'
 import { PdfPreview } from '@/components/PdfPreview'
 import { Button } from '@/components/kit'
 import { BottomSheet } from '@/components/kit/BottomSheet'
-import { transactionsRepo } from '@/db/repos'
+import { budgetsRepo, transactionsRepo } from '@/db/repos'
+import { categoryBudgets, findTotalBudget } from '@/lib/budget'
 import { formatDay, reportRange, type ReportPeriod } from '@/lib/report-period'
 import { currentDay } from '@/lib/summary'
 import { txDay } from '@/lib/transaction-time'
@@ -16,6 +19,10 @@ const OFFLINE = 'You’re offline. Connect to the internet to make the report.'
 /** The Export button on the Budgets page, with the options it opens. */
 export function BudgetExport() {
   const [open, setOpen] = useState(false)
+  const budgets = useLiveQuery(() => budgetsRepo.list(), [])
+  const hasBudget = !!budgets && !!findTotalBudget(budgets)
+  const hasAllocation = !!budgets && categoryBudgets(budgets).length > 0
+  const close = () => setOpen(false)
   return (
     <>
       <button
@@ -26,8 +33,87 @@ export function BudgetExport() {
         <Download size={14} aria-hidden="true" />
         Export
       </button>
-      {open && <ExportSheet onClose={() => setOpen(false)} />}
+      {open &&
+        budgets &&
+        (hasBudget && hasAllocation ? (
+          <ExportSheet onClose={close} />
+        ) : (
+          <SetUpFirst hasBudget={hasBudget} hasAllocation={hasAllocation} onClose={close} />
+        ))}
     </>
+  )
+}
+
+/** The report compares spending with budgets, so it asks for those first. */
+function SetUpFirst({
+  hasBudget,
+  hasAllocation,
+  onClose,
+}: {
+  hasBudget: boolean
+  hasAllocation: boolean
+  onClose: () => void
+}) {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const steps = [
+    {
+      done: hasBudget,
+      title: 'Set your monthly budget',
+      text: 'Your spending limit.',
+      button: 'Set budget',
+      path: '/money/budgets/edit?total=1',
+    },
+    {
+      done: hasAllocation,
+      title: 'Allocate to a category',
+      text: 'At least one category.',
+      button: 'Allocate',
+      path: '/money/budgets/allocate',
+    },
+  ]
+  return (
+    <BottomSheet
+      title="Export budget report"
+      description="Set these up first to get your report."
+      onClose={onClose}
+    >
+      <ol className="space-y-2">
+        {steps.map((step, index) => (
+          <li
+            key={step.title}
+            className="flex min-h-16 items-center gap-3 rounded-2xl border border-white/10 px-3.5 py-2.5"
+          >
+            <span
+              aria-hidden="true"
+              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${step.done ? 'bg-positive/15 text-positive' : 'bg-primary/15 text-primary'}`}
+            >
+              {step.done ? <Check size={15} strokeWidth={2.6} /> : index + 1}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">{step.title}</p>
+              <p className="text-xs text-muted-foreground">{step.text}</p>
+            </div>
+            {step.done ? (
+              <span className="w-24 shrink-0 text-center text-sm font-semibold text-positive">
+                Done
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose()
+                  if (pathname !== step.path) void navigate(step.path)
+                }}
+                className="h-9 w-24 shrink-0 rounded-lg bg-[#4b8bff] text-sm font-semibold text-[#08101f] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+              >
+                {step.button}
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </BottomSheet>
   )
 }
 
