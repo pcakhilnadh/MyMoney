@@ -6,16 +6,23 @@ GOOGLE_CLIENT_SECRET and MCP_SIGNING_KEY are set.
 """
 
 import hashlib
+import re
 import time
+from urllib.parse import urlparse
 
 from anyio import to_thread
 from fastapi import FastAPI
 from fastmcp import FastMCP
 from fastmcp.server.auth import AccessToken
+from fastmcp.server.auth.oauth_proxy.models import ProxyDCRClient
 from fastmcp.server.auth.providers.google import GoogleProvider
+from fastmcp.utilities.ui import create_secure_html_response
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
+from starlette.requests import Request
+from starlette.responses import Response
 
 from app.assistant import connections
+from app.assistant.consent import consent_page
 from app.assistant.storage import DatabaseStore
 from app.assistant.tools import INSTRUCTIONS, register
 from app.config import Settings
@@ -35,9 +42,37 @@ REMEMBER_AT_MOST = 1000
 
 
 class AssistantSignInProvider(GoogleProvider):
-    def __init__(self, **options) -> None:
+    def __init__(self, *, app_url: str, **options) -> None:
         super().__init__(**options)
+        self._app_url = app_url.rstrip("/")
         self._checked: dict[str, tuple[float, str, AccessToken]] = {}
+
+    async def _show_consent_page(self, request: Request) -> Response:
+        """The library's approval page with our wording: its checks, tokens and cookies are kept."""
+        response = await super()._show_consent_page(request)
+        csrf = re.search(rb'name="csrf_token" value="([\w-]+)"', response.body)
+        txn_id = request.query_params.get("txn_id", "")
+        txn = await self._transaction_store.get(key=txn_id) if csrf else None
+        if response.status_code != 200 or csrf is None or txn is None:
+            # An error, or a form we don't recognise after an update: show the library's own.
+            return response
+        client = await self.get_client(txn.client_id)
+        # An assistant that publishes its details at its own address has proven that address.
+        verified = isinstance(client, ProxyDCRClient) and client.cimd_document is not None
+        page = create_secure_html_response(
+            consent_page(
+                name=(client.client_name if client else None) or "",
+                verified_domain=urlparse(txn.client_id).hostname if verified else None,
+                client_id=txn.client_id,
+                redirect_uri=txn.client_redirect_uri,
+                txn_id=txn_id,
+                csrf_token=csrf[1].decode(),
+                app_url=self._app_url,
+            )
+        )
+        for cookie in response.headers.getlist("set-cookie"):
+            page.headers.append("set-cookie", cookie)
+        return page
 
     async def _check(self, token: str) -> tuple[str, AccessToken] | None:
         """The sign-in a token belongs to and whose it is, or None if it is not valid."""
@@ -85,6 +120,7 @@ class AssistantSignInProvider(GoogleProvider):
 
 def sign_in(settings: Settings) -> AssistantSignInProvider:
     return AssistantSignInProvider(
+        app_url=settings.app_url,
         client_id=settings.google_client_id,
         client_secret=settings.google_client_secret,
         base_url=f"{settings.public_origin}{MOUNT}",

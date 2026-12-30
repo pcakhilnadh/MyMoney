@@ -29,6 +29,7 @@ ORIGIN = "https://example.test"
 CALLBACK = "https://assistant.test/callback"
 MCP = "/api/mcp"
 IST = "Asia/Kolkata"
+VERIFIER = "v" * 64
 
 
 def config(**changes):
@@ -76,12 +77,10 @@ class Assistant:
         assert made.status_code == 201, made.text
         return made.json()["client_id"]
 
-    def sign_in(self, person="alice", action="approve", name="Claude"):
-        """Register, approve, sign in with Google and swap the code; the last response."""
-        client_id = self.register(name)
-        verifier = "v" * 64
-        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
-        page = self.web.get(
+    def ask(self, client_id):
+        """The page where the person allows or denies."""
+        challenge = base64.urlsafe_b64encode(hashlib.sha256(VERIFIER.encode()).digest())
+        return self.web.get(
             "/api/authorize",
             params={
                 "client_id": client_id,
@@ -93,12 +92,21 @@ class Assistant:
                 "resource": ORIGIN + MCP,
             },
         )
-        assert page.status_code == 200, page.text
-        assert name in page.text
-        fields = {
+
+    @staticmethod
+    def fields(page):
+        return {
             field: html.unescape(re.search(rf'name="{field}" value="([^"]*)"', page.text)[1])
             for field in ("txn_id", "csrf_token")
         }
+
+    def sign_in(self, person="alice", action="approve", name="Claude"):
+        """Register, approve, sign in with Google and swap the code; the last response."""
+        client_id = self.register(name)
+        page = self.ask(client_id)
+        assert page.status_code == 200, page.text
+        assert name in page.text
+        fields = self.fields(page)
         answered = self.web.post(
             "/api/consent", data={**fields, "action": action}, follow_redirects=False
         )
@@ -124,7 +132,7 @@ class Assistant:
                 "code": code,
                 "client_id": client_id,
                 "redirect_uri": CALLBACK,
-                "code_verifier": verifier,
+                "code_verifier": VERIFIER,
                 "resource": ORIGIN + MCP,
             },
         )
@@ -242,6 +250,47 @@ def test_saying_no_connects_nothing(assistant):
     sent_to = assistant.sign_in(action="deny")
     assert sent_to.netloc == "assistant.test"
     assert "access_denied" in sent_to.query
+
+
+def test_approval_page_says_what_is_shared(assistant):
+    page = assistant.ask(assistant.register())
+    assert "Claude wants to connect to your MyTracker" in page.text
+    for words in ("It can see", "It can suggest", "Nothing changes until you confirm"):
+        assert words in " ".join(page.text.split())
+    # Where access goes, and that the name alone proves nothing.
+    assert "<b>assistant.test</b>" in page.text
+    assert "could not verify" in page.text
+    assert page.headers["x-frame-options"] == "DENY"
+    assert "default-src &#x27;none&#x27;" in page.text
+
+
+def test_approval_page_treats_the_assistants_name_as_text(assistant):
+    page = assistant.ask(assistant.register("<script>alert(1)</script>"))
+    assert "<script" not in page.text
+    assert "&lt;script&gt;" in page.text
+
+
+def test_forged_approvals_are_refused(assistant):
+    fields = assistant.fields(assistant.ask(assistant.register()))
+    allow = {**fields, "action": "approve"}
+    wrong = assistant.web.post(
+        "/api/consent", data={**allow, "csrf_token": "made-up"}, follow_redirects=False
+    )
+    assert wrong.status_code == 400
+    # Another person's browser never saw the page, so it has no cookie for it.
+    kept = dict(assistant.web.cookies)
+    assistant.web.cookies.clear()
+    assert (
+        assistant.web.post("/api/consent", data=allow, follow_redirects=False).status_code == 403
+    )
+    assert kept
+
+
+def test_an_unfamiliar_form_falls_back_to_the_librarys_page(assistant, monkeypatch):
+    from fastmcp.server.auth.oauth_proxy import consent
+
+    monkeypatch.setattr(consent, "create_consent_html", lambda **_: "<form>something new</form>")
+    assert "something new" in assistant.ask(assistant.register()).text
 
 
 def test_sign_ins_are_stored_encrypted(connected, client):
