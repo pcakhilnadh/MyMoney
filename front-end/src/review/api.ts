@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Suggestion, Transaction } from '@/db/types'
 import { requestSync } from '@/sync/bus'
@@ -26,13 +25,14 @@ export function asTransaction(suggestion: Suggestion): Transaction {
 const CHECK_EVERY_MS = 30_000
 let checkedAt = 0
 
+/** An assistant may have suggested something while the app stayed open. */
+export function checkForSuggestions() {
+  if (Date.now() - checkedAt < CHECK_EVERY_MS) return
+  checkedAt = Date.now()
+  requestSync('money')
+}
+
 /** What waits for review, from this device. Undefined only while it opens. */
 export function useSuggestions(): Suggestion[] | undefined {
-  // An assistant may have suggested something while the app stayed open.
-  useEffect(() => {
-    if (Date.now() - checkedAt < CHECK_EVERY_MS) return
-    checkedAt = Date.now()
-    requestSync('money')
-  }, [])
   return useLiveQuery(waitingSuggestions, [])
 }

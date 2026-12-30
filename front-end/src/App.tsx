@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-import { Share, X } from 'lucide-react'
 import { NavMemory } from '@/nav/NavMemory'
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
@@ -26,6 +24,7 @@ import Welcome, { BreathingScreen } from './pages/Welcome'
 import Settings from './pages/Settings'
 import CurrencySettings from './pages/CurrencySettings'
 import Layout from './components/Layout'
+import { AppToasts } from './components/AppToasts'
 import AccountDetail from './pages/AccountDetail'
 import BudgetCategoryDetail from './pages/BudgetCategoryDetail'
 import BudgetAllocation from './pages/BudgetAllocation'
@@ -43,69 +42,6 @@ import PlateKitchens from './pages/plate/Kitchens'
 import PlateKitchenSettings from './pages/plate/KitchenSettings'
 import PlateIdeas from './pages/plate/Ideas'
 import { CurrencyProvider } from './money/CurrencyContext'
-import { UpdatePrompt } from './pwa/UpdatePrompt'
-import { useInstall } from './pwa/useInstall'
-
-const INSTALL_STEPS: Record<'ios' | 'safari-mac' | 'firefox-android', ReactNode> = {
-  ios: (
-    <>
-      Tap <Share className="inline size-3.5 align-[-2px]" aria-label="Share" /> Share, then{' '}
-      <b>Add to Home Screen</b>.
-    </>
-  ),
-  'safari-mac': (
-    <>
-      In Safari, choose <b>File → Add to Dock</b>.
-    </>
-  ),
-  'firefox-android': (
-    <>
-      Open the Firefox menu <b>⋮</b>, then tap <b>Install</b> or <b>Add to Home screen</b>.
-    </>
-  ),
-}
-
-function InstallPrompt() {
-  const { method, dismissed, dismiss, install } = useInstall()
-  if (!method || dismissed) return null
-
-  return (
-    <aside role="region" aria-label="Install MyTracker" className="pointer-events-auto">
-      <div className="surface flex items-center gap-3 rounded-xl py-3 pr-2 pl-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">Install MyTracker</p>
-          <p className="text-xs text-muted-foreground">
-            {method === 'prompt' ? 'Quick access, including offline.' : INSTALL_STEPS[method]}
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {method === 'prompt' && (
-            <button
-              type="button"
-              aria-label="Install MyTracker as an app"
-              onClick={() =>
-                void install().catch((error: unknown) => {
-                  console.error('Unable to open the app install prompt', error)
-                })
-              }
-              className="rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
-            >
-              Install
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Dismiss install prompt"
-            onClick={dismiss}
-            className="rounded-lg p-2 text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-      </div>
-    </aside>
-  )
-}
 
 function Protected() {
   const { user, ready } = useAuth()
@@ -124,11 +60,7 @@ export default function App() {
     <BrowserRouter>
       <NavMemory />
       <CurrencyProvider>
-        {/* Messages above the bottom bar, one over the other; taps between them pass through. */}
-        <div className="app-messages pointer-events-none fixed inset-x-0 bottom-24 z-50 mx-auto max-w-md space-y-2 px-4">
-          <UpdatePrompt />
-          <InstallPrompt />
-        </div>
+        <AppToasts />
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />

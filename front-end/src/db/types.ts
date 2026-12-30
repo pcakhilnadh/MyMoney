@@ -129,6 +129,8 @@ export interface Suggestion {
 export interface SuggestionRow extends Suggestion {
   answer: 'confirm' | 'dismiss' | null
   revised: Partial<SuggestedValues> | null
+  /** The user was told it arrived. */
+  announced?: boolean
 }
 
 export interface Budget extends Syncable {

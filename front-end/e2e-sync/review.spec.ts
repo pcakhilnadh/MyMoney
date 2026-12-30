@@ -171,3 +171,100 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await page.getByRole('button', { name: /Expense: Team lunch at Cafe/ }).click()
   await expect(page.getByText('Changed on the phone')).toBeVisible()
 })
+
+/** Signs someone in with one account, and returns a way to suggest an expense to them. */
+async function readyForSuggestions(page: Page, sub: string) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const token = await fakeSignIn(page, {
+    sub,
+    email: `${sub}@gmail.com`,
+    name: 'Test User',
+  })
+  const server = caller(page, token)
+  await page.goto('/money/settings/accounts')
+  await page.getByRole('button', { name: 'Add payment account' }).click()
+  await page.getByPlaceholder('e.g., ICICI Bank').fill('Everyday')
+  await page.getByRole('button', { name: 'Add Account' }).click()
+  const synced = () => server.list('../sync/money/pull')
+  await expect.poll(async () => (await synced()).accounts.length).toBe(1)
+  const {
+    accounts: [account],
+    categories,
+  } = await synced()
+  const category = categories.find((item: { name: string }) => item.name === 'Food & Dining')
+  return (title: string) =>
+    server.suggest({
+      action: 'add',
+      values: {
+        transaction_type: 'expense',
+        account_id: account.id,
+        category_id: category.id,
+        transaction_date: new Date().toISOString(),
+        title,
+        amount_minor: 20_000,
+      },
+    })
+}
+
+test('new suggestions are announced once, with a way to review them', async ({ page }) => {
+  const suggest = await readyForSuggestions(page, 'announce-user')
+  for (const title of ['Dinner', 'Taxi', 'Coffee']) await suggest(title)
+
+  // Not over the form for a new expense, but as soon as it is left.
+  const message = page.getByRole('status', { name: 'New from your AI assistant' })
+  await page.goto('/money/expenses/new')
+  await page.waitForTimeout(2500)
+  await expect(message).toHaveCount(0)
+  await page.getByRole('link', { name: 'Budgets' }).click()
+  await expect(message).toContainText('3 new transactions detected by Claude')
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: test.info().outputPath('announced.png') })
+  await expect(message).toHaveCount(0, { timeout: 7000 }) // goes by itself
+  await page.reload()
+  await page.waitForTimeout(2500)
+  await expect(message).toHaveCount(0)
+
+  await suggest('Snacks')
+  await page.reload()
+  await expect(message).toContainText('1 new transaction detected by Claude')
+  await message.getByRole('link', { name: 'Review' }).click()
+  await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Expense: Snacks/ })).toBeVisible()
+  await expect(message).toHaveCount(0)
+})
+
+test('several messages pile up, and a tap spreads them upwards', async ({ page }) => {
+  await page.route('**/api/version', (route) =>
+    route.fulfill({ json: { version: '99.0.0', api: 'v1', apis: ['v1'], commit: null } }),
+  )
+  const suggest = await readyForSuggestions(page, 'pile-user')
+  for (const title of ['Dinner', 'Taxi', 'Coffee']) await suggest(title)
+  await page.goto('/money/budgets')
+  const detected = page.getByRole('status', { name: 'New from your AI assistant' })
+  const update = page.getByRole('status', { name: 'New version' })
+  const top = async (item: typeof update) => (await item.boundingBox())!.y
+  await expect(detected).toContainText('3 new transactions detected by Claude')
+  await expect(detected).toContainText('+1 more')
+  await page.waitForTimeout(700)
+  const outOfReach = page.locator('[inert]')
+  await expect(outOfReach).toContainText('New version available')
+  await page.screenshot({ path: test.info().outputPath('pile.png') })
+
+  await page.getByRole('button', { name: 'Show all 2 messages' }).click()
+  await expect(update.getByRole('button', { name: 'Refresh' })).toBeVisible()
+  await page.waitForTimeout(700)
+  expect(await top(update)).toBeLessThan((await top(detected)) - 50)
+  await page.screenshot({ path: test.info().outputPath('pile-open.png') })
+  await page.waitForTimeout(5500)
+  await expect(detected).toBeVisible() // never goes while being read
+
+  await page.getByRole('heading', { name: 'Budgets' }).click()
+  await expect(outOfReach).toContainText('New version available')
+  await page.waitForTimeout(900)
+  // Reviewing takes one tap from the pile, and leaves the other message.
+  await detected.getByRole('link', { name: 'Review' }).click()
+  await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
+  await expect(detected).toHaveCount(0)
+  await expect(update.getByRole('button')).toHaveText(['Refresh'])
+  await page.waitForTimeout(500)
+})

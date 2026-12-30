@@ -66,6 +66,13 @@ export async function waitingSuggestions(): Promise<Suggestion[]> {
   )
 }
 
+export const unannouncedSuggestions = async () =>
+  (await db.suggestions.toArray()).filter((row) => !row.announced && row.answer === null)
+
+export async function markAnnounced(ids: string[]) {
+  await db.suggestions.where('id').anyOf(ids).modify({ announced: true })
+}
+
 /** The user's corrections, made before confirming. */
 export async function reviseSuggestion(id: string, values: Partial<SuggestedValues>) {
   await db.transaction('rw', db.suggestions, async () => {
@@ -196,7 +203,7 @@ export async function sendAnswers(token: string, onRefused: () => void): Promise
 
 /** Takes the server's list, keeping what was answered or corrected here in the meantime. */
 export async function storeSuggestions(
-  list: Omit<SuggestionRow, 'answer' | 'revised' | 'problem'>[],
+  list: Omit<SuggestionRow, 'answer' | 'revised' | 'problem' | 'announced'>[],
 ) {
   await db.transaction('rw', db.suggestions, async () => {
     const local = new Map((await db.suggestions.toArray()).map((row) => [row.id, row]))
@@ -208,6 +215,7 @@ export async function storeSuggestions(
         answer: null,
         revised: null,
         problem: local.get(row.id)?.problem ?? null,
+        announced: local.get(row.id)?.announced ?? false,
       })),
       ...unsent,
     ])

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { CircleArrowUp, RefreshCw } from 'lucide-react'
+import { TOAST_ACTION, type ToastItem } from '@/components/ToastStack'
 import { reloadToUpdate } from './update'
 import { checkServerVersion, useAvailableUpdate } from './useServerVersion'
 
@@ -11,7 +12,7 @@ const CHECK_GAP_MS = 5 * 60_000
  * A message on every screen while a newer version is deployed: exactly when the profile offers
  * "Reload to update". It stays until the app is refreshed.
  */
-export function UpdatePrompt() {
+export function useUpdateToast(): ToastItem | null {
   const version = useAvailableUpdate()
   const [updating, setUpdating] = useState(false)
 
@@ -33,17 +34,14 @@ export function UpdatePrompt() {
 
   if (!version) return null
 
-  return (
-    <aside
-      role="status"
-      aria-label="New version"
-      data-update-prompt=""
-      className="surface pointer-events-auto flex items-center gap-3 rounded-xl px-4 py-3"
-    >
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">New version available</p>
-        <p className="text-xs text-muted-foreground">Refresh to get version {version}.</p>
-      </div>
+  return {
+    id: 'update',
+    label: 'New version',
+    icon: <CircleArrowUp size={18} />,
+    title: 'New version available',
+    text: `Refresh to get version ${version}.`,
+    permanent: true,
+    actions: (
       <button
         type="button"
         disabled={updating}
@@ -51,7 +49,7 @@ export function UpdatePrompt() {
           setUpdating(true)
           void reloadToUpdate()
         }}
-        className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[#4b8bff] px-3 py-2 text-sm font-semibold text-[#08101f] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none disabled:opacity-70"
+        className={TOAST_ACTION}
       >
         <RefreshCw
           size={14}
@@ -60,6 +58,6 @@ export function UpdatePrompt() {
         />
         {updating ? 'Updating…' : 'Refresh'}
       </button>
-    </aside>
-  )
+    ),
+  }
 }
