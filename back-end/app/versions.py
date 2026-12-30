@@ -15,6 +15,7 @@ from app.routers_feedback import router as feedback_router
 from app.routers_food import router as food_router
 from app.routers_money import router as money_router
 from app.routers_plate import router as plate_router, sync_router as plate_sync_router
+from app.routers_reports import router as reports_router
 from app.sync import router as sync_router
 
 CURRENT = "v1"
@@ -31,6 +32,7 @@ v1 = _version(
     auth_router,
     sync_router,
     money_router,
+    reports_router,
     feedback_router,
     admin_router,
     food_router,

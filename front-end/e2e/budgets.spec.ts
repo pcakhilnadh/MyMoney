@@ -231,3 +231,45 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
     await expect(page.getByText('Flights to Goa')).toHaveCount(0)
   }
 })
+
+test('export offers a year, this month, three months or chosen dates', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
+  await fakeSignIn(page, { sub: 'export-options', email: 'export-options@gmail.com', name: 'Eva' })
+  await page.goto('/money/budgets')
+  await page.getByRole('button', { name: 'Export' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Export budget report' })
+  const status = dialog.getByRole('status')
+  const view = dialog.getByRole('button', { name: 'View report' })
+  const year = new Date().getFullYear()
+  await expect(dialog.getByRole('radio', { name: 'Calendar year' })).toBeChecked()
+  await expect(status).toContainText(`Report covers 1 Jan ${year} to`)
+  // Fixed to the bottom edge, across the full width.
+  await expect
+    .poll(async () => {
+      const box = (await dialog.boundingBox())!
+      return [box.x, box.width, Math.round(box.y + box.height)]
+    })
+    .toEqual([0, 390, 844])
+  await page.screenshot({ path: test.info().outputPath('export.png') })
+
+  await dialog.getByText('Choose dates').click()
+  await dialog.getByLabel('From').fill(`${year - 1}-04-01`)
+  await dialog.getByLabel('To', { exact: true }).fill(`${year - 1}-09-30`)
+  await expect(status).toContainText(`1 Apr ${year - 1} to 30 Sep`)
+  await expect(view).toBeEnabled()
+  await page.screenshot({ path: test.info().outputPath('export-dates.png') })
+  await dialog.getByLabel('To', { exact: true }).fill(`${year - 1}-03-01`)
+  await expect(status).toHaveText('Choose a From date that is before the To date.')
+  await expect(view).toBeDisabled()
+
+  // No server: it says so and stays open.
+  await dialog.getByText('This month').click()
+  await page.context().setOffline(true)
+  await view.click()
+  await expect(dialog.getByRole('alert')).toContainText('You’re offline')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Export' })).toBeFocused()
+})

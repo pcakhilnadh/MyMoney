@@ -1178,7 +1178,16 @@ button.cyber-signout:hover:not(:disabled) {
 .dialog-panel {
   animation: dialog-rise 0.26s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
+.bottom-sheet {
+  animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .bottom-sheet,
   .dialog-backdrop,
   .dialog-panel {
     animation: none;

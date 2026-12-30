@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader, SegmentedControl } from '@/components/kit'
 import { BudgetAllocate } from '@/components/BudgetAllocate'
+import { BudgetExport } from '@/components/BudgetExport'
 import { BudgetOverview } from '@/components/BudgetOverview'
 import { MonthStrip } from '@/components/MonthStrip'
 import { PeriodPager } from '@/components/PeriodPager'
@@ -99,8 +100,9 @@ export default function Budgets() {
 
   return (
     <div className="space-y-4">
-      <div>
+      <div className="flex items-center justify-between gap-3">
         <PageHeader title="Budgets" />
+        <BudgetExport />
       </div>
       <SegmentedControl
         label="Budget view"

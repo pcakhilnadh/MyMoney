@@ -35,6 +35,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      // The PDF viewer is only for exported reports, which need a connection anyway.
+      workbox: { globIgnores: ['**/pdf*'] },
       manifest: {
         id: '/',
         name: 'MyTracker',

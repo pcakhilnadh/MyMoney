@@ -130,7 +130,8 @@ async function request(path: string, token: string, init: RequestInit): Promise<
   })
 }
 
-export async function api<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+/** Sends an authorised request, renewing the session once if it has expired. */
+async function send(path: string, token: string, init: RequestInit): Promise<Response> {
   let currentToken = accessToken ?? token
   if (!currentToken) currentToken = (await refreshForApi()).access_token
 
@@ -140,5 +141,15 @@ export async function api<T>(path: string, token: string, init: RequestInit = {}
     response = await request(path, currentToken, init)
   }
   if (!response.ok) throw await readError(response)
+  return response
+}
+
+export async function api<T>(path: string, token: string, init: RequestInit = {}): Promise<T> {
+  const response = await send(path, token, init)
   return response.status === 204 ? (undefined as T) : ((await response.json()) as T)
+}
+
+/** Like `api`, for files such as a PDF. */
+export async function apiFile(path: string, token: string, init: RequestInit = {}): Promise<Blob> {
+  return (await send(path, token, init)).blob()
 }
