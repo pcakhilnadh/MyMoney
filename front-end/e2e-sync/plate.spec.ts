@@ -185,10 +185,10 @@ test('invite by email: the invite waits on their Kitchens page', async ({ browse
   const b = await (await browser.newContext()).newPage()
   await open(b, dave)
   await nav(b).getByRole('link', { name: 'Kitchens' }).click()
-  await expect(b.getByText(/Carol invited you to/)).toBeVisible()
+  await expect(b.getByText(/Carol invited you to 🏡/)).toBeVisible()
   await b.getByRole('button', { name: 'Accept' }).click()
   await expect(b.getByRole('region', { name: 'Shared kitchens' })).toContainText('Flat')
-  await expect(b.getByText(/Carol invited you to/)).toHaveCount(0)
+  await expect(b.getByText(/Carol invited you to 🏡/)).toHaveCount(0)
 })
 
 test('My Kitchen is view-only; shared kitchen settings change at once', async ({ page }) => {

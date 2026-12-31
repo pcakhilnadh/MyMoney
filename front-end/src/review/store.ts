@@ -35,7 +35,7 @@ async function possibleDuplicate(values: SuggestedValues): Promise<Transaction |
 
 /** What still waits for an answer, checked against this device's own records. */
 export async function waitingSuggestions(): Promise<Suggestion[]> {
-  const rows = (await db.suggestions.toArray()).filter((row) => row.answer === null)
+  const rows = await unansweredSuggestions()
   return Promise.all(
     rows.map(async (row) => {
       const target = row.transaction_id ? await db.transactions.get(row.transaction_id) : undefined
@@ -66,12 +66,8 @@ export async function waitingSuggestions(): Promise<Suggestion[]> {
   )
 }
 
-export const unannouncedSuggestions = async () =>
-  (await db.suggestions.toArray()).filter((row) => !row.announced && row.answer === null)
-
-export async function markAnnounced(ids: string[]) {
-  await db.suggestions.where('id').anyOf(ids).modify({ announced: true })
-}
+export const unansweredSuggestions = async () =>
+  (await db.suggestions.toArray()).filter((row) => row.answer === null)
 
 /** The user's corrections, made before confirming. */
 export async function reviseSuggestion(id: string, values: Partial<SuggestedValues>) {
@@ -203,7 +199,7 @@ export async function sendAnswers(token: string, onRefused: () => void): Promise
 
 /** Takes the server's list, keeping what was answered or corrected here in the meantime. */
 export async function storeSuggestions(
-  list: Omit<SuggestionRow, 'answer' | 'revised' | 'problem' | 'announced'>[],
+  list: Omit<SuggestionRow, 'answer' | 'revised' | 'problem'>[],
 ) {
   await db.transaction('rw', db.suggestions, async () => {
     const local = new Map((await db.suggestions.toArray()).map((row) => [row.id, row]))
@@ -215,7 +211,6 @@ export async function storeSuggestions(
         answer: null,
         revised: null,
         problem: local.get(row.id)?.problem ?? null,
-        announced: local.get(row.id)?.announced ?? false,
       })),
       ...unsent,
     ])

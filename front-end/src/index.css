@@ -293,17 +293,6 @@
   --primary-foreground: #0c2218;
 }
 
-[data-food-home='true'] .food-home-nav {
-  min-height: 80px;
-  background: #16241f;
-  border-top: 1px solid #365a50;
-}
-
-[data-food-home='true'] .food-home-add {
-  background: #6fcf97;
-  box-shadow: 0 0 0 6px rgba(111, 207, 151, 0.14);
-}
-
 [data-app='plate'] {
   --primary: var(--plate-primary);
   --primary-foreground: #ffffff;
@@ -321,12 +310,299 @@
   background-image: none;
 }
 
-.app-selector-tab-active {
-  border-radius: 0;
+/* Both bars are the same height in every app. */
+:root {
+  --top-bar-height: 4rem;
+  --bottom-bar-height: calc(4.25rem + env(safe-area-inset-bottom, 0px));
 }
-
-.personal-selector-tab-active {
-  border-radius: 0;
+/* My Food's home has a lighter green of its own, but not the bar below it. */
+.bottom-nav[data-bar='food'] {
+  --primary: #39c98a;
+}
+/* The top bar, tinted by the app in use. */
+.top-bar {
+  --top: #4b8bff;
+  --top-light: #8fb6ff;
+  --top-surface: #101a30;
+}
+.top-bar[data-top='food'] {
+  --top: #39c98a;
+  --top-light: #7fe6b6;
+  --top-surface: #0d211b;
+}
+.top-bar[data-top='plate'] {
+  --top: #ed2939;
+  --top-light: #ff8f9a;
+  --top-surface: #270f15;
+}
+.top-bar[data-top='personal'] {
+  --top: #7f8fc4;
+  --top-light: #c6cfee;
+  --top-surface: #11131b;
+}
+.top-bar-surface {
+  background: var(--top-surface);
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--top) 26%, transparent);
+  transition:
+    background-color 0.35s,
+    border-radius 0.3s;
+}
+.top-bar,
+.top-bar-row {
+  height: var(--top-bar-height);
+}
+.top-bar-row {
+  gap: 8px;
+  padding: 0 8px 0 14px;
+}
+.top-bar-brand {
+  gap: 8px;
+  font-size: 16px;
+}
+.top-bar-brand img {
+  width: 32px;
+  height: 32px;
+}
+.top-bar-app {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 9px 0 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--top-light);
+  background: color-mix(in srgb, var(--top) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--top) 38%, transparent);
+}
+.top-bar-bell {
+  width: 42px;
+  color: var(--top-light);
+}
+/* The one whose panel is open looks picked, so it is clear what the bar shows. */
+.top-bar :is(.top-bar-app, .top-bar-bell, .top-bar-profile)[aria-expanded='true'] {
+  color: var(--top-surface);
+  background: var(--top-light);
+  box-shadow: none;
+}
+.top-bar-profile[aria-expanded='true'] .top-bar-picture {
+  background: var(--top-surface);
+  box-shadow: none;
+}
+.top-bar-bell[aria-expanded='true'] svg {
+  fill: currentColor;
+}
+.top-bar :is(.top-bar-app, .top-bar-bell, .top-bar-profile) {
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.top-bar-count {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  color: #ffffff;
+  background: #d92c40;
+  box-shadow: 0 0 0 2.5px var(--top-surface);
+}
+.top-bar-profile {
+  width: 42px;
+  margin-right: -6px;
+  border-radius: 999px;
+}
+.top-bar-picture {
+  color: #dfe5f7;
+  background: #ffffff1a;
+  box-shadow:
+    0 0 0 2px var(--top-surface),
+    0 0 0 3.5px #ffffff30;
+}
+[data-top='personal'] .top-bar-picture {
+  box-shadow:
+    0 0 0 2px var(--top-surface),
+    0 0 0 4px var(--top-light);
+}
+.top-bar :is(a, button):focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+.top-bar-fold {
+  transition:
+    grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s,
+    visibility 0.38s;
+}
+.app-colors {
+  --tile: #4b8bff;
+  --tile-light: #a9c7ff;
+}
+.app-colors[data-tile='food'] {
+  --tile: #39c98a;
+  --tile-light: #8df0c2;
+}
+.app-colors[data-tile='plate'] {
+  --tile: #ed2939;
+  --tile-light: #ffa3ac;
+}
+.app-colors[data-tile='personal'] {
+  --tile: #6c7bb4;
+  --tile-light: #c6cfee;
+}
+.app-tile {
+  display: flex;
+  align-items: center;
+  border-radius: 22px;
+  background: #ffffff0a;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+  transition: transform 0.15s;
+}
+.notification {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: #ffffff0a;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+.notification:hover {
+  background: #ffffff14;
+}
+.notification-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: var(--tile-light);
+  background: color-mix(in srgb, var(--tile) 24%, transparent);
+}
+/* Leads from the ledger to the AI suggestions. */
+.review-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 24px;
+  border: 1px solid #7f9dff66;
+  background:
+    radial-gradient(12rem 8rem at 0% 0%, #7a6bff4d, transparent 75%),
+    linear-gradient(135deg, #24356b, #17213f);
+  box-shadow:
+    inset 0 1px 0 #ffffff26,
+    0 14px 26px -14px #000000d9;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+}
+.review-card:hover {
+  border-color: #a9bcff;
+}
+.review-card:active {
+  transform: scale(0.98);
+}
+.review-card:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.review-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  color: #ffffff;
+  background: linear-gradient(145deg, #9a8bff, #4b8bff);
+  box-shadow:
+    0 10px 18px -8px #6f7bff,
+    inset 0 1px 0 #ffffff59;
+}
+.review-card-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #0a1024;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+.review-card:hover .review-card-arrow {
+  transform: translateX(3px);
+}
+.app-tile:active {
+  transform: scale(0.96);
+}
+.app-tile-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #ffffff;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--tile) 82%, #ffffff),
+    var(--tile) 55%,
+    color-mix(in srgb, var(--tile) 70%, #000000)
+  );
+  box-shadow:
+    0 10px 18px -8px var(--tile),
+    inset 0 1px 0 #ffffff59;
+}
+.app-tile-about {
+  color: #b6b8c8;
+}
+.app-tile[aria-current] {
+  background: color-mix(in srgb, var(--tile) 26%, #0b0d15);
+  box-shadow: inset 0 0 0 1.5px var(--tile-light);
+}
+.app-tile[aria-current] .app-tile-about {
+  color: var(--tile-light);
+}
+@media (max-width: 374px) {
+  .top-bar-app svg:not(.top-bar-chevron) {
+    display: none;
+  }
+}
+@media (max-width: 340px) {
+  .top-bar-row {
+    gap: 6px;
+    padding: 0 4px 0 10px;
+  }
+  .top-bar-brand {
+    gap: 6px;
+    font-size: 15px;
+  }
+  .top-bar-brand img {
+    width: 28px;
+    height: 28px;
+  }
+  .top-bar-app {
+    padding: 0 6px 0 9px;
+  }
+  .top-bar-bell,
+  .top-bar-profile {
+    width: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-bar *,
+  .review-card,
+  .review-card-arrow {
+    transition: none;
+  }
 }
 
 .bill-scan-overlay {
@@ -597,6 +873,8 @@
     border: 1px solid var(--border);
   }
   .bottom-nav {
+    height: var(--bottom-bar-height);
+    padding-bottom: env(safe-area-inset-bottom);
     background: #15151c;
     border-top: 1px solid var(--border);
   }

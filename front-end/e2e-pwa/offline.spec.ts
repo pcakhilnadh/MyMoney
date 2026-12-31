@@ -62,7 +62,8 @@ test('alerts when more than ten offline changes are waiting to sync', async ({ p
 
   // The reminder lives on the profile.
   await expect(page.getByText('11 accounts', { exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'Personal' }).click()
+  await page.getByRole('button', { name: 'Your profile' }).click()
+  await page.getByRole('link', { name: 'Full profile' }).click()
   const pendingAlert = page.getByRole('status')
   await expect(pendingAlert).toContainText(/changes (are )?waiting/, { timeout: 10_000 })
   await expect(pendingAlert).toContainText('Reconnect to sync your data.')

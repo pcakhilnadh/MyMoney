@@ -61,12 +61,18 @@ test('assistant suggestions wait for review, then reach the books or disappear',
     values: { amount_minor: 45_000, title: 'Team lunch at Cafe' },
   })
 
-  // The reminder shows on Home and in the ledger, and nothing counts yet.
+  // The ledger's card sits between the month's totals and the list, and nothing counts yet.
   await page.goto('/money/home')
+  await expect(page.getByRole('button', { name: 'Notifications, 1 waiting' })).toBeVisible()
   const reminder = page.getByRole('link', { name: /3 suggestions to review/ })
-  await expect(reminder).toBeVisible()
+  await expect(reminder).toHaveCount(0)
   await page.getByRole('link', { name: 'Ledger' }).click()
-  await expect(reminder).toBeVisible()
+  await expect(reminder).toContainText('From Claude. Not counted until you confirm.')
+  const top = async (item: typeof reminder) => (await item.boundingBox())!.y
+  expect(await top(reminder)).toBeGreaterThan(
+    await top(page.getByRole('group', { name: 'Monthly transaction summary' })),
+  )
+  expect(await top(reminder)).toBeLessThan(await top(page.getByText('Team lunch')))
   await expect(page.getByText('Metro card')).toHaveCount(0)
   await page.waitForTimeout(400)
   await page.screenshot({ path: test.info().outputPath('review-reminder.png') })
@@ -206,76 +212,34 @@ async function readyForSuggestions(page: Page, sub: string) {
     })
 }
 
-test('new suggestions are announced once, with a way to review them', async ({ page }) => {
+test('the bell lists suggestions until they are answered', async ({ page }) => {
   const suggest = await readyForSuggestions(page, 'announce-user')
-  for (const title of ['Dinner', 'Taxi', 'Coffee']) await suggest(title)
-
-  // Not over the form for a new expense, but as soon as it is left.
-  const message = page.getByRole('status', { name: 'New from your AI assistant' })
-  await page.goto('/money/expenses/new')
-  await page.waitForTimeout(2500)
-  await expect(message).toHaveCount(0)
-  await page.getByRole('link', { name: 'Budgets' }).click()
-  await expect(message).toContainText(/3 new transactions\s*Detected by Claude/)
-  await page.waitForTimeout(400)
-  await page.screenshot({ path: test.info().outputPath('announced.png') })
-  await expect(message).toHaveCount(0, { timeout: 7000 }) // goes by itself
-  await page.reload()
-  await page.waitForTimeout(2500)
-  await expect(message).toHaveCount(0)
-
-  await suggest('Snacks')
-  await page.reload()
-  await expect(message).toContainText('1 new transaction')
-  await message.getByRole('button', { name: 'Review' }).click()
-  await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Expense: Snacks/ })).toBeVisible()
-  await expect(message).toHaveCount(0)
-})
-
-test('several messages wait behind their number, and a tap spreads them', async ({ page }) => {
-  await page.route('**/api/version', (route) =>
-    route.fulfill({ json: { version: '99.0.0', api: 'v1', apis: ['v1'], commit: null } }),
-  )
-  const suggest = await readyForSuggestions(page, 'pile-user')
-  for (const title of ['Dinner', 'Taxi', 'Coffee']) await suggest(title)
+  const bell = page.getByRole('button', { name: /^Notifications/ })
+  const panel = page.getByRole('group', { name: 'Notifications' })
   await page.goto('/money/budgets')
-  const pile = page.getByRole('button', { name: 'View 2 notifications' })
-  const detected = page.getByRole('status', { name: 'New from your AI assistant' })
-  const update = page.getByRole('status', { name: 'New version' })
-  const outOfReach = page.locator('[inert]')
-  await expect(pile).toBeVisible()
-  await expect(page.getByText('2 Notifications')).toBeVisible()
-  await expect(outOfReach).toHaveCount(2)
-  // It names no message, so none may go before it was opened.
-  await page.waitForTimeout(5500)
-  await expect(pile).toBeVisible()
-  await page.screenshot({ path: test.info().outputPath('pile.png') })
+  await expect(bell).toHaveText('')
+  for (const title of ['Dinner', 'Taxi', 'Coffee']) await suggest(title)
+  await page.reload()
+  await expect(bell).toHaveText('1')
+  // Only the app itself speaks up in a toast.
+  await expect(page.getByRole('status')).toHaveCount(0)
 
-  await pile.click()
-  const review = detected.getByRole('button', { name: 'Review' })
-  const refresh = update.getByRole('button', { name: 'Refresh' })
-  await expect(refresh).toBeVisible()
-  await page.waitForTimeout(700)
-  const boxes = async (...found: (typeof update)[]) =>
-    Promise.all(found.map(async (item) => (await item.boundingBox())!))
-  const [low, high, first, second] = await boxes(detected, update, review, refresh)
-  expect(high.y + high.height).toBeLessThan(low.y)
-  // All alike: the same card and the same button in the same place.
-  expect([high.width, high.height]).toEqual([low.width, low.height])
-  expect([second.width, second.height, second.x]).toEqual([first.width, first.height, first.x])
-  await page.screenshot({ path: test.info().outputPath('pile-open.png') })
-  await page.waitForTimeout(5500)
-  await expect(review).toBeVisible() // never goes while being read
+  // The same from any screen, and it stays after it was opened.
+  await page.getByRole('button', { name: 'Your profile' }).click()
+  await page.getByRole('link', { name: 'Full profile' }).click()
+  await bell.click()
+  await expect(panel.getByRole('region', { name: 'My Money' })).toContainText(
+    /3 new transactions\s*Detected by Claude/,
+  )
+  await panel.getByRole('link', { name: /3 new transactions/ }).click()
+  await expect(page).toHaveURL(/\/money\/review$/)
+  await expect(panel).toHaveCount(0)
+  await expect(bell).toHaveText('1')
 
-  await page.getByRole('heading', { name: 'Budgets' }).click()
-  await expect(pile).toBeVisible()
-  await page.waitForTimeout(900)
-  await pile.click()
-  await review.click()
-  await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
-  await expect(detected).toHaveCount(0)
-  await expect(pile).toHaveCount(0)
-  await expect(refresh).toBeVisible()
-  await page.waitForTimeout(500)
+  for (const title of ['Dinner', 'Taxi', 'Coffee']) {
+    await page.getByRole('button', { name: new RegExp(`Expense: ${title}`) }).click()
+    await page.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(page).toHaveURL(/\/money\/review$/)
+  }
+  await expect(bell).toHaveText('')
 })

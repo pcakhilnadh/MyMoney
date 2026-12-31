@@ -32,6 +32,18 @@ export async function grantFullAccess(page: Page, sub: string) {
   )
 }
 
+/** Opens the top bar and picks another app. */
+export async function switchApp(page: Page, name: 'My Money' | 'My Food' | 'My Plate') {
+  await page.getByRole('button', { name: /switch app$/ }).click()
+  await page.getByRole('group', { name: 'App selector' }).getByRole('button', { name }).click()
+}
+
+/** Opens the Personal page from the picture in the top bar. */
+export async function openPersonal(page: Page) {
+  await page.getByRole('button', { name: 'Your profile' }).click()
+  await page.getByRole('link', { name: 'Full profile' }).click()
+}
+
 export async function chooseOption(page: Page, label: string, option: string) {
   await page.getByLabel(label).click()
   await page.getByRole('option', { name: option, exact: true }).click()

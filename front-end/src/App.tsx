@@ -42,12 +42,17 @@ import PlateKitchens from './pages/plate/Kitchens'
 import PlateKitchenSettings from './pages/plate/KitchenSettings'
 import PlateIdeas from './pages/plate/Ideas'
 import { CurrencyProvider } from './money/CurrencyContext'
+import { NotificationsProvider } from './notifications/NotificationsProvider'
 
 function Protected() {
   const { user, ready } = useAuth()
   if (!ready) return <BreathingScreen />
   if (!user) return <Navigate to="/login" replace />
-  return <Outlet />
+  return (
+    <NotificationsProvider>
+      <Outlet />
+    </NotificationsProvider>
+  )
 }
 
 function LegacyMoneyRedirect() {

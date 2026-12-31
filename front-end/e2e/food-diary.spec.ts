@@ -66,7 +66,7 @@ test('food home, goal, diary and insights use logged data', async ({ page }) => 
   const navigation = page.getByRole('navigation', { name: 'My Food navigation' })
   await expect(breakfast).toHaveCSS('display', 'flex')
   await expect(streak).toHaveCSS('display', 'flex')
-  await expect(navigation).toHaveCSS('background-color', 'rgb(22, 36, 31)')
+  await expect(navigation).toHaveCSS('background-color', 'rgb(21, 21, 28)')
   const dinnerBox = await dinner.boundingBox()
   const navigationBox = await navigation.boundingBox()
   expect(dinnerBox).not.toBeNull()

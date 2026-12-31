@@ -38,8 +38,8 @@ test('create group, invite by email, join, split expense, see balances, settle',
   // The invitation comes first; the form below it has a Join button of its own.
   await expect(b.getByText('You have been invited')).toBeVisible()
   await b.getByRole('button', { name: 'Join' }).first().click()
-  await expect(b.getByText('Goa Trip')).toBeVisible()
-  await b.getByText('Goa Trip').click()
+  await expect(b.getByText('Goa Trip', { exact: true })).toBeVisible()
+  await b.getByText('Goa Trip', { exact: true }).click()
   await b.getByRole('button', { name: 'Members' }).click()
   await expect(b.getByText('Bob B')).toBeVisible()
 

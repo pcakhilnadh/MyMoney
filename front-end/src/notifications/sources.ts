@@ -1,0 +1,135 @@
+/** What each app has to tell. All of it is read from this device, so it works offline. */
+import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ChefHat, CreditCard, Flame, Sparkles, UserPlus, Users } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { accountsRepo, duePaymentsRepo, transactionsRepo } from '@/db/repos'
+import { foodDb } from '@/food/db'
+import { dateKey, streaks } from '@/food/diary'
+import { useInvitations } from '@/groups/hooks'
+import { dueAlerts, hasDueDate } from '@/lib/accounts'
+import { formatMinor } from '@/lib/money'
+import { useCurrency } from '@/money/CurrencyContext'
+import { addDays, todayKey } from '@/plate/dates'
+import { useInvites, useMe, usePeople, useSettings } from '@/plate/hooks'
+import { prepChecklist, prepProgress } from '@/plate/logic'
+import { plateDb } from '@/plate/store'
+import { announcement } from '@/review/announce'
+import { checkForSuggestions } from '@/review/api'
+import { unansweredSuggestions } from '@/review/store'
+import type { AppNotification } from './context'
+
+const counted = (count: number, thing: string) => `${count} ${thing}${count === 1 ? '' : 's'}`
+
+/** The time, kept current to the minute. */
+export function useNow(): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
+}
+
+/** Suggestions from AI assistants, payments due within a week, and invitations to groups. */
+export function useMoneyNotifications(now: Date): AppNotification[] {
+  const { currency } = useCurrency()
+  const { pathname } = useLocation()
+  const suggestions = useLiveQuery(unansweredSuggestions, []) ?? []
+  const invitations = useInvitations() ?? []
+  const day = dateKey(now)
+  const dues =
+    useLiveQuery(async () => {
+      const accounts = (await accountsRepo.list()).filter(
+        (account) => hasDueDate(account) && account.payment_due_day,
+      )
+      if (accounts.length === 0) return []
+      const [payments, txs] = await Promise.all([duePaymentsRepo.list(), transactionsRepo.list()])
+      return dueAlerts(accounts, payments, txs, new Date())
+    }, [day]) ?? []
+
+  useEffect(checkForSuggestions, [pathname])
+
+  const found: AppNotification[] = dues.map(({ account, dueDate, daysLeft, amount }) => ({
+    id: `due:${account.id}:${dueDate}`,
+    app: 'money',
+    Icon: CreditCard,
+    title: `${account.name} payment due`,
+    text: `${formatMinor(amount, currency)} · ${daysLeft <= 0 ? 'today' : `in ${counted(daysLeft, 'day')}`}`,
+    to: '/money/home#payments',
+  }))
+  if (suggestions.length > 0)
+    found.unshift({
+      id: 'suggestions',
+      app: 'money',
+      Icon: Sparkles,
+      ...announcement(suggestions),
+      to: '/money/review',
+    })
+  for (const group of invitations)
+    found.push({
+      id: `group:${group.id}`,
+      app: 'money',
+      Icon: Users,
+      title: `Join ${group.name}?`,
+      text: 'You’re invited to this group',
+      to: '/money/groups',
+    })
+  return found
+}
+
+const STREAK_FROM_HOUR = 18
+
+/** In the evening, a streak that ends today unless a meal is logged. */
+export function useFoodNotifications(now: Date): AppNotification[] {
+  const entries = useLiveQuery(
+    () => foodDb.meal_logs.where('status').notEqual('deleted').toArray(),
+    [],
+  )
+  const { current } = streaks(entries ?? [], now)
+  const loggedToday = entries?.some((entry) => entry.entry_date === dateKey(now))
+  if (current === 0 || loggedToday || now.getHours() < STREAK_FROM_HOUR) return []
+  return [
+    {
+      id: 'streak',
+      app: 'food',
+      Icon: Flame,
+      title: `Keep your ${current} day streak`,
+      text: 'No meal logged today yet',
+      to: '/food/add',
+    },
+  ]
+}
+
+/** Invitations to kitchens, and the evening reminder of what is still open for tomorrow. */
+export function usePlateNotifications(now: Date): AppNotification[] {
+  const me = useMe()
+  const { nameOf } = usePeople()
+  const settings = useSettings().data
+  const invites = useInvites().data ?? []
+  const tomorrow = addDays(todayKey(), 1)
+  const meals = useLiveQuery(
+    () => plateDb.meals.where('meal_date').equals(tomorrow).toArray(),
+    [tomorrow],
+  )
+  const found: AppNotification[] = invites.map((invite) => ({
+    id: `kitchen:${invite.id}`,
+    app: 'plate',
+    Icon: UserPlus,
+    title: `Join ${invite.kitchen_emoji} ${invite.kitchen_name}?`,
+    text: `${nameOf(invite.invited_by)} invited you to this kitchen`,
+    to: '/plate/kitchens',
+  }))
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const { open } = prepProgress(prepChecklist(meals ?? [], tomorrow, me))
+  if (settings?.reminder_enabled && time >= settings.reminder_time && open > 0)
+    found.push({
+      id: 'prep',
+      app: 'plate',
+      Icon: ChefHat,
+      title: 'Prep for tomorrow',
+      text: `${counted(open, 'thing')} still to do`,
+      to: '/plate/today',
+    })
+  return found
+}

@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useLocation } from 'react-router-dom'
 import { Button, CurrencyInput } from '@/components/kit'
 import { accountsRepo, duePaymentsRepo, transactionsRepo } from '@/db/repos'
 import { dueAlerts, isoDate, type DueAlert } from '@/lib/accounts'
@@ -101,10 +102,17 @@ export function DueAlerts() {
   const payments = useLiveQuery(() => duePaymentsRepo.list(), []) ?? []
   const txs = useLiveQuery(() => transactionsRepo.list(), []) ?? []
   const alerts = dueAlerts(accounts, payments, txs, new Date())
-  if (alerts.length === 0) return null
+  const { hash } = useLocation()
+  const section = useRef<HTMLElement>(null)
+  const any = alerts.length > 0
+  // The bell leads here.
+  useEffect(() => {
+    if (any && hash === '#payments') section.current?.scrollIntoView({ block: 'center' })
+  }, [any, hash])
+  if (!any) return null
 
   return (
-    <section aria-label="Payment alerts" className="space-y-3">
+    <section ref={section} aria-label="Payment alerts" className="space-y-3">
       {alerts.map((alert) => (
         <AlertRow key={`${alert.account.id}:${alert.dueDate}`} alert={alert} />
       ))}

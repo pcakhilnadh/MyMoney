@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { fakeSignIn } from './helpers'
+import { fakeSignIn, openPersonal, switchApp } from './helpers'
 import pkg from '../package.json' with { type: 'json' }
 
 async function openProfile(page: Page, server: object | null) {
@@ -49,7 +49,7 @@ test('a new version is announced on every screen for as long as the profile offe
 
   // Released while the app is open: the profile finds it, and both show it together.
   version = '99.0.0'
-  await page.getByRole('link', { name: 'Personal' }).click()
+  await openPersonal(page)
   await expect(link).toBeVisible()
   await expect(message).toContainText('Refresh to get version 99.0.0.')
   await page.screenshot({ path: test.info().outputPath('update-profile.png') })
@@ -73,7 +73,7 @@ test('a new version is announced on every screen for as long as the profile offe
 
   // There is no dismissing it, and it follows to every screen.
   await expect(message.getByRole('button')).toHaveText(['Refresh'])
-  await page.getByRole('button', { name: 'My Money' }).click()
+  await switchApp(page, 'My Money')
   await expect(message).toBeVisible()
   await page.goto('/money/budgets')
   await expect(message).toBeVisible()
@@ -87,4 +87,38 @@ test('a new version is announced on every screen for as long as the profile offe
   await last
   await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible()
   await expect(message).toHaveCount(0)
+})
+
+test('the update and install messages stay, piled behind their number', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/api/version', (route) =>
+    route.fulfill({ json: { version: '99.0.0', api: 'v1', apis: ['v1'], commit: null } }),
+  )
+  await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
+  await fakeSignIn(page)
+  const update = page.getByRole('status', { name: 'New version' })
+  const pile = page.getByRole('button', { name: 'View 2 messages' })
+  await page.goto('/money/budgets')
+  await expect(update).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt')))
+  await expect(pile).toBeVisible()
+  // They are the app's own, so the bell doesn't count them.
+  await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible()
+  await page.waitForTimeout(6000)
+  await expect(pile).toBeVisible()
+
+  await pile.click()
+  const install = page.getByRole('status', { name: 'Install MyTracker' })
+  const [first, second] = [
+    update.getByRole('button', { name: 'Refresh' }),
+    install.getByRole('button', { name: 'Install MyTracker as an app' }),
+  ]
+  await expect(second).toBeVisible()
+  await page.waitForTimeout(700)
+  const [a, b] = [(await first.boundingBox())!, (await second.boundingBox())!]
+  expect([a.x, a.width, a.height]).toEqual([b.x, b.width, b.height])
+  await page.screenshot({ path: test.info().outputPath('pile-open.png') })
+  await page.getByRole('heading', { name: 'Budgets' }).click()
+  await expect(pile).toBeVisible()
 })

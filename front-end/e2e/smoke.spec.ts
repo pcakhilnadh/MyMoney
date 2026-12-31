@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fakeSignIn } from './helpers'
+import { fakeSignIn, openPersonal, switchApp } from './helpers'
 
 test('signed-out users are sent to login', async ({ page }) => {
   await page.goto('/money/home')
@@ -101,7 +101,7 @@ test('money and food navigation share item and icon alignment', async ({ page })
       expect(await getGeometry()).toEqual(moneyGeometry)
     }
 
-    await page.getByRole('button', { name: 'My Food' }).click()
+    await switchApp(page, 'My Food')
     const foodNav = page.getByRole('navigation', { name: 'My Food navigation' })
     await expect(foodNav.getByRole('link')).toHaveCount(5)
     expect(await getColumns()).toEqual(moneyColumns)
@@ -140,64 +140,15 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Test!' })).toBeVisible()
   await page.goto('/money')
   await expect(page).toHaveURL(/\/money\/home/)
-  await expect(page.getByText(/Good (morning|afternoon|evening)/)).toHaveCount(0)
+  await expect(page.getByRole('main').getByText(/Good (morning|afternoon|evening)/)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Test!' })).toHaveCount(0)
-  const appSelector = page.getByRole('group', { name: 'App selector' })
-  await expect(appSelector.getByRole('button', { name: 'My Money' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Plate' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  )
-  const getAppTabBounds = () =>
-    Promise.all(
-      ['My Money', 'My Food', 'My Plate'].map((name) =>
-        appSelector.getByRole('button', { name }).evaluate((element) => {
-          const { x, width } = element.getBoundingClientRect()
-          return { x, width }
-        }),
-      ),
-    )
-  const initialAppTabBounds = await getAppTabBounds()
-  expect(initialAppTabBounds.every(({ width }) => width === initialAppTabBounds[0].width)).toBe(
-    true,
-  )
-  const foodAppTab = appSelector.getByRole('button', { name: 'My Food' })
-  await foodAppTab.hover()
-  await expect(foodAppTab).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  const personalLink = appSelector.getByRole('link', { name: 'Personal' })
-  await personalLink.hover()
-  await expect(personalLink).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  const switcher = page.getByRole('button', { name: /switch app$/ })
+  const profile = page.getByRole('button', { name: 'Your profile' })
+  await expect(page.getByRole('banner')).toContainText('MyTracker')
+  await expect(switcher).toHaveText('My Money')
   await expect(page.locator('[data-app="money"]')).toHaveCSS('--primary', '#4b8bff')
-  const moneyAppTab = appSelector.getByRole('button', { name: 'My Money' })
-  await expect(moneyAppTab).toHaveClass(/app-connected-surface/)
-  await expect(moneyAppTab).toHaveCSS('border-radius', '0px')
-  await expect(moneyAppTab).toHaveCSS('background-image', 'none')
-  await expect(moneyAppTab).toHaveCSS('box-shadow', 'none')
   await expect(page.locator('main')).toHaveClass(/app-connected-surface/)
   await expect(page.locator('main')).toHaveCSS('background-image', 'none')
-  await expect(page.locator('main')).toHaveCSS(
-    'background-color',
-    await moneyAppTab.evaluate((element) => getComputedStyle(element).backgroundColor),
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Money' })).toHaveCSS(
-    'color',
-    'rgb(75, 139, 255)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveCSS(
-    'color',
-    'rgb(57, 201, 138)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Plate' })).toHaveCSS(
-    'color',
-    'rgb(237, 41, 57)',
-  )
   await expect(page.locator('[data-app="money"]')).toHaveCSS('background-image', /50vh/)
   await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none')
   const spendingOverview = page.getByRole('link', { name: 'Spending overview' })
@@ -216,40 +167,19 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Ledger' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('link', { name: 'Ledger' })).toHaveCSS('color', 'rgb(75, 139, 255)')
   await page.goto('/money/transactions')
-  await appSelector.getByRole('button', { name: 'My Food' }).click()
+  await switchApp(page, 'My Food')
   await expect(page).toHaveURL(/\/food\/home$/)
   // My Food's home uses its own lighter green.
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
-  expect(await getAppTabBounds()).toEqual(initialAppTabBounds)
-  await expect(foodAppTab).toHaveClass(/app-connected-surface/)
-  await expect(foodAppTab).toHaveCSS('border-radius', '0px')
-  await expect(foodAppTab).toHaveCSS('background-image', 'none')
+  await expect(switcher).toHaveText('My Food')
   await expect(page.locator('main')).toHaveClass(/app-connected-surface/)
-  await expect(page.locator('main')).toHaveCSS('background-image', 'none')
-  await page.mouse.move(0, 0)
-  await expect(foodAppTab).toHaveCSS(
-    'background-color',
-    await page.locator('main').evaluate((element) => getComputedStyle(element).backgroundColor),
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Money' })).toHaveCSS(
-    'color',
-    'rgb(75, 139, 255)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveCSS(
-    'color',
-    'rgb(111, 207, 151)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Plate' })).toHaveCSS(
-    'color',
-    'rgb(237, 41, 57)',
-  )
   await expect(page.locator('[data-app="food"]')).toHaveCSS('background-image', /50vh/)
   await expect(
     page.getByRole('navigation', { name: 'My Food navigation' }).locator('svg').first(),
-  ).toHaveCSS('color', 'rgb(111, 207, 151)')
+  ).toHaveCSS('color', 'rgb(57, 201, 138)')
   await expect(
     page.getByRole('navigation', { name: 'My Food navigation' }).getByText('Home'),
-  ).toHaveCSS('color', 'rgb(111, 207, 151)')
+  ).toHaveCSS('color', 'rgb(57, 201, 138)')
   await expect(
     page.getByRole('navigation', { name: 'My Food navigation' }).getByText('Home'),
   ).toBeVisible()
@@ -258,41 +188,19 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   ).toHaveCount(5)
   await expect(page.locator('[data-app="food"]')).toHaveCSS('--primary', '#6fcf97')
   await page.reload()
-  await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(switcher).toHaveText('My Food')
   await page.goto('/food/diary')
   await expect(page).toHaveURL(/\/food\/diary$/)
   await expect(page.getByRole('heading', { name: 'Diary' })).toBeVisible()
-  await appSelector.getByRole('button', { name: 'My Plate' }).click()
+  await switchApp(page, 'My Plate')
   await expect(page).toHaveURL(/\/plate\/today$/)
   await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible()
-  expect(await getAppTabBounds()).toEqual(initialAppTabBounds)
-  const plateAppTab = appSelector.getByRole('button', { name: 'My Plate' })
-  await expect(plateAppTab).toHaveClass(/app-connected-surface/)
-  await expect(plateAppTab).toHaveCSS('border-radius', '0px')
-  await expect(plateAppTab).toHaveCSS('background-image', 'none')
+  await expect(switcher).toHaveText('My Plate')
   await expect(page.locator('main')).toHaveClass(/app-connected-surface/)
-  await expect(page.locator('main')).toHaveCSS('background-image', 'none')
-  await page.mouse.move(0, 0)
-  await expect(plateAppTab).toHaveCSS(
-    'background-color',
-    await page.locator('main').evaluate((element) => getComputedStyle(element).backgroundColor),
+  await expect(page.locator('.min-h-screen[data-app="plate"]')).toHaveCSS(
+    'background-image',
+    /50vh/,
   )
-  await expect(appSelector.getByRole('button', { name: 'My Money' })).toHaveCSS(
-    'color',
-    'rgb(75, 139, 255)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveCSS(
-    'color',
-    'rgb(57, 201, 138)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Plate' })).toHaveCSS(
-    'color',
-    'rgb(237, 41, 57)',
-  )
-  await expect(page.locator('.min-h-screen[data-app="plate"]')).toHaveCSS('background-image', /50vh/)
   await expect(
     page.getByRole('navigation', { name: 'My Plate navigation' }).locator('svg').first(),
   ).toHaveCSS('color', 'rgb(237, 41, 57)')
@@ -302,7 +210,7 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page.locator('.min-h-screen[data-app="plate"]')).toHaveCSS('--primary', '#ed2939')
   await page.goto('/plate')
   await expect(page).toHaveURL(/\/plate\/today$/)
-  await appSelector.getByRole('button', { name: 'My Money' }).click()
+  await switchApp(page, 'My Money')
   await expect(page).toHaveURL(/\/money\/home/)
   await page.getByRole('link', { name: 'View all', exact: true }).click()
   await expect(page).toHaveURL(/\/money\/budgets/)
@@ -310,42 +218,12 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await page.goto('/money/home')
   await expect(page.getByRole('link', { name: 'Ledger' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Insights' })).toHaveCount(0)
-  const personalTabBoundsBeforeSelection = await personalLink.evaluate((element) => {
-    const { x, width } = element.getBoundingClientRect()
-    return { x, width }
-  })
-  await personalLink.click()
+  await openPersonal(page)
   await expect(page).toHaveURL(/\/personal/)
-  await expect(appSelector.getByRole('button', { name: 'My Money' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Money' })).toHaveCSS(
-    'color',
-    'rgb(75, 139, 255)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Food' })).toHaveCSS(
-    'color',
-    'rgb(57, 201, 138)',
-  )
-  await expect(appSelector.getByRole('button', { name: 'My Plate' })).toHaveCSS(
-    'color',
-    'rgb(237, 41, 57)',
-  )
-  await expect(personalLink).toHaveCSS('color', 'rgb(142, 142, 160)')
-  await expect(personalLink).toHaveCSS('border-radius', '0px')
-  await expect(personalLink).toHaveClass(/bg-card/)
-  await expect(personalLink).toHaveCSS('box-shadow', 'none')
-  await expect(page.locator('main')).toHaveCSS('border-radius', '0px')
-  expect(
-    await personalLink.evaluate((element) => {
-      const { x, width } = element.getBoundingClientRect()
-      return { x, width }
-    }),
-  ).toEqual(personalTabBoundsBeforeSelection)
-  await expect(personalLink.locator('svg')).toBeVisible()
+  await expect(switcher).toHaveText('Personal')
+  await expect(profile.locator('svg')).toBeVisible()
   await expect(page.locator('.bottom-nav')).toHaveCount(0)
-  await expect(page.getByText(/Good (morning|afternoon|evening)/)).toBeVisible()
+  await expect(page.getByRole('main').getByText(/Good (morning|afternoon|evening)/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Test!' })).toBeVisible()
   await expect(page.locator('.cyber-greeting__eyebrow')).toHaveCSS('color', 'rgb(75, 139, 255)')
   await expect(page.locator('.personal-theme-money')).toHaveCSS('color', 'rgb(75, 139, 255)')
@@ -365,9 +243,9 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page.locator('.personal-fixed-action')).toHaveCSS('position', 'fixed')
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'My Money Settings' })).toHaveCount(0)
-  await appSelector.getByRole('button', { name: 'My Money' }).click()
+  await switchApp(page, 'My Money')
   await expect(page).toHaveURL(/\/money\/home/)
-  await expect(page.getByText(/Good (morning|afternoon|evening)/)).toHaveCount(0)
+  await expect(page.getByRole('main').getByText(/Good (morning|afternoon|evening)/)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Test!' })).toHaveCount(0)
   await expect(page.locator('.hero')).toHaveText(/Spent this month/)
   await page.getByRole('link', { name: 'Settings' }).click()
@@ -380,8 +258,8 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Payment Account' })).toBeVisible()
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(page.getByRole('heading', { name: 'My Money Settings' })).toHaveCount(1)
-  await appSelector.getByRole('link', { name: 'Personal' }).click()
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await openPersonal(page)
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/login/)
 })
 
@@ -394,7 +272,9 @@ test('legacy /home URL redirects to the MyMoney route', async ({ page }) => {
   await fakeSignIn(page)
   await page.goto('/home')
   await expect(page).toHaveURL(/\/money\/home/)
-  await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText('Spent this month')
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText(
+    'Spent this month',
+  )
 
   await page.goto('/transactions?filter=recent#latest')
   await expect(page).toHaveURL(/\/money\/transactions\?filter=recent#latest$/)
@@ -419,7 +299,7 @@ test('personal top navigation uses the Google avatar when available', async ({ p
   })
   await page.goto('/money/home')
 
-  const personalLink = page.getByRole('link', { name: 'Personal' })
-  await expect(personalLink.locator('img')).toHaveAttribute('src', picture)
-  await expect(personalLink.locator('svg')).toHaveCount(0)
+  const profile = page.getByRole('button', { name: 'Your profile' })
+  await expect(profile.locator('img')).toHaveAttribute('src', picture)
+  await expect(profile.locator('svg')).toHaveCount(0)
 })

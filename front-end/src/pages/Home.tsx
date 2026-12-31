@@ -18,7 +18,6 @@ import { findTotalBudget } from '@/lib/budget'
 import { formatCompactMinor } from '@/lib/money'
 import { currentDay, currentMonth, dayTotal, monthTotal } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
-import { ReviewBanner } from '@/review/ReviewBanner'
 
 const spendingPeriod = () => {
   const now = new Date()
@@ -110,7 +109,6 @@ export default function Home() {
 
   return (
     <div className="space-y-5">
-      <ReviewBanner />
       <section
         className="hero spending-overview cursor-pointer rounded-[26px] px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         aria-labelledby="spending-overview-title"

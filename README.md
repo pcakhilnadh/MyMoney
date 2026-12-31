@@ -243,9 +243,11 @@ The browser tests use fake sign-ins against a test-only server; they never touch
     account** goes to Google.
   - **Review works offline:** suggestions are kept on the device. Editing, confirming and dismissing are
     instant and sync in the background; anything the server refuses is undone and says why.
-  - **A short message** on My Money's pages when an assistant's suggestions arrive, with a Review button.
-  - **Messages pile up like phone notifications:** new suggestions, a new version and installing share one
-    stack above the menu, shown as **2 Notifications**. Tap it to spread them out.
+  - **One top bar for all apps**, in the colour of the app in use: tap the app's name to switch, the picture
+    for your profile, or the bell for notifications.
+  - **Notifications from every app in one place:** AI suggestions, payments due, group and kitchen invites, a
+    streak about to end, and My Plate's pre-prep reminder. They stay until dealt with.
+  - Installing the app and new versions still show as messages above the menu, and stay there.
   - **Welcome after connecting:** the assistant introduces MyTracker and offers to look for transactions in
     your email, daily or once, asking first.
   - AI assistants **stay connected**: access lasts 30 days and renews itself, so daily tasks no longer need

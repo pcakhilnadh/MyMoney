@@ -19,6 +19,8 @@ import { ActiveSessions } from '@/components/ActiveSessions'
 import { ConnectedAssistants } from '@/components/ConnectedAssistants'
 import { AppVersion } from '@/components/AppVersion'
 import { PendingChangesBanner } from '@/sync/PendingChangesBanner'
+import { greeting } from '@/lib/greeting'
+import { syncTitle } from '@/sync/describe'
 import { useSync } from '@/sync/SyncProvider'
 
 const STATE = {
@@ -27,13 +29,6 @@ const STATE = {
   offline: { label: 'Offline', dot: 'bg-muted-foreground' },
   error: { label: 'Error', dot: 'bg-destructive' },
 } as const
-
-const greeting = () => {
-  const hour = new Date().getHours()
-  if (hour < 12) return { text: 'Good morning', emoji: '🌅' }
-  if (hour < 17) return { text: 'Good afternoon', emoji: '☀️' }
-  return { text: 'Good evening', emoji: '🌙' }
-}
 
 export default function Personal() {
   const { user, signOut } = useAuth()
@@ -131,19 +126,7 @@ export default function Personal() {
               <RefreshCw size={18} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="font-semibold">
-                {sync.state === 'syncing'
-                  ? 'Syncing your data'
-                  : sync.state === 'offline'
-                    ? 'You’re offline'
-                    : sync.state === 'error'
-                      ? 'Sync needs attention'
-                      : sync.pending > 0
-                        ? 'Changes waiting to sync'
-                        : !sync.lastSyncedAt
-                          ? 'Sync your data'
-                          : 'Everything is up to date'}
-              </h2>
+              <h2 className="font-semibold">{syncTitle(sync)}</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                 {sync.state === 'syncing'
                   ? 'Your latest updates are being synced across your devices.'

@@ -108,8 +108,6 @@ export default function Transactions() {
         <AddIconButton label="Add transaction" onClick={() => navigate('/money/expenses/new')} />
       </div>
 
-      <ReviewBanner />
-
       <section className="hero relative overflow-visible rounded-lg after:rounded-[inherit]">
         <div className="relative z-20 px-4 pt-3.5 pb-3">
           <MonthSwitcher
@@ -153,6 +151,8 @@ export default function Transactions() {
           />
         </div>
       </section>
+
+      <ReviewBanner />
 
       {!loaded && <p className="py-10 text-center text-muted-foreground">Loading transactions…</p>}
       {loaded && shown.length === 0 && (

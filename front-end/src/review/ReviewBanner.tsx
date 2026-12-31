@@ -1,26 +1,29 @@
-import { ChevronRight, Sparkles } from 'lucide-react'
+import { ArrowRight, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useSuggestions } from './api'
 
-/** Points to the review list while something waits there. */
+/** Leads to the review list while something waits there. */
 export function ReviewBanner() {
-  const count = useSuggestions()?.length ?? 0
-  if (count === 0) return null
+  const waiting = useSuggestions() ?? []
+  if (waiting.length === 0) return null
+  const sources = new Set(waiting.map((item) => item.source))
+  const who = sources.size === 1 ? [...sources][0] : 'your AI assistants'
   return (
-    <Link
-      to="/money/review"
-      className="flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-    >
-      <Sparkles size={18} aria-hidden="true" className="shrink-0 text-primary" />
+    <Link to="/money/review" className="review-card group">
+      <span aria-hidden="true" className="review-card-icon">
+        <Sparkles size={22} />
+      </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">
-          {count} {count === 1 ? 'suggestion' : 'suggestions'} to review
+        <span className="block text-base leading-tight font-bold">
+          {waiting.length} {waiting.length === 1 ? 'suggestion' : 'suggestions'} to review
         </span>
-        <span className="block text-xs text-muted-foreground">
-          From your AI assistant. Not counted until you confirm.
+        <span className="mt-1 block text-xs text-[#b9c6ea]">
+          From {who}. Not counted until you confirm.
         </span>
       </span>
-      <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+      <span aria-hidden="true" className="review-card-arrow">
+        <ArrowRight size={18} strokeWidth={2.5} />
+      </span>
     </Link>
   )
 }

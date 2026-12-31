@@ -146,9 +146,9 @@ export function ToastStack({
           }}
         >
           <Toast
-            label="Notifications"
+            label="Messages from the app"
             icon={<Bell size={18} />}
-            title={`${items.length} Notifications`}
+            title={`${items.length} Messages`}
             text="Tap to see them all."
             onHeight={measured(PILE)}
             action={
@@ -159,7 +159,7 @@ export function ToastStack({
                 {/* The whole card is the button. */}
                 <button
                   type="button"
-                  aria-label={`View ${items.length} notifications`}
+                  aria-label={`View ${items.length} messages`}
                   onClick={() => onOpenChange(true)}
                   className="absolute inset-0 rounded-xl focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none focus-visible:ring-inset"
                 />

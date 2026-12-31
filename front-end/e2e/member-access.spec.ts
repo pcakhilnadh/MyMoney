@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openPersonal } from './helpers'
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
 
@@ -14,10 +15,14 @@ test('a member sees only My Money and is sent back from My Plate', async ({ page
   await page.addInitScript((t) => localStorage.setItem('exptracker.idtoken', t), token)
 
   await page.goto('/money/home')
-  const selector = page.getByRole('group', { name: 'App selector' })
-  await expect(selector.getByRole('button', { name: 'My Money' })).toBeVisible()
-  await expect(selector.getByRole('button', { name: 'My Plate' })).toHaveCount(0)
-  await expect(selector.getByRole('button', { name: 'My Food' })).toHaveCount(0)
+  // Nothing to switch to: the app's name only leads home, also from the profile.
+  const top = page.getByRole('banner')
+  await expect(page.getByRole('button', { name: /switch app$/ })).toHaveCount(0)
+  await expect(top.getByRole('link', { name: 'My Money' })).toBeVisible()
+  await openPersonal(page)
+  await expect(page).toHaveURL(/\/personal$/)
+  await top.getByRole('link', { name: 'My Money' }).click()
+  await expect(page).toHaveURL(/\/money\/home$/)
 
   await page.goto('/plate/today')
   await expect(page).toHaveURL(/\/money\/home$/)
