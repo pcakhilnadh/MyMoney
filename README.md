@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.3.5** · API **v1**
+Version **1.4.0** · API **v1**
 
 ## Core features
 
@@ -240,14 +240,11 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 ## Changelog
 
-### 1.3.5 (2026-12-31)
-  - **Log meals through your AI assistant:** tell it what you ate or send it a photo, and the foods and calories go
-    straight into My Food, marked **Added by AI**, with a notification.
-  - **Delete a food** from the diary.
-  - **New font:** every app now uses Geist.
+### 1.4.0 (2026-12-31)
   - **One page layout in every app:** the title, back button and actions sit in a bar that stays and shrinks as you
     scroll, a page's period, filter or total comes next, and the content lies on a rounded sheet. Transactions show
     their category with an icon. Home screens have no title: today's main figure stands there instead.
+  - **New font:** every app now uses Geist.
   - **New version message** also appears for a deploy that keeps the version number: the app compares its commit id
     with the server's.
   - **Pull to refresh:** every page stretches like a rubber band when a swipe reaches its top or bottom. At the top,
@@ -255,6 +252,11 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **Review** adds every suggestion at once with **Add all**, or one from the list with its tick. Possible
     duplicates and outdated ones wait for you to look. The ledger's bar for it is one line.
   - **Connected AI assistants** are kept on the device, so your profile shows them at once and offline.
+
+### 1.3.5 (2026-12-31)
+  - **Log meals through your AI assistant:** tell it what you ate or send it a photo, and the foods and calories go
+    straight into My Food, marked **Added by AI**, with a notification.
+  - **Delete a food** from the diary.
   - **Add a missing food:** when a search in My Food doesn't find it, add it to the shared catalogue with its
     name, category and food type. Nutrition is optional, and calories left empty are calculated from protein,
     carbs and fat.
