@@ -6,7 +6,7 @@ A personal tracker you install on your phone, with three apps in one:
 - **My Food**: a food diary with a daily calorie goal and insights.
 - **MyPlate**: meal planning with the people you cook for.
 
-Version **1.3.4** · API **v1**
+Version **1.3.5** · API **v1**
 
 ## Core features
 
@@ -240,25 +240,26 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 
 ## Changelog
 
-### 1.3.4 (2026-12-31)
+### 1.3.5 (2026-12-31)
   - **Log meals through your AI assistant:** tell it what you ate or send it a photo, and the foods and calories go
-    straight into My Food, marked **Added by AI**, with a notification. A wrong food can be deleted
-    in the diary. Run `alembic upgrade head` **before**
-    deploying this.
+    straight into My Food, marked **Added by AI**, with a notification.
+  - **Delete a food** from the diary.
+  - **Add a missing food:** when a search in My Food doesn't find it, add it to the shared catalogue with its
+    name, category and food type. Nutrition is optional, and calories left empty are calculated from protein,
+    carbs and fat.
+  - **My Food and My Plate are open to everyone**, on the free plan too.
+  - **AI assistants can no longer suggest deleting a transaction.** Delete it in the app instead.
+  - The **top bar stays in place** while you scroll.
+  - Run `uv run alembic upgrade head` **before** deploying this version.
+
+### 1.3.4 (2026-12-31)
   - **Added by AI:** a transaction an assistant suggested says so, with the assistant's name, once confirmed.
   - **Connecting takes one click** for someone already signed in to MyTracker in that browser; **Use another
     account** goes to Google.
   - **Review works offline:** suggestions are kept on the device. Editing, confirming and dismissing are
     instant and sync in the background; anything the server refuses is undone and says why.
   - **One top bar for all apps**, in the colour of the app in use: tap the app's name to switch, the picture
-    for your profile, or the bell for notifications. **MyTracker** leads home. It stays
-    in place while you scroll.
-  - **AI assistants can no longer suggest deleting a transaction.** Delete it in the app instead.
-  - **Add a missing food:** when a search in My Food doesn't find it, add it to the shared catalogue with its
-    name, category and food type. Nutrition is optional, and calories left empty are calculated from protein,
-    carbs and fat.
-  - **My Food and My Plate are open to everyone**, on the free plan too. Run `uv run alembic upgrade head` to
-    apply it to an existing database.
+    for your profile, or the bell for notifications. **MyTracker** leads home.
   - **Your profile opens in the bar** from any screen, with sync, AI assistants, sessions and FAQ in one
     place. It has no page of its own any more. The FAQ pages keep both bars when you are signed in.
   - **Notifications from every app in one place:** AI suggestions, payments due, group and kitchen invites, a
