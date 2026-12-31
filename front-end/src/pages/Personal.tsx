@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
 import { PlateIcon } from '@/components/PlateIcon'
-import { useDialog } from '@/components/DialogProvider'
 import { Link } from 'react-router-dom'
 import {
   BadgeCheck,
@@ -12,17 +10,16 @@ import {
   Trash2,
   Utensils,
   WalletCards,
-  X,
 } from 'lucide-react'
-import { ApiError, revokeAuthSession, type AuthSession } from '@/auth/api'
 import { useAuth } from '@/auth/AuthContext'
 import { PLAN_LABEL, ROLE_LABEL } from '@/account/membership'
 import { Button, Card, SectionTitle } from '@/components/kit'
 import { useMe } from '@/groups/hooks'
+import { ActiveSessions } from '@/components/ActiveSessions'
 import { ConnectedAssistants } from '@/components/ConnectedAssistants'
 import { AppVersion } from '@/components/AppVersion'
 import { PendingChangesBanner } from '@/sync/PendingChangesBanner'
-import { cachedAuthSessions, useSync } from '@/sync/SyncProvider'
+import { useSync } from '@/sync/SyncProvider'
 
 const STATE = {
   idle: { label: 'Up to date', dot: 'bg-muted-foreground' },
@@ -39,8 +36,7 @@ const greeting = () => {
 }
 
 export default function Personal() {
-  const { confirm, notify } = useDialog()
-  const { user, token, signOut } = useAuth()
+  const { user, signOut } = useAuth()
   const sync = useSync()
   const me = useMe().data
   const st = STATE[sync.state]
@@ -53,69 +49,6 @@ export default function Personal() {
       : sync.state === 'idle' && !sync.lastSyncedAt
         ? 'Not synced'
         : st.label
-  const [sessions, setSessions] = useState<AuthSession[]>([])
-  const [sessionsError, setSessionsError] = useState<string | null>(null)
-  const [revokingId, setRevokingId] = useState<string | null>(null)
-
-  const loadSessions = useCallback(
-    async (sub?: string) => {
-      if (!token) return
-      try {
-        if (sub) setSessions(cachedAuthSessions(sub))
-        setSessionsError(null)
-      } catch (error) {
-        console.error('Unable to load active sessions', error)
-        setSessionsError('Unable to load sessions. Please try again.')
-      }
-    },
-    [token],
-  )
-
-  useEffect(() => {
-    if (!token || !user?.sub) return
-    try {
-      setSessions(cachedAuthSessions(user.sub))
-    } catch (error) {
-      console.error('Unable to read cached active sessions', error)
-      setSessionsError('Unable to load saved sessions.')
-    }
-  }, [token, user?.sub])
-
-  async function endSession(session: AuthSession) {
-    const description = [session.device, session.browser, session.location]
-      .filter(Boolean)
-      .join(' · ')
-    const label = description || 'Unknown device or browser'
-    const confirmed = await confirm({
-      title: session.is_current ? 'End session on this device?' : 'End this session?',
-      message: session.is_current ? `${label}. You will be signed out.` : label,
-      confirmLabel: 'End session',
-      tone: 'destructive',
-    })
-    if (!confirmed) return
-    if (!token) return
-    setRevokingId(session.id)
-    try {
-      if (session.is_current) {
-        await signOut()
-        return
-      }
-      await revokeAuthSession(token, session.id)
-      await loadSessions(user?.sub)
-    } catch (error) {
-      console.error('Unable to end session', error)
-      await notify({
-        title: 'Could not end session',
-        message:
-          error instanceof ApiError && error.status === 404
-            ? 'That session is already ended.'
-            : 'Unable to end this session. Please try again.',
-      })
-      await loadSessions(user?.sub)
-    } finally {
-      setRevokingId(null)
-    }
-  }
 
   return (
     <div className="space-y-5 pb-28">
@@ -252,57 +185,7 @@ export default function Personal() {
 
       <ConnectedAssistants />
 
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between px-1">
-          <SectionTitle>Active sessions</SectionTitle>
-          <span className="cyber-session-count">{sessions.length}</span>
-        </div>
-        <Card className="cyber-panel space-y-3">
-          {sessionsError && <p className="text-sm text-destructive">{sessionsError}</p>}
-          {!sessionsError && sessions.length === 0 && (
-            <p className="text-sm text-muted-foreground">No active sessions found.</p>
-          )}
-          {sessions.map((session) => {
-            const details = [session.device, session.browser, session.location].filter(Boolean)
-            return (
-              <div
-                key={session.id}
-                className="flex items-start justify-between gap-3 border-b border-border/60 pb-3 last:border-0 last:pb-0"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-medium">
-                    {details.length ? details.join(' · ') : 'Unknown device or browser'}
-                    {session.is_current && (
-                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
-                        Current session
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    Signed in {new Date(session.created_at * 1000).toLocaleString()}
-                    {' · '}Last active {new Date(session.last_used_at * 1000).toLocaleString()}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`End session: ${details.join(' ') || 'unknown device'}`}
-                  title="End session"
-                  disabled={revokingId === session.id}
-                  onClick={() => void endSession(session)}
-                  className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted/50 hover:text-destructive disabled:opacity-50"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-            )
-          })}
-          {sessionsError && (
-            <Button variant="outline" size="sm" onClick={() => void loadSessions()}>
-              Retry
-            </Button>
-          )}
-        </Card>
-      </section>
+      <ActiveSessions />
 
       {me?.role === 'owner' && (
         <Link

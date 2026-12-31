@@ -22,6 +22,12 @@ export function cachedAuthSessions(sub: string): AuthSession[] {
   }
 }
 
+/** Takes an ended session off the saved list, which otherwise waits for the next sync. */
+export function forgetAuthSession(sub: string, id: string): void {
+  const left = cachedAuthSessions(sub).filter((session) => session.id !== id)
+  localStorage.setItem(sessionStorageKey(sub), JSON.stringify(left))
+}
+
 async function updateAuthSessions(token: string, sub: string): Promise<void> {
   const sessions = await fetchAuthSessions(token)
   localStorage.setItem(sessionStorageKey(sub), JSON.stringify(sessions))
