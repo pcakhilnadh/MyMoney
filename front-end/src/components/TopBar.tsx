@@ -3,26 +3,10 @@ import { Bell, ChevronDown, User } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEntitlements } from '@/account/entitlements'
 import { useNotifications } from '@/notifications/context'
-import { APPS, type AppId } from './apps'
+import { APPS, lastHome, rememberApp, type AppId } from './apps'
 import { NotificationPanel } from './NotificationPanel'
 import { PersonalPanel } from './PersonalPanel'
 import { ProfilePicture } from './ProfilePicture'
-
-const LAST_APP = 'mytracker.last-app'
-const lastApp = () => {
-  try {
-    return sessionStorage.getItem(LAST_APP)
-  } catch {
-    return null
-  }
-}
-const rememberApp = (app: AppId) => {
-  try {
-    sessionStorage.setItem(LAST_APP, app)
-  } catch {
-    // Only then it leads to My Money.
-  }
-}
 
 type Panel = 'apps' | 'notifications' | 'personal'
 
@@ -33,6 +17,16 @@ const watchClose = () => {
   return Watcher ? new Watcher() : null
 }
 
+/** A confirmation or sheet on top is the one to close, not the panel below it. */
+const dialogOpen = () => document.querySelector('[role="alertdialog"], [role="dialog"]') !== null
+
+/** Notes on this entry of the history whether coming back to it opens the profile again. */
+const noteProfile = (open: boolean) => {
+  const entry = window.history.state as { usr?: object } | null
+  const usr = { ...entry?.usr, panel: open ? 'personal' : undefined }
+  window.history.replaceState({ ...entry, usr }, '')
+}
+
 /**
  * The app's name, the app in use, notifications and the profile, in the colour of the app in use.
  * The bar opens downwards: from the app in use to switch to another, from the bell to what
@@ -40,7 +34,7 @@ const watchClose = () => {
  */
 export function TopBar({ app }: { app: AppId | null }) {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, key, state } = useLocation()
   const { has } = useEntitlements()
   const apps = APPS.filter(({ id }) => has(id))
   const waiting = useNotifications().length
@@ -50,12 +44,18 @@ export function TopBar({ app }: { app: AppId | null }) {
   const { label, Icon } = current ?? { label: 'Personal', Icon: User }
 
   // The name leads to the home of the app in use, or from the profile, of the one used last.
-  const home = (current ?? apps.find(({ id }) => id === lastApp()) ?? APPS[0]).to
+  const home = current?.to ?? lastHome()
 
   useEffect(() => {
     if (app) rememberApp(app)
   }, [app])
-  useEffect(() => setOpen(null), [pathname])
+  const reopens = (state as { panel?: string } | null)?.panel === 'personal'
+  useEffect(() => {
+    setOpen(reopens ? 'personal' : null)
+    if (reopens) noteProfile(false)
+    // Each entry decides once, when it is arrived at.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, pathname])
   useEffect(() => {
     if (!open) return
     const close = () => {
@@ -64,16 +64,28 @@ export function TopBar({ app }: { app: AppId | null }) {
         surface.current?.querySelector<HTMLElement>(`[aria-controls="top-bar-${open}"]`)?.focus()
       setOpen(null)
     }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close()
+    // Escape reaches the watcher only after it closed the dialog it was for.
+    let forDialog = false
+    const beforeKey = () => {
+      forDialog = dialogOpen()
+      setTimeout(() => (forDialog = false), 100)
     }
-    const watcher = watchClose()
-    watcher?.addEventListener('close', close)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !forDialog) close()
+    }
+    let watcher: CloseWatcher | null = null
+    const watch = () => {
+      watcher = watchClose()
+      watcher?.addEventListener('close', () => (forDialog || dialogOpen() ? watch() : close()))
+    }
+    watch()
+    window.addEventListener('keydown', beforeKey, true)
     document.addEventListener('keydown', onKey)
     const { overflow } = document.body.style
     document.body.style.overflow = 'hidden'
     return () => {
       watcher?.destroy()
+      window.removeEventListener('keydown', beforeKey, true)
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
     }
@@ -95,7 +107,7 @@ export function TopBar({ app }: { app: AppId | null }) {
       />
       <div
         ref={surface}
-        className={`top-bar-surface absolute inset-x-0 top-0 overflow-hidden ${open ? 'rounded-b-[26px]' : ''}`}
+        className={`top-bar-surface inset-x-0 top-0 mx-auto max-w-md overflow-hidden ${open ? 'fixed' : 'absolute'} ${open && open !== 'personal' ? 'rounded-b-[26px]' : ''}`}
       >
         <div className="top-bar-row flex items-center">
           <Link
@@ -139,7 +151,7 @@ export function TopBar({ app }: { app: AppId | null }) {
             aria-expanded={open === 'personal'}
             aria-controls="top-bar-personal"
             onClick={() => toggle('personal')}
-            className="top-bar-profile ml-auto grid h-11 shrink-0 place-items-center"
+            className="top-bar-profile ml-auto grid h-full shrink-0 place-items-center"
           >
             <span className="top-bar-picture grid size-8 place-items-center overflow-hidden rounded-full">
               <ProfilePicture iconSize={18} />
@@ -151,7 +163,7 @@ export function TopBar({ app }: { app: AppId | null }) {
             aria-expanded={open === 'notifications'}
             aria-controls="top-bar-notifications"
             onClick={() => toggle('notifications')}
-            className="top-bar-bell relative grid h-11 shrink-0 place-items-center rounded-xl"
+            className="top-bar-bell relative grid h-full shrink-0 place-items-center"
           >
             <Bell size={23} aria-hidden="true" />
             {waiting > 0 && (
@@ -190,7 +202,7 @@ export function TopBar({ app }: { app: AppId | null }) {
           <NotificationPanel onLeave={close} />
         </Fold>
         <Fold id="top-bar-personal" label="Personal" open={open === 'personal'}>
-          <PersonalPanel onLeave={close} />
+          <PersonalPanel onLeave={() => noteProfile(true)} />
         </Fold>
       </div>
     </header>
@@ -209,9 +221,14 @@ function Fold({
   open: boolean
   children: ReactNode
 }) {
-  // Nothing is made or fetched for it before it is first opened.
-  const [used, setUsed] = useState(false)
-  if (open && !used) setUsed(true)
+  // Its contents exist only while it is open, and until it has folded up.
+  const [filled, setFilled] = useState(open)
+  if (open && !filled) setFilled(true)
+  useEffect(() => {
+    if (open) return
+    const timer = setTimeout(() => setFilled(false), 400)
+    return () => clearTimeout(timer)
+  }, [open])
   return (
     <div
       id={id}
@@ -220,7 +237,7 @@ function Fold({
       inert={!open}
       className={`top-bar-fold grid ${open ? 'grid-rows-[1fr]' : 'invisible grid-rows-[0fr] opacity-0'}`}
     >
-      <div className="min-h-0 overflow-hidden">{used && children}</div>
+      <div className="min-h-0 overflow-hidden">{filled && children}</div>
     </div>
   )
 }

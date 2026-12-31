@@ -50,15 +50,15 @@ export interface SyncStatus extends AppSyncStatus {
 const IDLE: AppSyncStatus = { state: 'idle', pending: 0, lastSyncedAt: null, error: null }
 const DEBOUNCE_MS = 1000
 
-/** One status for the whole app: the worst state, every pending change, the oldest sync. */
+/** One status for the whole app: at work until all are done, then the worst state; every pending change, the oldest sync. */
 function combine(apps: AppSyncStatus[]): AppSyncStatus {
   const has = (state: AppSyncStatus['state']) => apps.some((app) => app.state === state)
   const times = apps.map((app) => app.lastSyncedAt)
   return {
-    state: has('error')
-      ? 'error'
-      : has('syncing')
-        ? 'syncing'
+    state: has('syncing')
+      ? 'syncing'
+      : has('error')
+        ? 'error'
         : has('offline')
           ? 'offline'
           : 'idle',
@@ -131,6 +131,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         return
       }
       if (!token) return
+      // Said at once: renewing the session can take seconds before the first app starts.
+      for (const runner of targets) patch(runner.name, { state: 'syncing' })
       // A full sync also renews the session and the list of signed-in devices.
       let accessToken = token
       if (!app) {

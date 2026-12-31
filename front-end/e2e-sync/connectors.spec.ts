@@ -3,9 +3,7 @@ import { fakeSignIn } from '../e2e/helpers'
 
 const API = 'http://localhost:8001/api'
 
-test('the Personal page lists connected assistants and disconnects them', async ({
-  page,
-}, info) => {
+test('the profile lists connected assistants and disconnects them', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const token = await fakeSignIn(page, {
     sub: 'connector-user',
@@ -15,7 +13,7 @@ test('the Personal page lists connected assistants and disconnects them', async 
   await page.goto('/personal')
   await expect(page.getByText('No assistant is connected.')).toBeVisible()
   const titles = [
-    'Sync status',
+    'Everything is up to date',
     'Connected AI assistants',
     'Active sessions',
     'Testimony & feedback',
@@ -28,7 +26,7 @@ test('the Personal page lists connected assistants and disconnects them', async 
     titles.map(async (title) => (await page.getByText(title, { exact: true }).boundingBox())!.y),
   )
   expect(tops).toEqual([...tops].sort((a, b) => a - b))
-  await page.screenshot({ path: info.outputPath('order.png'), fullPage: true })
+  await page.screenshot({ path: info.outputPath('order.png') })
   await page.getByRole('link', { name: /Connect an AI assistant/ }).click()
   await expect(page).toHaveURL(/\/mcp$/)
 
@@ -44,7 +42,9 @@ test('the Personal page lists connected assistants and disconnects them', async 
   await disconnect.click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Disconnect' }).click()
   await expect(page.getByText('Could not disconnect')).toBeVisible()
+  // Escape closes the message, not the profile below it.
   await page.keyboard.press('Escape')
+  await expect(page.getByText('Could not disconnect')).toHaveCount(0)
   await page.unroute('**/v1/assistants/*')
 
   await expect(disconnect).toBeEnabled()
@@ -132,7 +132,7 @@ test('a session and an assistant look and disconnect alike', async ({ page }, in
   }
   expect(await page.evaluate(() => 'stillHere' in window)).toBe(true)
   // It stays gone, and the phone is signed out.
-  await page.reload()
+  await page.goto('/personal')
   await expect(sessions.getByText('This device')).toBeVisible()
   await expect(session).toHaveCount(0)
   expect((await phone.post(`${API}/v1/auth/refresh`)).status()).toBe(401)

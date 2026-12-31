@@ -54,7 +54,14 @@ test('a new version is announced on every screen for as long as the profile offe
   await expect(message).toContainText('Refresh to get version 99.0.0.')
   await page.screenshot({ path: test.info().outputPath('update-profile.png') })
   // It never covers the end of a screen, or anything fixed to the bottom.
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await page.getByRole('link', { name: 'Akhilnadh PC' }).scrollIntoViewIfNeeded()
+  // Once open, it reaches the very bottom.
+  await expect
+    .poll(async () => {
+      const { y, height } = (await page.getByRole('group', { name: 'Personal' }).boundingBox())!
+      return y + height
+    })
+    .toBe(844)
   const clear = async (above: Locator, below: Locator) => {
     const [a, b] = [(await above.boundingBox())!, (await below.boundingBox())!]
     expect(a.y + a.height).toBeLessThanOrEqual(b.y)
@@ -67,7 +74,7 @@ test('a new version is announced on every screen for as long as the profile offe
   await expect(page).toHaveURL(/\/personal\/feedback$/)
   await expect(message).toBeVisible()
   await clear(message, page.locator('form.personal-fixed-action'))
-  await clear(message, page.getByRole('heading').first())
+  await clear(message, page.getByRole('main').getByRole('heading').first())
   await page.screenshot({ path: test.info().outputPath('update-profile-feedback.png') })
   await page.goBack()
 

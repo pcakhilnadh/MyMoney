@@ -27,8 +27,10 @@ test('local expense reaches the server, and a fresh device pulls it back', async
   await expect(page.getByText('Synced coffee')).toBeVisible()
 
   await page.goto('/personal')
-  await expect(page.getByTestId('sync-state')).toHaveText('Up to date', { timeout: 15_000 })
-  await expect(page.getByText('0 pending')).toBeVisible()
+  await expect(page.getByTestId('sync-state')).toHaveText('Everything is up to date', {
+    timeout: 15_000,
+  })
+  await expect(page.getByText(/^Last synced /)).toBeVisible()
 
   // server has it
   const rows = await (
@@ -55,10 +57,7 @@ test('local expense reaches the server, and a fresh device pulls it back', async
   // delete on device 2 propagates back to device 1
   await page2.getByRole('button', { name: /Expense: Synced coffee/ }).click()
   await page2.getByRole('button', { name: 'Delete transaction' }).click()
-  await page2
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Delete transaction' })
-    .click()
+  await page2.getByRole('alertdialog').getByRole('button', { name: 'Delete transaction' }).click()
   await page.goto('/personal')
   await page.getByRole('button', { name: /^Sync (now|again)$/ }).click()
   await page.goto('/transactions')

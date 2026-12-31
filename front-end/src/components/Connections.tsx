@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { useDialog } from '@/components/DialogProvider'
-import { SectionTitle } from '@/components/kit'
 
 /** A titled list of what is connected to the account, with how many there are. */
 export function ConnectionSection({
@@ -14,10 +13,14 @@ export function ConnectionSection({
   children: ReactNode
 }) {
   return (
-    <section className="space-y-2.5" aria-label={title}>
-      <div className="flex items-center justify-between px-1">
-        <SectionTitle>{title}</SectionTitle>
-        {count !== undefined && <span className="cyber-session-count">{count}</span>}
+    <section className="space-y-2" aria-label={title}>
+      <div className="flex items-center gap-1.5 px-1 text-xs font-semibold text-(--tile-light)">
+        <h3>{title}</h3>
+        {!!count && (
+          <span className="rounded-full bg-white/10 px-1.5 leading-[18px] tabular-nums">
+            {count}
+          </span>
+        )}
       </div>
       {children}
     </section>
@@ -25,11 +28,7 @@ export function ConnectionSection({
 }
 
 export function ConnectionNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="cyber-panel surface rounded-card px-4 py-3 text-sm text-muted-foreground">
-      {children}
-    </p>
-  )
+  return <p className="notification text-sm text-[#b6b8c8]">{children}</p>
 }
 
 /**
@@ -76,19 +75,16 @@ export function ConnectionCard({
   }
 
   return (
-    <li
-      aria-busy={busy}
-      className="cyber-panel surface flex min-h-16 items-center gap-3 rounded-card px-4 py-3"
-    >
+    <li aria-busy={busy} className="notification">
       <span
         aria-hidden="true"
-        className={`flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-primary transition-opacity ${busy ? 'opacity-40' : ''}`}
+        className={`notification-icon transition-opacity ${busy ? 'opacity-40' : ''}`}
       >
         {icon}
       </span>
       <div className={`min-w-0 flex-1 transition-opacity ${busy ? 'opacity-50' : ''}`}>
-        <p className="font-semibold break-words">{title}</p>
-        <p role="status" className="text-xs text-muted-foreground">
+        <p className="text-sm leading-snug font-semibold break-words">{title}</p>
+        <p role="status" className="text-xs text-[#b6b8c8]">
           {busy ? 'Disconnecting…' : text}
         </p>
       </div>
@@ -97,13 +93,13 @@ export function ConnectionCard({
         aria-label={`Disconnect ${title}`}
         disabled={busy}
         onClick={() => void disconnect()}
-        className="flex h-9 w-24 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        className="panel-button w-24"
       >
         {busy ? (
           <LoaderCircle
             size={18}
             aria-hidden="true"
-            className="animate-spin text-primary motion-reduce:animate-none"
+            className="animate-spin motion-reduce:animate-none"
           />
         ) : (
           'Disconnect'

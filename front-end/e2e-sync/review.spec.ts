@@ -226,7 +226,6 @@ test('the bell lists suggestions until they are answered', async ({ page }) => {
 
   // The same from any screen, and it stays after it was opened.
   await page.getByRole('button', { name: 'Your profile' }).click()
-  await page.getByRole('link', { name: 'Full profile' }).click()
   await bell.click()
   await expect(panel.getByRole('region', { name: 'My Money' })).toContainText(
     /3 new transactions\s*Detected by Claude/,

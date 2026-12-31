@@ -15,7 +15,6 @@ import Review from './pages/Review'
 import ReviewDetail from './pages/ReviewDetail'
 import Transactions from './pages/Transactions'
 import TransactionDetail from './pages/TransactionDetail'
-import Personal from './pages/Personal'
 import Mcp from './pages/Mcp'
 import Feedback from './pages/Feedback'
 import OwnerDashboard from './pages/OwnerDashboard'
@@ -24,6 +23,7 @@ import Welcome, { BreathingScreen } from './pages/Welcome'
 import Settings from './pages/Settings'
 import CurrencySettings from './pages/CurrencySettings'
 import Layout from './components/Layout'
+import { lastHome } from './components/apps'
 import { AppToasts } from './components/AppToasts'
 import AccountDetail from './pages/AccountDetail'
 import BudgetCategoryDetail from './pages/BudgetCategoryDetail'
@@ -60,6 +60,11 @@ function LegacyMoneyRedirect() {
   return <Navigate to={{ pathname: `/money${pathname}`, search, hash }} replace />
 }
 
+/** The profile has no page of its own: it opens in the top bar. */
+function OpenProfile() {
+  return <Navigate to={lastHome()} state={{ panel: 'personal' }} replace />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -76,6 +81,7 @@ export default function App() {
           <Route element={<Protected />}>
             <Route index element={<Navigate to="/money/home" replace />} />
             <Route path="/welcome" element={<Welcome />} />
+            <Route path="/personal" element={<OpenProfile />} />
             <Route path="/home" element={<LegacyMoneyRedirect />} />
             <Route path="/transactions/*" element={<LegacyMoneyRedirect />} />
             <Route path="/expenses/*" element={<LegacyMoneyRedirect />} />
@@ -149,7 +155,6 @@ export default function App() {
               <Route path="/plate/*" element={<Navigate to="/plate/today" replace />} />
             </Route>
             <Route element={<Layout app="shared" />}>
-              <Route path="/personal" element={<Personal />} />
               <Route path="/personal/feedback" element={<Feedback />} />
               <Route
                 path="/personal/dashboard"

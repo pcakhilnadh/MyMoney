@@ -20,7 +20,7 @@ test('the bar opens to switch apps, in the colour of each', async ({ page }) => 
   const surface = page.locator('.top-bar-surface')
   const bell = page.getByRole('button', { name: 'Notifications' })
   await expect(tiles).toHaveCount(0) // out of reach while closed
-  await expect(surface).toHaveCSS('height', '64px')
+  await expect(surface).toHaveCSS('height', '68px')
 
   await switcher.click()
   await expect(switcher).toHaveAttribute('aria-expanded', 'true')
@@ -52,7 +52,12 @@ test('the bar opens to switch apps, in the colour of each', async ({ page }) => 
   await switcher.click()
   await expect(switcher).toHaveCSS('background-color', picked)
   await expect(bell).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  // It is a square block as tall as the bar.
+  await expect(switcher).toHaveCSS('height', '68px')
+  await expect(switcher).toHaveCSS('border-radius', '0px')
   await bell.click()
+  await expect(bell).toHaveCSS('height', '68px')
+  await expect(bell).toHaveCSS('border-radius', '0px')
   await page.keyboard.press('Escape')
   await expect(bell).toHaveAttribute('aria-expanded', 'false')
 
@@ -71,7 +76,9 @@ test('the bar opens to switch apps, in the colour of each', async ({ page }) => 
   }
 })
 
-test('the name leads home, from the profile to the app used last', async ({ page }) => {
+test('the name leads home, from the screens of the profile to the app used last', async ({
+  page,
+}) => {
   const name = page.getByRole('banner').getByRole('link', { name: 'MyTracker' })
   await page.goto('/money/budgets')
   await name.click()
@@ -82,8 +89,9 @@ test('the name leads home, from the profile to the app used last', async ({ page
   ]) {
     await page.goto(path)
     await expect(page.locator('.bottom-nav')).toBeVisible()
-    await openPersonal(page)
-    await expect(page).toHaveURL(/\/personal$/)
+    const panel = await openPersonal(page)
+    await panel.getByRole('link', { name: 'Testimony & feedback' }).click()
+    await expect(page).toHaveURL(/\/personal\/feedback$/)
     await name.click()
     await expect(page).toHaveURL(new RegExp(`${home}$`))
   }
@@ -99,9 +107,23 @@ test('the picture opens the profile in the bar', async ({ page }) => {
   await picture.click()
   await expect(picture).toHaveCSS('background-color', 'rgb(143, 182, 255)')
   await expect(panel.getByRole('heading', { name: 'Test' })).toBeVisible()
-  await expect(panel.getByRole('button', { name: 'Sync' })).toBeVisible()
+  await expect(panel).toContainText('Free plan · Owner')
+  await expect(panel.getByRole('button', { name: 'Sync now' })).toBeVisible()
   await page.waitForTimeout(500)
   await page.screenshot({ path: test.info().outputPath('personal.png') })
+
+  // It reaches the bottom of the screen, where Sign out stays while the rest scrolls.
+  const signOut = panel.getByRole('button', { name: 'Sign out' })
+  const bottom = async () => {
+    const { y, height } = (await panel.boundingBox())!
+    return y + height
+  }
+  expect(await bottom()).toBe(844)
+  const before = await signOut.boundingBox()
+  await panel.getByRole('link', { name: 'Akhilnadh PC' }).scrollIntoViewIfNeeded()
+  expect(await signOut.boundingBox()).toEqual(before)
+  await expect(signOut).toBeInViewport()
+  await page.screenshot({ path: test.info().outputPath('personal-end.png') })
 
   // One panel at a time.
   await bell.click()
@@ -110,13 +132,38 @@ test('the picture opens the profile in the bar', async ({ page }) => {
   await picture.click()
   await panel.getByRole('link', { name: 'Testimony & feedback' }).click()
   await expect(page).toHaveURL(/\/personal\/feedback$/)
-  await picture.click()
-  await panel.getByRole('link', { name: 'Full profile' }).click()
-  await expect(page).toHaveURL(/\/personal$/)
-  await expect(page.getByRole('heading', { name: 'Active sessions' })).toBeVisible()
+  await expect(panel).toHaveCount(0)
+  // Back returns to the profile it was opened from, and only that once.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/money\/home$/)
+  await expect(panel).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.bottom-nav')).toBeVisible()
+  await expect(panel).toHaveCount(0)
   await picture.click()
   await panel.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/login/)
+})
+
+test('Sync now says so at once, before the server answers', async ({ page }) => {
+  await page.goto('/money/home')
+  const panel = await openPersonal(page)
+  const sync = panel.getByRole('region', { name: 'Sync status' })
+  await expect(sync).toContainText('Sync needs attention')
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => (answer = resolve))
+  await page.route('**/auth/refresh', async (route) => {
+    await held
+    await route.abort()
+  })
+  await sync.getByRole('button', { name: 'Sync now' }).click()
+  const busy = sync.getByRole('button', { name: 'Syncing…' })
+  await expect(busy).toBeDisabled({ timeout: 300 })
+  await expect(sync).toContainText('Syncing your data')
+  answer()
+  await expect(sync.getByRole('button', { name: 'Sync now' })).toBeEnabled()
 })
 
 test('the bell says when nothing waits', async ({ page }) => {
@@ -299,13 +346,13 @@ test('both bars keep one height in every app', async ({ page }) => {
     })
     expect(fits, path).toBe(true)
   }
-  for (const [path, found] of Object.entries(heights)) expect(found, path).toEqual([64, 68])
+  for (const [path, found] of Object.entries(heights)) expect(found, path).toEqual([68, 64])
 })
 
 test('everything in the bar fits narrow phones', async ({ page }) => {
   for (const width of [320, 341, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 700 })
-    for (const path of ['/money/home', '/plate/today', '/personal']) {
+    for (const path of ['/money/home', '/plate/today', '/personal/feedback']) {
       await page.goto(path)
       await expect(page.locator('.top-bar-row')).toBeVisible()
       const edges = await page.locator('.top-bar-row > *').evaluateAll((parts) =>

@@ -312,8 +312,8 @@
 
 /* Both bars are the same height in every app. */
 :root {
-  --top-bar-height: 4rem;
-  --bottom-bar-height: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  --top-bar-height: 68px;
+  --bottom-bar-height: calc(64px + env(safe-area-inset-bottom, 0px));
 }
 /* My Food's home has a lighter green of its own, but not the bar below it. */
 .bottom-nav[data-bar='food'] {
@@ -353,7 +353,7 @@
 }
 .top-bar-row {
   gap: 8px;
-  padding: 0 8px 0 14px;
+  padding: 0 0 0 14px;
 }
 .top-bar-brand {
   gap: 8px;
@@ -378,12 +378,14 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--top) 38%, transparent);
 }
 .top-bar-bell {
-  width: 42px;
+  width: 50px;
   color: var(--top-light);
 }
-/* The one whose panel is open looks picked, so it is clear what the bar shows. */
+/* The one whose panel is open is a square block as tall as the bar, down to its panel. */
 .top-bar :is(.top-bar-app, .top-bar-bell, .top-bar-profile)[aria-expanded='true'] {
   color: var(--top-surface);
+  height: 100%;
+  border-radius: 0;
   background: var(--top-light);
   box-shadow: none;
 }
@@ -401,8 +403,8 @@
 }
 .top-bar-count {
   position: absolute;
-  top: 3px;
-  right: 2px;
+  top: 15px;
+  right: 6px;
   min-width: 18px;
   padding: 0 5px;
   border-radius: 9px;
@@ -415,9 +417,8 @@
   box-shadow: 0 0 0 2.5px var(--top-surface);
 }
 .top-bar-profile {
-  width: 42px;
-  margin-right: -6px;
-  border-radius: 999px;
+  width: 44px;
+  margin-right: -8px;
 }
 .top-bar-picture {
   color: #dfe5f7;
@@ -487,6 +488,33 @@
   border-radius: 14px;
   color: var(--tile-light);
   background: color-mix(in srgb, var(--tile) 24%, transparent);
+}
+/* Scrolls by touch or wheel; no scrollbar is drawn down the side. */
+.panel-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.panel-scroll::-webkit-scrollbar {
+  display: none;
+}
+.panel-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #ffffff1f;
+}
+.panel-button:hover:not(:disabled) {
+  background: #ffffff33;
+}
+.panel-button:disabled {
+  opacity: 0.6;
 }
 /* Leads from the ledger to the AI suggestions. */
 .review-card {
@@ -1067,144 +1095,6 @@
       transition: none !important;
     }
   }
-  /* Neon cyberpunk greeting banner with clipped corners and animated scanline. */
-  .cyber-greeting {
-    --neon-cyan: var(--primary);
-    --neon-pink: var(--plate-primary);
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    padding: 1.25rem 1.25rem 1.1rem;
-    background:
-      linear-gradient(135deg, color-mix(in srgb, var(--primary) 12%, transparent), transparent 45%),
-      linear-gradient(
-        315deg,
-        color-mix(in srgb, var(--plate-primary) 16%, transparent),
-        transparent 50%
-      ),
-      #07070d;
-    border: 1px solid color-mix(in srgb, var(--neon-cyan) 55%, transparent);
-    clip-path: polygon(
-      0 0,
-      calc(100% - 22px) 0,
-      100% 22px,
-      100% 100%,
-      22px 100%,
-      0 calc(100% - 22px)
-    );
-    box-shadow:
-      inset 0 0 28px color-mix(in srgb, var(--primary) 12%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--plate-primary) 15%, transparent);
-    animation: cyber-enter 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  .cyber-greeting::before,
-  .cyber-greeting::after {
-    content: '';
-    position: absolute;
-    width: 3.5rem;
-    height: 3px;
-    z-index: 1;
-  }
-  .cyber-greeting::before {
-    top: 0;
-    left: 0;
-    background: var(--neon-cyan);
-    box-shadow: 0 0 12px var(--neon-cyan);
-  }
-  .cyber-greeting::after {
-    right: 0;
-    bottom: 0;
-    background: var(--neon-pink);
-    box-shadow: 0 0 12px var(--neon-pink);
-  }
-  .cyber-greeting__grid {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image:
-      linear-gradient(color-mix(in srgb, var(--primary) 8%, transparent) 1px, transparent 1px),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--primary) 8%, transparent) 1px,
-        transparent 1px
-      );
-    background-size: 22px 22px;
-    mask-image: linear-gradient(to bottom, transparent, #000 60%, transparent);
-    animation: cyber-grid 6s linear infinite;
-  }
-  .cyber-greeting__scan {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: 40%;
-    z-index: -1;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      color-mix(in srgb, var(--primary) 16%, transparent),
-      transparent
-    );
-    animation: cyber-scan 3.6s ease-in-out infinite;
-  }
-  .cyber-greeting__eyebrow {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--neon-cyan);
-    text-shadow: 0 0 10px color-mix(in srgb, var(--primary) 70%, transparent);
-  }
-  .cyber-greeting__pulse {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 9999px;
-    background: var(--neon-pink);
-    box-shadow: 0 0 10px var(--neon-pink);
-    animation: cyber-pulse 1.4s ease-in-out infinite;
-  }
-  .cyber-greeting__emoji {
-    letter-spacing: 0;
-    text-shadow: none;
-  }
-  .cyber-greeting__name {
-    margin-top: 0.4rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 2rem;
-    line-height: 1.15;
-    font-weight: 800;
-    letter-spacing: 0.035em;
-    color: #fff;
-    text-shadow:
-      2px 0 var(--neon-pink),
-      -2px 0 var(--neon-cyan),
-      0 0 18px color-mix(in srgb, var(--primary) 45%, transparent);
-    animation: cyber-glitch 5s steps(1, end) infinite;
-  }
-  .cyber-feature {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
-    background: color-mix(in srgb, var(--primary) 6%, transparent);
-    padding: 0.375rem 0.625rem;
-    color: color-mix(in srgb, var(--foreground) 85%, var(--primary) 15%);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-  }
-  .personal-theme-money {
-    color: var(--money-primary);
-  }
-  .personal-theme-food {
-    color: var(--food-primary);
-  }
-  .personal-theme-plate {
-    color: var(--plate-primary);
-  }
   .cyber-panel {
     border: 1px solid color-mix(in srgb, var(--primary) 13%, transparent);
     border-radius: 1.125rem;
@@ -1219,88 +1109,6 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.035),
       0 12px 28px -20px rgba(0, 0, 0, 0.8);
   }
-  .cyber-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    border: 1px solid currentColor;
-    border-radius: 9999px;
-    padding: 0.25rem 0.625rem;
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .cyber-status--idle {
-    color: var(--muted-foreground);
-    background: color-mix(in srgb, var(--muted-foreground) 8%, transparent);
-  }
-  .cyber-status--syncing {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 8%, transparent);
-  }
-  .cyber-status--offline {
-    color: var(--muted-foreground);
-    background: color-mix(in srgb, var(--muted-foreground) 8%, transparent);
-  }
-  .cyber-status--error {
-    color: var(--destructive);
-    background: color-mix(in srgb, var(--destructive) 8%, transparent);
-  }
-  .cyber-sync-icon {
-    display: grid;
-    width: 2.5rem;
-    height: 2.5rem;
-    flex: none;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
-    background: color-mix(in srgb, var(--primary) 8%, transparent);
-    color: var(--primary);
-  }
-  .cyber-sync-icon.is-syncing svg {
-    animation: cyber-rotate 2s linear infinite;
-  }
-  .cyber-sync-details {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.375rem 0.625rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    padding-top: 0.75rem;
-    color: var(--muted-foreground);
-    font-size: 0.7rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .cyber-sync-details__divider {
-    width: 3px;
-    height: 3px;
-    border-radius: 9999px;
-    background: color-mix(in srgb, var(--primary) 65%, transparent);
-  }
-  .cyber-sync-button {
-    min-height: 2.75rem;
-    justify-content: center;
-    gap: 0.5rem;
-    border-color: color-mix(in srgb, var(--primary) 35%, transparent);
-    background: color-mix(in srgb, var(--primary) 7%, transparent);
-    color: color-mix(in srgb, var(--primary) 65%, white);
-  }
-  button.cyber-sync-button:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--primary) 65%, transparent);
-    background: color-mix(in srgb, var(--primary) 13%, transparent);
-  }
-  .cyber-session-count {
-    display: inline-grid;
-    min-width: 1.5rem;
-    height: 1.5rem;
-    place-items: center;
-    border: 1px solid var(--border);
-    background: var(--muted);
-    color: var(--muted-foreground);
-    font-size: 0.7rem;
-    font-weight: 700;
-  }
   .personal-fixed-action {
     position: fixed;
     inset: auto 0 0;
@@ -1313,88 +1121,10 @@
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
   }
-  @keyframes cyber-enter {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes cyber-grid {
-    to {
-      background-position:
-        0 22px,
-        22px 0;
-    }
-  }
-  @keyframes cyber-scan {
-    0% {
-      transform: translateY(-110%);
-    }
-    100% {
-      transform: translateY(260%);
-    }
-  }
-  @keyframes cyber-pulse {
-    50% {
-      opacity: 0.3;
-      transform: scale(0.7);
-    }
-  }
-  @keyframes cyber-glitch {
-    0%,
-    92%,
-    100% {
-      transform: none;
-    }
-    @keyframes cyber-rotate {
-      to {
-        transform: rotate(360deg);
-      }
-    }
-    93% {
-      transform: translateX(-2px);
-    }
-    95% {
-      transform: translateX(2px) skewX(-4deg);
-    }
-    97% {
-      transform: translateX(-1px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .cyber-greeting,
-    .cyber-greeting__grid,
-    .cyber-greeting__scan,
-    .cyber-greeting__pulse,
-    .cyber-greeting__name {
-      animation: none;
-    }
-    .cyber-sync-icon.is-syncing svg {
-      animation: none;
-    }
-  }
   .money {
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
-}
-
-.cyber-signout {
-  min-height: 2.75rem;
-  justify-content: center;
-  border-color: color-mix(in srgb, var(--plate-primary) 28%, transparent);
-  background-color: color-mix(in srgb, var(--plate-primary) 7%, transparent);
-  color: var(--plate-primary);
-  letter-spacing: 0.04em;
-}
-button.cyber-signout:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--plate-primary) 55%, transparent);
-  background-color: color-mix(in srgb, var(--plate-primary) 13%, transparent);
-  color: var(--plate-primary);
 }
 
 /* Allocation slider: track gradient is supplied per instance through --track. */

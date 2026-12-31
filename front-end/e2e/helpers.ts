@@ -38,10 +38,12 @@ export async function switchApp(page: Page, name: 'My Money' | 'My Food' | 'My P
   await page.getByRole('group', { name: 'App selector' }).getByRole('button', { name }).click()
 }
 
-/** Opens the Personal page from the picture in the top bar. */
+/** Opens the profile from the picture in the top bar, and returns its panel. */
 export async function openPersonal(page: Page) {
   await page.getByRole('button', { name: 'Your profile' }).click()
-  await page.getByRole('link', { name: 'Full profile' }).click()
+  const panel = page.getByRole('group', { name: 'Personal' })
+  await expect(panel).toBeVisible()
+  return panel
 }
 
 export async function chooseOption(page: Page, label: string, option: string) {

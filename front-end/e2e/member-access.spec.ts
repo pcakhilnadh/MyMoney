@@ -15,14 +15,20 @@ test('a member sees only My Money and is sent back from My Plate', async ({ page
   await page.addInitScript((t) => localStorage.setItem('exptracker.idtoken', t), token)
 
   await page.goto('/money/home')
-  // Nothing to switch to: the app's name only leads home, also from the profile.
+  // Nothing to switch to: the app's name only leads home, also from the screens of the profile.
   const top = page.getByRole('banner')
   await expect(page.getByRole('button', { name: /switch app$/ })).toHaveCount(0)
   await expect(top.getByRole('link', { name: 'My Money' })).toBeVisible()
-  await openPersonal(page)
-  await expect(page).toHaveURL(/\/personal$/)
+  const panel = await openPersonal(page)
+  await panel.getByRole('link', { name: 'Testimony & feedback' }).click()
+  await expect(page).toHaveURL(/\/personal\/feedback$/)
   await top.getByRole('link', { name: 'My Money' }).click()
   await expect(page).toHaveURL(/\/money\/home$/)
+
+  // The owner's page sends a member to the profile.
+  await page.goto('/personal/dashboard')
+  await expect(panel.getByText(/^(Free plan · )?Member$/).last()).toHaveJSProperty('tagName', 'P')
+  await expect(panel.getByRole('link', { name: 'Owner dashboard' })).toHaveCount(0)
 
   await page.goto('/plate/today')
   await expect(page).toHaveURL(/\/money\/home$/)

@@ -1,13 +1,13 @@
-import { Check, ChevronRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Check } from 'lucide-react'
 import { useNotifications } from '@/notifications/context'
 import { APPS } from './apps'
+import { PanelRow } from './PanelRow'
 
 /** Everything that waits, under the app it comes from. A tap opens where it can be dealt with. */
 export function NotificationPanel({ onLeave }: { onLeave: () => void }) {
   const waiting = useNotifications()
   return (
-    <div className="max-h-[calc(100dvh-var(--top-bar-height)-6rem)] space-y-4 overflow-y-auto px-3.5 pt-1.5 pb-4.5">
+    <div className="panel-scroll max-h-[calc(100dvh-var(--top-bar-height)-6rem)] space-y-4 px-3.5 pt-1.5 pb-4.5">
       <h2 className="px-1 text-lg font-bold tracking-tight">Notifications</h2>
       {waiting.length === 0 && (
         <div className="flex flex-col items-center gap-2 pt-2 pb-5 text-center">
@@ -33,18 +33,13 @@ export function NotificationPanel({ onLeave }: { onLeave: () => void }) {
             <ul className="space-y-2">
               {own.map((item) => (
                 <li key={item.id}>
-                  <Link to={item.to} onClick={onLeave} className="notification">
-                    <span aria-hidden="true" className="notification-icon">
-                      <item.Icon size={20} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm leading-snug font-semibold break-words">
-                        {item.title}
-                      </span>
-                      <span className="block text-xs break-words text-[#b6b8c8]">{item.text}</span>
-                    </span>
-                    <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-white/40" />
-                  </Link>
+                  <PanelRow
+                    to={item.to}
+                    Icon={item.Icon}
+                    title={item.title}
+                    text={item.text}
+                    onClick={onLeave}
+                  />
                 </li>
               ))}
             </ul>

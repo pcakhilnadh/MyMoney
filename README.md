@@ -34,7 +34,7 @@ Version **1.3.4** · API **v1**
 
 **Everywhere**
 - Works offline and opens instantly. Changes save on the phone first and sync in the background.
-- Sign in with Google. One sync status for all three apps on the profile page.
+- Sign in with Google. One sync status for all three apps in your profile.
 
 ## Connect an AI assistant (MCP)
 
@@ -244,7 +244,9 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **Review works offline:** suggestions are kept on the device. Editing, confirming and dismissing are
     instant and sync in the background; anything the server refuses is undone and says why.
   - **One top bar for all apps**, in the colour of the app in use: tap the app's name to switch, the picture
-    for your profile, or the bell for notifications.
+    for your profile, or the bell for notifications. **MyTracker** leads home.
+  - **Your profile opens in the bar** from any screen, with sync, AI assistants, sessions and FAQ in one
+    place. It has no page of its own any more.
   - **Notifications from every app in one place:** AI suggestions, payments due, group and kitchen invites, a
     streak about to end, and My Plate's pre-prep reminder. They stay until dealt with.
   - Installing the app and new versions still show as messages above the menu, and stay there.
