@@ -34,12 +34,16 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** The deployed version when this build should be reloaded to get it, otherwise null. */
-export function useAvailableUpdate(): string | null {
+/**
+ * What's deployed when this build should be reloaded to get it, otherwise null. `version` is null
+ * when the changes came without a new version number.
+ */
+export function useAvailableUpdate(): { version: string | null } | null {
   const latest = useSyncExternalStore(subscribe, () => server)
   if (!latest) return null
   const match = matchVersions(BUILD, latest)
-  return match === 'update' || match === 'unsupported' ? latest.version : null
+  if (match !== 'update' && match !== 'unsupported') return null
+  return { version: latest.version === BUILD.version ? null : latest.version }
 }
 
 /** Checks each time the screen using it opens. */

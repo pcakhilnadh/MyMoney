@@ -248,6 +248,8 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **One page layout in every app:** the title, back button and actions sit in a bar that stays and shrinks as you
     scroll, a page's period, filter or total comes next, and the content lies on a rounded sheet. Transactions show
     their category with an icon. Home screens have no title: today's main figure stands there instead.
+  - **New version message** also appears for a deploy that keeps the version number: the app compares its commit id
+    with the server's.
   - **Pull to refresh:** every page stretches like a rubber band when a swipe reaches its top or bottom. At the top,
     pull past the limit and let go to reload the app.
   - **Review** adds every suggestion at once with **Add all**, or one from the list with its tick. Possible

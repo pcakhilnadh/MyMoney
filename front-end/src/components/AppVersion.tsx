@@ -25,7 +25,7 @@ export function AppVersion() {
       </span>
       {update && (
         <>
-          <span data-testid="server-version">Server v{update}</span>
+          {update.version && <span data-testid="server-version">Server v{update.version}</span>}
           <button
             type="button"
             onClick={() => void reloadToUpdate()}

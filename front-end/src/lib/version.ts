@@ -36,14 +36,17 @@ export function compareVersions(a: string, b: string): number {
 export type VersionMatch = 'same' | 'update' | 'ahead' | 'unsupported'
 
 /**
- * How this build stands against the server: the same, behind it (an update is waiting),
+ * How this build stands against the server: the same, behind it (an update is waiting, also when
+ * only the commit differs, as app and server are always deployed together),
  * ahead of it (the server hasn't been deployed yet), or speaking an API it no longer serves.
  */
 export function matchVersions(
-  build: Pick<typeof BUILD, 'version' | 'api'>,
-  server: Pick<ServerVersion, 'version' | 'apis'>,
+  build: Pick<typeof BUILD, 'version' | 'api' | 'commit'>,
+  server: Pick<ServerVersion, 'version' | 'apis' | 'commit'>,
 ): VersionMatch {
   if (!server.apis.includes(build.api)) return 'unsupported'
   const order = compareVersions(build.version, server.version)
-  return order === 0 ? 'same' : order < 0 ? 'update' : 'ahead'
+  if (order !== 0) return order < 0 ? 'update' : 'ahead'
+  // A server run on a developer's machine doesn't know its commit.
+  return build.commit && server.commit && build.commit !== server.commit ? 'update' : 'same'
 }

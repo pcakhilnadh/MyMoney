@@ -13,7 +13,7 @@ const CHECK_GAP_MS = 5 * 60_000
  * "Reload to update". It stays until the app is refreshed.
  */
 export function useUpdateToast(): ToastItem | null {
-  const version = useAvailableUpdate()
+  const update = useAvailableUpdate()
   const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
@@ -32,14 +32,16 @@ export function useUpdateToast(): ToastItem | null {
     }
   }, [])
 
-  if (!version) return null
+  if (!update) return null
 
   return {
     id: 'update',
     label: 'New version',
     icon: <CircleArrowUp size={18} />,
     title: 'New version available',
-    text: `Refresh to get version ${version}.`,
+    text: update.version
+      ? `Refresh to get version ${update.version}.`
+      : 'Refresh to get the latest changes.',
     permanent: true,
     button: {
       text: updating ? 'Updating…' : 'Refresh',
