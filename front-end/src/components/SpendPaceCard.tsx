@@ -117,7 +117,9 @@ export function SpendPaceCard({
         ? `You · ${fmt(spent)}`
         : `You · ${fmt(Math.abs(ahead))} ${ahead > 0 ? 'above pace' : 'below pace'}`
   const anchor = point.px > W * 0.7 ? 'end' : point.px < W * 0.2 ? 'start' : 'middle'
-  const idealY = budget !== null ? y((budget * (daysInMonth * 0.8)) / daysInMonth) : 0
+  // The label sits on whichever side of the chart the day shown isn't.
+  const idealAt = point.px > W * 0.5 ? 0.25 : 0.8
+  const idealY = budget !== null ? y(budget * idealAt) : 0
 
   // On a phone the picked day stays after lifting the finger, until something else is tapped.
   useEffect(() => {
@@ -244,7 +246,7 @@ export function SpendPaceCard({
                 stroke={IDEAL}
                 strokeDasharray="4 3"
               />
-              <text x={x(daysInMonth * 0.8)} y={idealY + 16} fontSize="10" fill="#9fb0ee">
+              <text x={x(daysInMonth * idealAt)} y={idealY + 16} fontSize="10" fill="#9fb0ee">
                 Ideal pace
               </text>
             </>

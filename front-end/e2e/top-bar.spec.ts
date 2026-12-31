@@ -183,7 +183,7 @@ test('the bell collects what every app has to tell', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible()
   await page.goto('/plate/today')
   await page.goto('/food/home')
-  await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Calories today' })).toBeVisible()
   // Each app makes its own database, a moment after the first screen.
   await page.waitForFunction(async () => {
     const names = (await indexedDB.databases()).map((item) => item.name)
@@ -344,7 +344,7 @@ test('the top bar stays at the top while the page scrolls', async ({ page }) => 
   await page.keyboard.press('Escape')
   expect(await page.evaluate(() => window.scrollY)).toBe(400)
   await page.goto('/money/home')
-  await expect(page.locator('.hero')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toBeVisible()
   await page.evaluate(() => window.scrollTo(0, 200))
   await page.screenshot({ path: test.info().outputPath('scrolled-money.png') })
 })

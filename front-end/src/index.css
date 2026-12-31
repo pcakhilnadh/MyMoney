@@ -225,18 +225,6 @@
     color: var(--destructive);
   }
   /* Today's hero: the app's red, lit warmly from the top corner. */
-  .pl-hero {
-    position: relative;
-    overflow: hidden;
-    border-radius: 24px;
-    color: #fff;
-    background:
-      radial-gradient(120% 90% at 100% 0%, rgba(255, 170, 140, 0.35), transparent 55%),
-      linear-gradient(150deg, #e3263a 0%, #b3122a 55%, #7d0c1f 100%);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.18),
-      0 24px 40px -24px rgba(237, 41, 57, 0.75);
-  }
   /* Raised: lit from above, a soft deep shadow below. The redesigned sheets use it. */
   .pl-raised {
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02));
@@ -1011,26 +999,6 @@ main[data-moves='bouncing'] {
       0 16px 36px -24px rgba(0, 0, 0, 0.9);
   }
   /* Hero card: glossy violet gradient with a sheen. */
-  .hero {
-    position: relative;
-    overflow: hidden;
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--primary) 42%, #0a0a0f) 0%,
-      color-mix(in srgb, var(--primary) 52%, #0a0a0f) 55%,
-      color-mix(in srgb, var(--primary) 62%, #0a0a0f) 100%
-    );
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.35),
-      0 18px 40px -14px color-mix(in srgb, var(--primary) 65%, transparent);
-  }
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(115deg, rgba(255, 255, 255, 0.22) 0%, transparent 38%);
-    pointer-events: none;
-  }
   @keyframes spending-overview-enter {
     from {
       opacity: 0;
@@ -1557,6 +1525,19 @@ main[data-moves='bouncing'] {
   position: relative;
   z-index: 3;
   padding: 4px 20px 20px;
+}
+/* A home screen's headline, straight on the waves. */
+.page-home {
+  background: radial-gradient(
+    110% 300px at 85% 0,
+    color-mix(in srgb, var(--primary) 26%, transparent),
+    transparent
+  );
+}
+.page-top {
+  position: relative;
+  min-height: 160px; /* Also while loading, so the sheet hardly moves. */
+  padding: 18px 20px 24px;
 }
 /* No z-index: the sheets and dialogs opened from inside it must cover the bars. */
 .page-sheet {

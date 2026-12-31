@@ -30,6 +30,9 @@ test('every titled screen has the same bar, and home screens have none', async (
     await page.goto(path)
     await expect(page.getByRole('main')).toBeVisible()
     await expect(bar).toHaveCount(0)
+    // The same waves and sheet as every other screen.
+    await expect(page.locator('main .page-waves')).toBeVisible()
+    await expect(page.locator('main .page-sheet')).toBeVisible()
   }
 })
 

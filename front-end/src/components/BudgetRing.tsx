@@ -76,7 +76,7 @@ export function BudgetRing({ ring, currency }: { ring: BudgetRingData; currency:
           </>
         ) : (
           <>
-            <p className="text-[8px] font-semibold tracking-[0.12em] text-white/60 uppercase">
+            <p className="text-[8px] font-semibold tracking-[0.12em] text-white/70 uppercase">
               Safe today
             </p>
             <p
@@ -87,14 +87,11 @@ export function BudgetRing({ ring, currency }: { ring: BudgetRingData; currency:
               {formatCompactMinor(safeToday ?? 0, currency)}
             </p>
             <p
-              className={`text-[9px] leading-tight ${overBudget ? 'font-semibold text-[#ffb3b8]' : 'text-white/60'}`}
+              className={`text-[9px] leading-tight ${overBudget ? 'font-semibold text-[#ffb3b8]' : 'text-white/70'}`}
             >
               {overBudget
                 ? `${formatCompactMinor(spent - budget, currency)} over budget`
                 : `${formatCompactMinor(Math.max(budget - spent, 0), currency)} left`}
-            </p>
-            <p className="mt-0.5 text-[9px] leading-tight text-white/50">
-              Budget {formatCompactMinor(budget, currency)}
             </p>
           </>
         )}
@@ -112,7 +109,7 @@ export function BudgetRingLegend({
 }) {
   if (segments.length === 0) return null
   return (
-    <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+    <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2 text-[12.5px]">
       {segments.map((segment) => (
         <li key={segment.name} className="flex min-w-0 items-center gap-1.5">
           <span
@@ -120,7 +117,7 @@ export function BudgetRingLegend({
             className="size-2 shrink-0 rounded-full"
             style={{ backgroundColor: segment.color }}
           />
-          <span className="max-w-[88px] truncate text-white/75">{segment.name}</span>
+          <span className="min-w-0 flex-1 truncate text-white/75">{segment.name}</span>
           <span className="money font-medium text-white">
             {formatCompactMinor(segment.value, currency)}
           </span>

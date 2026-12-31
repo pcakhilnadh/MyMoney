@@ -64,18 +64,8 @@ export function Field({
   )
 }
 
-export function Card({
-  children,
-  className = '',
-  hero = false,
-}: {
-  children: ReactNode
-  className?: string
-  hero?: boolean
-}) {
-  return (
-    <div className={cn('rounded-card p-5', hero ? 'hero' : 'surface', className)}>{children}</div>
-  )
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={cn('rounded-card p-5', 'surface', className)}>{children}</div>
 }
 
 export function Input({ className = '', ...p }: React.InputHTMLAttributes<HTMLInputElement>) {

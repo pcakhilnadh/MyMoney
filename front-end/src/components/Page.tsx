@@ -7,7 +7,7 @@ const SHRUNK_AT_PX = 64
 /**
  * The one layout of every titled screen in every app: a title bar that stays and shrinks as you
  * scroll, an optional summary, then the content on a rounded sheet. Home screens have no title
- * and don't use it. Styles: `.page` in index.css.
+ * and use `HomePage`. Styles: `.page` in index.css.
  */
 export function Page({
   title,
@@ -70,6 +70,29 @@ export function Page({
         </div>
       </header>
       {summary && <div className="page-summary">{summary}</div>}
+      <div className="page-sheet">{children}</div>
+    </div>
+  )
+}
+
+/**
+ * An app's home screen: the same waves and sheet, but the figure that matters most today stands
+ * where other screens have their title. `name` is only read out by screen readers.
+ */
+export function HomePage({
+  name,
+  top,
+  children,
+}: {
+  name: string
+  top?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <div className="page page-home">
+      <PageWaves />
+      <h1 className="sr-only">{name}</h1>
+      <div className="page-top">{top}</div>
       <div className="page-sheet">{children}</div>
     </div>
   )

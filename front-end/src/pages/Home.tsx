@@ -1,12 +1,12 @@
 import { txDay } from '@/lib/transaction-time'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { BarChartCard } from '@/components/kit'
 import { BudgetsCard } from '@/components/BudgetsCard'
 import { topBudgetRows } from '@/lib/budget-overview'
 import { DueAlerts } from '@/components/DueAlerts'
+import { HomePage } from '@/components/Page'
 import { RecentLedger } from '@/components/RecentLedger'
 import { SpendPaceCard } from '@/components/SpendPaceCard'
 import { computeSpendPace } from '@/lib/spend-pace'
@@ -108,67 +108,53 @@ export default function Home() {
   const budgetsPath = budgetMinor === null ? '/money/budgets' : '/money/budgets/allocate'
 
   return (
-    <div className="space-y-5">
-      <section
-        className="hero spending-overview cursor-pointer rounded-[26px] px-5 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        aria-labelledby="spending-overview-title"
-        role="link"
-        tabIndex={0}
-        onClick={() => navigate(budgetsPath)}
-        onKeyDown={(e) => {
-          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault()
-            navigate(budgetsPath)
-          }
-        }}
-      >
-        <div className="relative z-10">
+    <HomePage
+      name="Home"
+      top={
+        <section
+          className="spending-overview cursor-pointer rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary"
+          aria-labelledby="spending-overview-title"
+          role="link"
+          tabIndex={0}
+          onClick={() => navigate(budgetsPath)}
+          onKeyDown={(e) => {
+            if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault()
+              navigate(budgetsPath)
+            }
+          }}
+        >
           <div className="flex items-center justify-between gap-3">
-            <h2
-              id="spending-overview-title"
-              className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70"
-            >
+            <h2 id="spending-overview-title" className="label !text-white/70">
               Spending overview
             </h2>
-            <p className="text-xs font-medium text-white/65">{period.monthLabel}</p>
+            <p className="text-xs font-medium text-white/70">{period.monthLabel}</p>
           </div>
 
-          <div className="mt-3 grid grid-cols-[148px_minmax(0,1fr)] items-center gap-4">
-            <BudgetRing ring={ring} currency={currency} />
-            <div className="min-w-0 space-y-3">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-white/70">
-                  <Sun size={12} aria-hidden="true" />
-                  Spent today
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)_148px] items-center gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-white/75">Spent this month</p>
+              <p className="money mt-0.5 truncate text-[clamp(28px,9vw,36px)] leading-tight font-bold tracking-[-0.03em] text-white">
+                {formatCompactMinor(total, currency)}
+              </p>
+              {budgetMinor !== null && (
+                <p className="truncate text-[13px] text-white/70">
+                  of {formatCompactMinor(budgetMinor, currency)}
+                  {budgetMinor > 0 && ` · ${Math.round((total / budgetMinor) * 100)}%`}
                 </p>
-                <p className="money mt-0.5 truncate text-xl leading-tight font-bold tracking-tight text-white">
-                  {formatCompactMinor(todayTotal, currency)}
-                </p>
-              </div>
-              <span
-                aria-hidden="true"
-                className="block h-px bg-gradient-to-r from-white/25 via-white/10 to-white/0"
-              />
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-white/70">
-                  <CalendarDays size={12} aria-hidden="true" />
-                  Spent this month
-                </p>
-                <p className="money mt-0.5 truncate text-xl leading-tight font-bold tracking-tight text-white">
-                  {formatCompactMinor(total, currency)}
-                </p>
-                {budgetMinor !== null && (
-                  <p className="mt-0.5 truncate text-[11px] text-white/60">
-                    of {formatCompactMinor(budgetMinor, currency)} budget
-                    {budgetMinor > 0 && ` · ${Math.round((total / budgetMinor) * 100)}%`}
-                  </p>
-                )}
-              </div>
+              )}
+              <p className="mt-4 text-[13px] font-medium text-white/75">Spent today</p>
+              <p className="money truncate text-lg leading-tight font-semibold tracking-tight text-white">
+                {formatCompactMinor(todayTotal, currency)}
+              </p>
             </div>
+            <BudgetRing ring={ring} currency={currency} />
           </div>
           <BudgetRingLegend segments={ring.segments} currency={currency} />
-        </div>
-      </section>
+        </section>
+      }
+    >
+      <DueAlerts />
 
       {budgetMinor !== null && hasTxThisMonth && (
         <SpendPaceCard
@@ -196,8 +182,7 @@ export default function Home() {
           onNext: () => setPagesBack((n) => Math.max(n - 1, 0)),
         }}
       />
-      <DueAlerts />
       <RecentLedger />
-    </div>
+    </HomePage>
   )
 }

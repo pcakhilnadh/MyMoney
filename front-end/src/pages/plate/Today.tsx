@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, CircleCheck, Plus } from 'lucide-react'
+import { HomePage } from '@/components/Page'
 import { cn } from '@/lib/utils'
 import * as api from '@/plate/api'
 import { usePlate } from '@/plate/context'
@@ -57,10 +58,9 @@ export default function PlateToday() {
 
   if (!kitchens || !meals || !groceries) {
     return (
-      <div className="space-y-1">
-        <h1 className="sr-only">Today</h1>
+      <HomePage name="Today">
         <p className="text-sm text-muted-foreground">Loading your day…</p>
-      </div>
+      </HomePage>
     )
   }
 
@@ -81,9 +81,7 @@ export default function PlateToday() {
   const topCraving = sortIdeas(ideas ?? [], kitchens)[0]
 
   return (
-    <div className="space-y-5">
-      <Hero today={today} next={next} kitchens={kitchens} />
-
+    <HomePage name="Today" top={<UpNext today={today} next={next} kitchens={kitchens} />}>
       {shoppers.length > 0 && <ShoppingNow shoppers={shoppers} multiple={kitchens.length > 1} />}
 
       <PrepChecklist
@@ -106,13 +104,13 @@ export default function PlateToday() {
         cravings={ideas?.length ?? 0}
         topCraving={topCraving}
       />
-    </div>
+    </HomePage>
   )
 }
 
-// ─── Hero: what's next ───────────────────────────────────────────────────────────────────
+// ─── The top: what's next ───────────────────────────────────────────────────────────────────
 
-function Hero({
+function UpNext({
   today,
   next,
   kitchens,
@@ -127,40 +125,48 @@ function Hero({
   const sides = next.meal && sidesText(next.meal)
 
   return (
-    <section aria-label="Up next" className="pl-hero p-5">
-      <h1 className="flex items-center gap-2 text-[12px] font-bold tracking-[0.1em] text-white/80 uppercase">
-        <span aria-hidden="true">{SLOT_EMOJI[next.slot]}</span> Up next · {when}
-      </h1>
-      {next.meal ? (
-        <button
-          type="button"
-          onClick={() => open({ kind: 'meal', meal: next.meal })}
-          className="mt-2 block w-full text-left"
-        >
-          <span className="block text-[24px] leading-snug font-bold">{next.meal.title}</span>
-          {sides && <span className="block text-sm text-white/75">{sides}</span>}
-          <span className="mt-3.5 flex flex-wrap items-center gap-2">
-            <CookChip meal={next.meal} />
-            {kitchen && kitchens.length > 1 && <KitchenChip kitchen={kitchen} />}
-            <span className="pl-chip">
-              🍽️ {next.meal.attendees.length + next.meal.guest_count} eating
-            </span>
-          </span>
-        </button>
-      ) : (
-        <div className="mt-2 space-y-3.5">
-          <p className="text-[24px] leading-snug font-bold">
-            What’s for {SLOT_LABEL[next.slot].toLowerCase()}?
-          </p>
+    <section aria-label="Up next" className="flex items-start gap-4 text-white">
+      <span
+        aria-hidden="true"
+        className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-white/[0.09] text-[28px] ring-1 ring-white/10"
+      >
+        {SLOT_EMOJI[next.slot]}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[13px] font-medium text-white/75">Up next · {when}</h2>
+        {next.meal ? (
           <button
             type="button"
-            onClick={() => open({ kind: 'meal', date: next.date, slot: next.slot })}
-            className="pl-btn h-11 rounded-full bg-white px-5 text-sm text-[#b3122a] hover:brightness-95"
+            onClick={() => open({ kind: 'meal', meal: next.meal })}
+            className="mt-0.5 block w-full text-left"
           >
-            <Plus size={16} /> Plan {SLOT_LABEL[next.slot].toLowerCase()}
+            <span className="block text-[30px] leading-[1.15] font-bold tracking-[-0.03em]">
+              {next.meal.title}
+            </span>
+            {sides && <span className="mt-1 block text-[15px] text-white/75">{sides}</span>}
+            <span className="mt-3.5 flex flex-wrap items-center gap-2">
+              <CookChip meal={next.meal} />
+              {kitchen && kitchens.length > 1 && <KitchenChip kitchen={kitchen} />}
+              <span className="pl-chip">
+                🍽️ {next.meal.attendees.length + next.meal.guest_count} eating
+              </span>
+            </span>
           </button>
-        </div>
-      )}
+        ) : (
+          <div className="mt-0.5 space-y-4">
+            <p className="text-[28px] leading-[1.15] font-bold tracking-[-0.03em]">
+              What’s for {SLOT_LABEL[next.slot].toLowerCase()}?
+            </p>
+            <button
+              type="button"
+              onClick={() => open({ kind: 'meal', date: next.date, slot: next.slot })}
+              className="pl-btn pl-btn-primary h-11 rounded-full px-5 text-sm"
+            >
+              <Plus size={16} /> Plan {SLOT_LABEL[next.slot].toLowerCase()}
+            </button>
+          </div>
+        )}
+      </div>
     </section>
   )
 }
@@ -493,16 +499,11 @@ function PrepChecklist({
   if (progress.total === 0) {
     // Nothing to do: a quiet, greyed-out line instead of a full card.
     return (
-      <section
-        aria-labelledby="prep-title"
-        className="pl-card flex items-center justify-between gap-2 px-4 py-3 opacity-60"
-      >
-        <h2
-          id="prep-title"
-          className="text-xs font-bold tracking-[0.08em] text-muted-foreground uppercase"
-        >
+      <section aria-labelledby="prep-title" className="flex items-center gap-2">
+        <h2 id="prep-title" className="sr-only">
           Pre-prep checklist
         </h2>
+        <CircleCheck size={16} className="shrink-0 text-[#4cc38a]" aria-hidden="true" />
         <p className="text-[13px] text-muted-foreground">Nothing to prep for tomorrow</p>
       </section>
     )

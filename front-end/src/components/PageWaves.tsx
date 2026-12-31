@@ -49,7 +49,7 @@ export function PageWaves() {
     let last = 0
     const tick = (now: number) => {
       // 25 times a second is enough for a slow drift, and none are needed once it's scrolled off.
-      if (now - last > 40 && window.scrollY < 200) {
+      if (now - last > 40 && window.scrollY < HEIGHT) {
         last = now
         draw(g, width, color, now / 1000)
       }

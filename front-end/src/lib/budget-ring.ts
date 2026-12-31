@@ -1,7 +1,7 @@
 import { txDay } from './transaction-time'
 import type { Category, Transaction } from '@/db/types'
 
-export const RING_COLORS = ['#f5ae4b', '#b69dff', '#5ce0ff', '#94b0ff', '#18265c']
+export const RING_COLORS = ['#f5ae4b', '#b69dff', '#5ce0ff', '#94b0ff', '#8790ad']
 const MAX_SEGMENTS = RING_COLORS.length
 
 export interface RingSegment {

@@ -38,7 +38,7 @@ export function MealRows({
   home?: boolean
 }) {
   return (
-    <div className="space-y-2">
+    <div className={home ? undefined : 'space-y-2'}>
       {meals.map((meal) => {
         const items = entries.filter((entry) => entry.meal === meal)
         const Icon = icons[meal]
@@ -46,10 +46,14 @@ export function MealRows({
           <Link
             key={meal}
             to={`/food/add?date=${date}&meal=${meal}`}
-            className={`food-panel flex items-center gap-3 ${home ? 'px-3 py-[9px]' : 'p-3'} ${items.length ? '' : 'border-dashed'} ${home && !items.length ? '!border-[#4a7a69] !bg-transparent' : ''}`}
+            className={
+              home
+                ? 'page-row text-white'
+                : `food-panel flex items-center gap-3 p-3 ${items.length ? '' : 'border-dashed'}`
+            }
           >
             <span
-              className={`flex size-10 shrink-0 items-center justify-center bg-[#1a2824] ${home ? `rounded-[14px] border border-[#365a50] ${meal === 'snacks' ? 'text-[#8de3b0]' : meal === 'dinner' ? 'text-[#c9d6ff]' : 'text-[#ffd479]'}` : 'rounded-xl text-[#ffd479]'}`}
+              className={`flex size-10 shrink-0 items-center justify-center ${home ? `rounded-[13px] bg-white/[0.07] ${meal === 'snacks' ? 'text-[#8de3b0]' : meal === 'dinner' ? 'text-[#c9d6ff]' : 'text-[#ffd479]'}` : 'rounded-xl bg-[#1a2824] text-[#ffd479]'}`}
             >
               <Icon size={home ? 18 : 19} />
             </span>

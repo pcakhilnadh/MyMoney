@@ -1,10 +1,10 @@
 import { txDay } from '@/lib/transaction-time'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Card } from '@/components/kit'
 import { TYPE_STYLE } from '@/components/TransactionList'
 import { db } from '@/db/db'
 import { transactionsRepo } from '@/db/repos'
+import { categoryIcon } from '@/lib/category-icon'
 import { formatMinor } from '@/lib/money'
 import { useCurrency } from '@/money/CurrencyContext'
 
@@ -31,55 +31,52 @@ export function RecentLedger() {
   const now = new Date()
 
   return (
-    <Card className="space-y-1 !px-0 !py-3">
-      <div className="flex items-center justify-between gap-3 px-4 pb-1">
-        <h2 className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground uppercase">
-          Recent
-        </h2>
+    <section>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="label">Recent</h2>
         <Link
           to="/money/transactions"
           aria-label="View all transactions"
-          className="text-xs font-semibold text-primary"
+          className="flex min-h-9 items-center text-[13px] font-semibold text-primary"
         >
           View all
         </Link>
       </div>
 
       {recent.length === 0 ? (
-        <p className="px-4 py-3 text-xs text-muted-foreground">
+        <p className="py-3 text-[13px] text-muted-foreground">
           No transactions yet. Tap + to add your first one.
         </p>
       ) : (
         <ul>
           {recent.map((transaction) => {
             const kind = TYPE_STYLE[transaction.transaction_type]
-            const { Icon } = kind
-            const category = transaction.category_id
-              ? categoryName.get(transaction.category_id)
-              : null
+            const category = categoryName.get(transaction.category_id ?? '')
+            const CategoryIcon = categoryIcon(category, transaction.transaction_type)
             return (
-              <li key={transaction.id}>
+              <li key={transaction.id} className="border-b border-white/[0.06] last:border-b-0">
                 <button
                   type="button"
                   aria-label={`${kind.label}: ${transaction.title}, ${formatMinor(transaction.amount_minor, currency)}`}
                   onClick={() => navigate('/money/transactions', { state: { from: pathname } })}
-                  className="flex w-full min-w-0 items-center gap-3 px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                  className="page-row"
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`flex size-8 shrink-0 items-center justify-center rounded-full ${kind.surface} ${kind.color}`}
-                  >
-                    <Icon size={15} strokeWidth={2.2} />
+                  <span aria-hidden="true" className="page-tile">
+                    <CategoryIcon size={19} strokeWidth={1.9} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{transaction.title}</span>
-                    <span className="block truncate text-[11px] text-muted-foreground">
+                    <span className="block truncate text-[15px] font-medium">
+                      {transaction.title}
+                    </span>
+                    <span className="block truncate text-[12.5px] text-muted-foreground">
                       {[category, dayLabel(transaction.transaction_date, now)]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
                   </span>
-                  <span className={`money shrink-0 text-sm font-semibold ${kind.color}`}>
+                  <span
+                    className={`money shrink-0 text-[15px] font-semibold ${transaction.transaction_type === 'expense' ? '' : kind.color}`}
+                  >
                     {kind.prefix}
                     {formatMinor(transaction.amount_minor, currency)}
                   </span>
@@ -89,7 +86,6 @@ export function RecentLedger() {
           })}
         </ul>
       )}
-
-    </Card>
+    </section>
   )
 }
