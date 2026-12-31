@@ -31,3 +31,12 @@ export interface Match {
     food_type: FoodType
   }
 }
+
+/**
+ * Calories from the nutrients that give them: 4 kcal per gram of protein and carbs, 9 of fat.
+ * Null until all three are known, since a missing one would make a food look lighter than it is.
+ */
+export function caloriesFrom(protein?: string, carbs?: string, fat?: string): number | null {
+  if (!protein || !carbs || !fat) return null
+  return Math.round((Number(protein) * 4 + Number(carbs) * 4 + Number(fat) * 9) * 10) / 10
+}

@@ -73,6 +73,8 @@ test('a new version is announced on every screen for as long as the profile offe
   await page.getByRole('link', { name: /Testimony & feedback/ }).click()
   await expect(page).toHaveURL(/\/personal\/feedback$/)
   await expect(message).toBeVisible()
+  // The message moves once the form is there.
+  await expect(page.locator('form.personal-fixed-action')).toBeVisible()
   await clear(message, page.locator('form.personal-fixed-action'))
   await clear(message, page.getByRole('main').getByRole('heading').first())
   await page.screenshot({ path: test.info().outputPath('update-profile-feedback.png') })

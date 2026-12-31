@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Check, Loader2, ScanLine, Search, Sparkles, X } from 'lucide-react'
+import { Check, Loader2, Plus, ScanLine, Search, Sparkles, X } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { api } from '@/auth/api'
 import { Button, PageHeader } from '@/components/kit'
 import { ImageCapture } from '@/components/kit/ImageCapture'
+import { CreateFood } from '@/food/CreateFood'
 import FoodReviewScan, { type ScanItem } from '@/food/FoodReviewScan'
 import { encodeImage } from '@/food/image'
 import { MealPortionCard } from '@/food/MealPortionCard'
@@ -28,6 +29,7 @@ export default function FoodLog() {
   const [portions, setPortions] = useState<Portion[]>([])
   const [scanItems, setScanItems] = useState<ScanItem[] | null>(null)
   const [scanUnavailable, setScanUnavailable] = useState(false)
+  const [creating, setCreating] = useState(false)
   const requestId = useRef(0)
 
   async function search(event: FormEvent<HTMLFormElement>) {
@@ -190,7 +192,7 @@ export default function FoodLog() {
             )}
             {status === 'done' && results.length === 0 && (
               <p className="rounded-2xl bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
-                No foods found. Try another search.
+                No foods found. Try another search, or add it as a new food.
               </p>
             )}
             {status === 'done' && results.length > 0 && (
@@ -234,7 +236,34 @@ export default function FoodLog() {
               </div>
             )}
           </div>
+          {status === 'done' && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => setCreating(true)}
+            >
+              <Plus size={16} aria-hidden="true" />
+              {results.length === 0 ? 'Add new food' : 'Not listed? Add new food'}
+            </Button>
+          )}
         </section>
+      )}
+
+      {creating && (
+        <CreateFood
+          token={token ?? ''}
+          initialValues={{ name: query.trim() }}
+          onClose={() => setCreating(false)}
+          onCreated={(food) => {
+            setCreating(false)
+            setResults((current) => [food, ...current])
+            setPortions((current) => [
+              ...current,
+              { food, amount: '100', unit: 'g', baseAmount: 100 },
+            ])
+          }}
+        />
       )}
 
       {portions.length > 0 && (

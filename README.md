@@ -247,6 +247,9 @@ The browser tests use fake sign-ins against a test-only server; they never touch
     for your profile, or the bell for notifications. **MyTracker** leads home. It stays
     in place while you scroll.
   - **AI assistants can no longer suggest deleting a transaction.** Delete it in the app instead.
+  - **Add a missing food:** when a search in My Food doesn't find it, add it to the shared catalogue with its
+    name, category and food type. Nutrition is optional, and calories left empty are calculated from protein,
+    carbs and fat.
   - **My Food and My Plate are open to everyone**, on the free plan too. Run `uv run alembic upgrade head` to
     apply it to an existing database.
   - **Your profile opens in the bar** from any screen, with sync, AI assistants, sessions and FAQ in one

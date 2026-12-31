@@ -606,3 +606,108 @@ test('food search reports empty and failed searches', async ({ page }) => {
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('Unable to search foods. Check your connection and try again.')
 })
+
+test('a food that search cannot find is added with what the catalogue requires', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
+  await page.route('**/auth/me', (route) =>
+    route.fulfill({ json: { role: 'member', plan: 'free', entitlements: ['money', 'food', 'plate'] } }),
+  )
+  await page.route('**/food/catalog?*', (route) =>
+    route.fulfill({ json: route.request().url().includes('egg') ? [{ id: 'egg', name: 'Egg' }] : [] }),
+  )
+  const sent: Record<string, unknown>[] = []
+  let online = false
+  await page.route('**/food/catalog', async (route) => {
+    if (!online) return route.abort()
+    const body = route.request().postDataJSON() as Record<string, unknown>
+    sent.push(body)
+    await route.fulfill({ status: 201, json: { id: `new-${sent.length}`, ...body } })
+  })
+  await fakeSignIn(page)
+  await page.goto('/food/add')
+  const search = async (name: string) => {
+    await page.getByRole('searchbox', { name: 'Search foods' }).fill(name)
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+  }
+  // Offered beside results too, since they may not be the food that was meant.
+  await search('egg')
+  await page.getByRole('button', { name: 'Egg', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Not listed? Add new food' })).toBeVisible()
+
+  await search('Kappa biriyani')
+  await expect(page.getByText('No foods found.')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('not-found.png') })
+  await page.getByRole('button', { name: 'Add new food' }).click()
+  const form = page.getByRole('dialog', { name: 'Create food' })
+  const save = form.getByRole('button', { name: 'Save food' })
+  await expect(form.getByLabel('Food name', { exact: true })).toHaveValue('Kappa biriyani')
+  await page.screenshot({ path: info.outputPath('form.png') })
+
+  // Nothing is chosen for them, and nothing is sent until all three are there.
+  const category = form.getByLabel('Category')
+  const type = form.getByLabel('Food type')
+  await expect(category).toHaveValue('')
+  await expect(type).toHaveValue('')
+  online = true
+  await save.click()
+  await category.selectOption('grain')
+  await save.click()
+  await type.selectOption('processed')
+  await form.getByLabel('Food name', { exact: true }).fill('   ')
+  await save.click()
+  await expect(form.getByRole('alert')).toHaveText('Enter a food name.')
+  expect(sent).toEqual([])
+
+  // Without a connection it says so and keeps what was typed.
+  online = false
+  await form.getByLabel('Food name', { exact: true }).fill('Kappa biriyani')
+  // Calories follow from protein, carbs and fat once all three are there, unless typed.
+  const calories = form.getByLabel('Calories per 100 g')
+  await form.getByLabel('Protein (g) per 100 g').fill('3')
+  await form.getByLabel('Carbs (g) per 100 g').fill('28')
+  await expect(calories).not.toHaveAttribute('placeholder')
+  await form.getByLabel('Fat (g) per 100 g').fill('4')
+  await expect(calories).toHaveAttribute('placeholder', '160 (calculated)')
+  await page.screenshot({ path: info.outputPath('calculated.png') })
+  await save.click()
+  await expect(form.getByRole('alert')).toContainText('Check your connection')
+  online = true
+  await save.click()
+  await expect(form).toBeHidden()
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject({
+    base_food_name: 'Kappa biriyani',
+    category: 'grain',
+    food_type: 'processed',
+    calories_100g: 160,
+    protein_100g: 3,
+    carbs_100g: 28,
+    fat_100g: 4,
+    fiber_100g: null,
+  })
+
+  // It joins the meal, next to what was already in it.
+  await expect(page.getByRole('button', { name: 'Kappa biriyani', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Save meal · 2 items' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('added.png') })
+  // Calories that were typed are kept as they are.
+  await search('Puttu')
+  await page.getByRole('button', { name: 'Add new food' }).click()
+  await category.selectOption('grain')
+  await type.selectOption('processed')
+  for (const name of ['Protein (g)', 'Carbs (g)', 'Fat (g)']) await form.getByLabel(`${name} per 100 g`).fill('10')
+  await calories.fill('150')
+  await save.click()
+  await expect(form).toBeHidden()
+  expect(sent[1]).toMatchObject({ base_food_name: 'Puttu', calories_100g: 150 })
+
+  // Logging asks for no calories: they come from the weight.
+  await expect(page.getByLabel(/calories/i)).toHaveCount(0)
+  await page.getByRole('spinbutton', { name: 'Amount for Kappa biriyani' }).fill('250')
+  await page.getByRole('button', { name: 'Save meal · 3 items' }).click()
+  await expect
+    .poll(async () => (await readMealLogs(page, 'myfood-1')).find((log) => log.food_id === 'new-1')?.calories)
+    .toBe(400)
+})

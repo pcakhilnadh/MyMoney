@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { api } from '@/auth/api'
 import { Button } from '@/components/kit'
-import { categories, type Category, type FoodType, type Match } from './catalog'
+import { caloriesFrom, categories, type Category, type FoodType, type Match } from './catalog'
 import { encodeImage } from './image'
 
 const fieldClass = 'field w-full rounded-xl px-3 py-2'
@@ -41,14 +41,15 @@ export function CreateFood({
   const [name, setName] = useState(initialValues?.name ?? '')
   const [aliases, setAliases] = useState(initialValues?.aliases ?? '')
   const [description, setDescription] = useState(initialValues?.description ?? '')
-  const [category, setCategory] = useState<Category>(initialValues?.category ?? 'base_food')
-  const [foodType, setFoodType] = useState<FoodType>(initialValues?.foodType ?? 'raw')
+  const [category, setCategory] = useState<Category | ''>(initialValues?.category ?? '')
+  const [foodType, setFoodType] = useState<FoodType | ''>(initialValues?.foodType ?? '')
   const [nutrition, setNutrition] = useState<Partial<Record<NutritionKey, string>>>(
     () => initialValues?.nutrition ?? {},
   )
   const [image, setImage] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const calculated = caloriesFrom(nutrition.protein_100g, nutrition.carbs_100g, nutrition.fat_100g)
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
@@ -57,6 +58,10 @@ export function CreateFood({
     event.preventDefault()
     if (!name.trim()) {
       setError('Enter a food name.')
+      return
+    }
+    if (!category || !foodType) {
+      setError('Choose a category and a food type.')
       return
     }
     setBusy(true)
@@ -72,6 +77,7 @@ export function CreateFood({
       for (const [key] of nutritionFields) {
         body[key] = nutrition[key] ? Number(nutrition[key]) : null
       }
+      body.calories_100g ??= calculated
       if (image) body.image = await encodeImage(image)
       const created = await api<{
         id: string
@@ -105,7 +111,10 @@ export function CreateFood({
     } catch (reason) {
       console.error('Unable to create food', reason)
       setError(
-        reason instanceof Error ? reason.message : 'Unable to create food. Please try again.',
+        // What fetch throws when the server can't be reached.
+        reason instanceof Error && !(reason instanceof TypeError)
+          ? reason.message
+          : 'Unable to save this food. Check your connection and try again.',
       )
     } finally {
       setBusy(false)
@@ -129,8 +138,11 @@ export function CreateFood({
             <X size={20} />
           </button>
         </div>
+        <p className="text-xs text-muted-foreground">
+          It joins the shared food catalogue, so everyone using My Food can find it.
+        </p>
         <label className="block space-y-1 text-sm">
-          Food name{' '}
+          Food name <Required />
           <input
             className={fieldClass}
             value={name}
@@ -139,6 +151,63 @@ export function CreateFood({
             required
           />
         </label>
+        <label className="block space-y-1 text-sm">
+          Category <Required />
+          <select
+            className={fieldClass}
+            value={category}
+            onChange={(e) => setCategory(e.target.value as Category)}
+            required
+          >
+            <option value="" disabled>
+              Choose a category
+            </option>
+            {categories.map((value) => (
+              <option key={value} value={value}>
+                {value.replace('_', ' ')}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1 text-sm">
+          Food type <Required />
+          <select
+            className={fieldClass}
+            value={foodType}
+            onChange={(e) => setFoodType(e.target.value as FoodType)}
+            required
+          >
+            <option value="" disabled>
+              Choose a food type
+            </option>
+            <option value="raw">Raw</option>
+            <option value="processed">Processed</option>
+          </select>
+        </label>
+        <p className="border-t border-border pt-4 text-xs text-muted-foreground">
+          The rest is optional. Leave calories empty to have them calculated from protein, carbs and
+          fat. With neither, the food adds no calories to your day.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {nutritionFields.map(([key, label]) => (
+            <label key={key} className="block space-y-1 text-sm">
+              {label} per 100 g{' '}
+              <input
+                className={fieldClass}
+                type="number"
+                min="0"
+                step="any"
+                placeholder={
+                  key === 'calories_100g' && calculated !== null
+                    ? `${calculated} (calculated)`
+                    : undefined
+                }
+                value={nutrition[key] ?? ''}
+                onChange={(e) => setNutrition({ ...nutrition, [key]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
         <label className="block space-y-1 text-sm">
           Regional names (comma-separated){' '}
           <input
@@ -157,46 +226,6 @@ export function CreateFood({
             maxLength={2000}
           />
         </label>
-        <label className="block space-y-1 text-sm">
-          Category{' '}
-          <select
-            className={fieldClass}
-            value={category}
-            onChange={(e) => setCategory(e.target.value as Category)}
-          >
-            {categories.map((value) => (
-              <option key={value} value={value}>
-                {value.replace('_', ' ')}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block space-y-1 text-sm">
-          Food type{' '}
-          <select
-            className={fieldClass}
-            value={foodType}
-            onChange={(e) => setFoodType(e.target.value as FoodType)}
-          >
-            <option value="raw">Raw</option>
-            <option value="processed">Processed</option>
-          </select>
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          {nutritionFields.map(([key, label]) => (
-            <label key={key} className="block space-y-1 text-sm">
-              {label} per 100 g{' '}
-              <input
-                className={fieldClass}
-                type="number"
-                min="0"
-                step="any"
-                value={nutrition[key] ?? ''}
-                onChange={(e) => setNutrition({ ...nutrition, [key]: e.target.value })}
-              />
-            </label>
-          ))}
-        </div>
         <label className="block space-y-1 text-sm">
           Food image (optional){' '}
           <input
@@ -217,4 +246,9 @@ export function CreateFood({
       </form>
     </dialog>
   )
+}
+
+/** A star that is drawn, not text, so it is not read out as part of the label. */
+function Required() {
+  return <span aria-hidden="true" className="text-destructive after:content-['*']" />
 }
