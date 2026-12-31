@@ -3,6 +3,29 @@ import { BackButton, type BackTarget } from '@/nav/BackButton'
 import { PageWaves } from './PageWaves'
 
 const SHRUNK_AT_PX = 64
+/** The sheet's corner radius in index.css. */
+const CORNER_PX = 26
+
+/** Tells the styles how far the page is scrolled, and when its sheet has reached the bar. */
+function useFollowScroll() {
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const page = root.current!
+    const corners = page.querySelector('.page-corners')!
+    const sheet = page.querySelector('.page-sheet')!
+    const follow = () => {
+      const shrunk = Math.max(0, Math.min(1, window.scrollY / SHRUNK_AT_PX))
+      page.style.setProperty('--shrunk', String(shrunk))
+      // The corners stop near the bar while the sheet goes on under them.
+      const edge = corners.getBoundingClientRect().bottom - CORNER_PX
+      page.toggleAttribute('data-docked', edge - sheet.getBoundingClientRect().top > 0.5)
+    }
+    follow()
+    window.addEventListener('scroll', follow, { passive: true })
+    return () => window.removeEventListener('scroll', follow)
+  }, [])
+  return root
+}
 
 /**
  * The one layout of every titled screen in every app: a title bar that stays and shrinks as you
@@ -33,16 +56,7 @@ export function Page({
   summary?: ReactNode
   children: ReactNode
 }) {
-  const root = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const follow = () => {
-      const shrunk = Math.max(0, Math.min(1, window.scrollY / SHRUNK_AT_PX))
-      root.current?.style.setProperty('--shrunk', String(shrunk))
-    }
-    follow()
-    window.addEventListener('scroll', follow, { passive: true })
-    return () => window.removeEventListener('scroll', follow)
-  }, [])
+  const root = useFollowScroll()
 
   return (
     <div ref={root} className="page">
@@ -70,6 +84,7 @@ export function Page({
         </div>
       </header>
       {summary && <div className="page-summary">{summary}</div>}
+      <div aria-hidden="true" className="page-corners" />
       <div className="page-sheet">{children}</div>
     </div>
   )
@@ -77,7 +92,7 @@ export function Page({
 
 /**
  * An app's home screen: the same waves and sheet, but the figure that matters most today stands
- * where other screens have their title. `name` is only read out by screen readers.
+ * where other screens have their title, and stays there while the sheet slides over it. `name` is only read out by screen readers.
  */
 export function HomePage({
   name,
@@ -88,11 +103,15 @@ export function HomePage({
   top?: ReactNode
   children: ReactNode
 }) {
+  const root = useFollowScroll()
   return (
-    <div className="page page-home">
-      <PageWaves />
+    <div ref={root} className="page page-home">
       <h1 className="sr-only">{name}</h1>
-      <div className="page-top">{top}</div>
+      <div className="page-top">
+        <PageWaves />
+        <div className="relative">{top}</div>
+      </div>
+      <div aria-hidden="true" className="page-corners" />
       <div className="page-sheet">{children}</div>
     </div>
   )

@@ -1387,6 +1387,7 @@ main[data-moves='bouncing'] {
   --shrunk: 0; /* 0 at the top, 1 once scrolled */
   --bar: calc(82px - 22px * var(--shrunk));
   --sheet: color-mix(in srgb, var(--connected-surface-color) 36%, #07090e);
+  --bar-color: color-mix(in srgb, var(--connected-surface-color) 80%, #07090e);
   --soft: color-mix(in srgb, var(--primary) 45%, #ffffff);
   position: relative;
   display: flex;
@@ -1419,11 +1420,11 @@ main[data-moves='bouncing'] {
 .page-bar::before {
   content: '';
   position: absolute;
-  inset: 0 0 auto;
-  height: var(--bar);
+  inset: -2px 0 auto; /* Reaches under the app's own bar, so nothing peeks through. */
+  height: calc(var(--bar) + 2px);
   /* Solid before the content reaches it. */
   opacity: calc(5 * var(--shrunk));
-  background: color-mix(in srgb, var(--connected-surface-color) 80%, #07090e);
+  background: var(--bar-color);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.08),
     0 14px 24px -14px rgba(0, 0, 0, 0.8);
@@ -1531,7 +1532,7 @@ main[data-moves='bouncing'] {
 }
 /* A home screen's headline, straight on the waves. */
 .page-home {
-  background: radial-gradient(
+  --home-glow: radial-gradient(
     110% 300px at 85% 0,
     color-mix(in srgb, var(--primary) 26%, transparent),
     transparent
@@ -1539,8 +1540,20 @@ main[data-moves='bouncing'] {
 }
 .page-top {
   position: relative;
-  min-height: 160px; /* Also while loading, so the sheet hardly moves. */
-  padding: 18px 20px 24px;
+  min-height: 186px; /* Also while loading, so the sheet hardly moves. */
+  padding: 18px 20px 50px;
+  background: var(--home-glow);
+}
+/* It stays, and the sheet slides over it. On a very low screen it scrolls along, or its lower
+   part could never be reached. */
+@media (min-height: 560px) {
+  .page-top {
+    position: sticky;
+    top: var(--top-bar-height);
+  }
+}
+.page-home .page-waves {
+  opacity: 1;
 }
 /* No z-index: the sheets and dialogs opened from inside it must cover the bars. */
 .page-sheet {
@@ -1552,6 +1565,58 @@ main[data-moves='bouncing'] {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     0 -18px 40px -22px rgba(0, 0, 0, 0.7);
+}
+/* The sheet stops a little below the bar: from there this keeps its round edge in place, and the
+   content scrolls on beneath it. */
+.page-corners {
+  --gap: calc(10px * var(--shrunk));
+  position: sticky;
+  top: calc(var(--top-bar-height) + var(--bar));
+  z-index: 8;
+  flex-shrink: 0;
+  height: calc(26px + var(--gap));
+  margin: calc(-1 * var(--gap)) 0 -26px;
+  visibility: hidden;
+  opacity: calc(5 * var(--shrunk));
+  pointer-events: none;
+}
+.page-corners::before,
+.page-corners::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.page-corners::before {
+  top: -2px; /* Reaches under the bar, so nothing peeks through where they meet. */
+  --corner: transparent 25.5px, #000 26px;
+  --cut:
+    linear-gradient(#000, #000) top / 100% calc(var(--gap) + 2px) no-repeat,
+    radial-gradient(circle at 100% 100%, var(--corner)) 0 100% / 26px 26px no-repeat,
+    radial-gradient(circle at 0 100%, var(--corner)) 100% 100% / 26px 26px no-repeat;
+  background: var(--bar-color);
+  -webkit-mask: var(--cut);
+  mask: var(--cut);
+}
+.page-corners::after {
+  top: var(--gap);
+  border-radius: 26px 26px 0 0;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
+}
+.page[data-docked] > .page-corners {
+  visibility: visible;
+}
+.page[data-docked] > .page-bar::before {
+  box-shadow: none;
+}
+.page-home > .page-corners {
+  --gap: 10px;
+  top: var(--top-bar-height);
+  margin-top: -36px;
+  opacity: 1;
+}
+/* The same light as the top it stands on. */
+.page-home > .page-corners::before {
+  background: var(--home-glow), var(--connected-surface-color);
 }
 .page-sheet > * + * {
   margin-top: 16px;
