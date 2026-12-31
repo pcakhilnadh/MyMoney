@@ -91,8 +91,8 @@ export function BottomBar({ app }: { app: AppId }) {
           <Link
             to={to}
             aria-current={isUnder(pathname, to) ? 'page' : undefined}
-            className={`flex w-16 max-w-full flex-col items-center gap-0.5 rounded-2xl px-1 py-1.5 text-[11px] font-medium whitespace-nowrap text-primary transition-colors ${
-              isUnder(pathname, to) ? 'bg-primary/20 ring-1 ring-primary/30' : ''
+            className={`flex w-full flex-col items-center justify-center gap-0.5 self-stretch px-1 text-[11px] font-medium whitespace-nowrap text-primary transition-colors ${
+              isUnder(pathname, to) ? 'bg-primary/20' : ''
             }`}
           >
             <span className="relative">

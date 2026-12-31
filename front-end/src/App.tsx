@@ -23,6 +23,7 @@ import Welcome, { BreathingScreen } from './pages/Welcome'
 import Settings from './pages/Settings'
 import CurrencySettings from './pages/CurrencySettings'
 import Layout from './components/Layout'
+import PublicLayout from './components/PublicLayout'
 import { lastHome } from './components/apps'
 import { AppToasts } from './components/AppToasts'
 import AccountDetail from './pages/AccountDetail'
@@ -73,11 +74,13 @@ export default function App() {
         <AppToasts />
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/mcp" element={<Mcp />} />
+          <Route element={<PublicLayout />}>
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/mcp" element={<Mcp />} />
+            <Route path="/delete-account" element={<DeleteAccount />} />
+          </Route>
           {/* Its first address. */}
           <Route path="/connectors" element={<Navigate to="/mcp" replace />} />
-          <Route path="/delete-account" element={<DeleteAccount />} />
           <Route element={<Protected />}>
             <Route index element={<Navigate to="/money/home" replace />} />
             <Route path="/welcome" element={<Welcome />} />

@@ -52,12 +52,7 @@ test('the bar opens to switch apps, in the colour of each', async ({ page }) => 
   await switcher.click()
   await expect(switcher).toHaveCSS('background-color', picked)
   await expect(bell).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
-  // It is a square block as tall as the bar.
-  await expect(switcher).toHaveCSS('height', '68px')
-  await expect(switcher).toHaveCSS('border-radius', '0px')
   await bell.click()
-  await expect(bell).toHaveCSS('height', '68px')
-  await expect(bell).toHaveCSS('border-radius', '0px')
   await page.keyboard.press('Escape')
   await expect(bell).toHaveAttribute('aria-expanded', 'false')
 
@@ -345,6 +340,12 @@ test('both bars keep one height in every app', async ({ page }) => {
       })
     })
     expect(fits, path).toBe(true)
+    // The current tab is a square block that fills its fifth of the bar.
+    const tab = page.locator('.bottom-nav a[aria-current="page"]')
+    await expect(tab).toHaveCSS('border-radius', '0px')
+    const { width, height } = (await tab.boundingBox())!
+    expect([width, height], path).toEqual([78, 63]) // below the bar's 1px line
+    await page.screenshot({ path: test.info().outputPath(`tab-${path.replaceAll('/', '-')}.png`) })
   }
   for (const [path, found] of Object.entries(heights)) expect(found, path).toEqual([68, 64])
 })

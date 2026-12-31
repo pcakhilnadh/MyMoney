@@ -246,7 +246,7 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **One top bar for all apps**, in the colour of the app in use: tap the app's name to switch, the picture
     for your profile, or the bell for notifications. **MyTracker** leads home.
   - **Your profile opens in the bar** from any screen, with sync, AI assistants, sessions and FAQ in one
-    place. It has no page of its own any more.
+    place. It has no page of its own any more. The FAQ pages keep both bars when you are signed in.
   - **Notifications from every app in one place:** AI suggestions, payments due, group and kitchen invites, a
     streak about to end, and My Plate's pre-prep reminder. They stay until dealt with.
   - Installing the app and new versions still show as messages above the menu, and stay there.

@@ -110,14 +110,7 @@ export function TopBar({ app }: { app: AppId | null }) {
         className={`top-bar-surface inset-x-0 top-0 mx-auto max-w-md overflow-hidden ${open ? 'fixed' : 'absolute'} ${open && open !== 'personal' ? 'rounded-b-[26px]' : ''}`}
       >
         <div className="top-bar-row flex items-center">
-          <Link
-            to={home}
-            onClick={close}
-            className="top-bar-brand flex items-center rounded-lg font-bold tracking-tight"
-          >
-            <img src="/icon.svg" alt="" className="rounded-lg" />
-            MyTracker
-          </Link>
+          <Brand to={home} onClick={close} />
           {apps.length > 1 ? (
             <button
               type="button"
@@ -151,7 +144,7 @@ export function TopBar({ app }: { app: AppId | null }) {
             aria-expanded={open === 'personal'}
             aria-controls="top-bar-personal"
             onClick={() => toggle('personal')}
-            className="top-bar-profile ml-auto grid h-full shrink-0 place-items-center"
+            className="top-bar-profile ml-auto grid h-11 shrink-0 place-items-center"
           >
             <span className="top-bar-picture grid size-8 place-items-center overflow-hidden rounded-full">
               <ProfilePicture iconSize={18} />
@@ -163,7 +156,7 @@ export function TopBar({ app }: { app: AppId | null }) {
             aria-expanded={open === 'notifications'}
             aria-controls="top-bar-notifications"
             onClick={() => toggle('notifications')}
-            className="top-bar-bell relative grid h-full shrink-0 place-items-center"
+            className="top-bar-bell relative grid h-11 shrink-0 place-items-center rounded-xl"
           >
             <Bell size={23} aria-hidden="true" />
             {waiting > 0 && (
@@ -206,6 +199,32 @@ export function TopBar({ app }: { app: AppId | null }) {
         </Fold>
       </div>
     </header>
+  )
+}
+
+/** The bar for someone who is not signed in: only the name, which leads to signing in. */
+export function PublicTopBar() {
+  return (
+    <header data-top="money" className="top-bar relative z-40">
+      <div className="top-bar-surface">
+        <div className="top-bar-row flex items-center">
+          <Brand to="/" />
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Brand({ to, onClick }: { to: string; onClick?: () => void }) {
+  return (
+    <Link
+      to={to}
+      onClick={onClick}
+      className="top-bar-brand flex items-center rounded-lg font-bold tracking-tight"
+    >
+      <img src="/icon.svg" alt="" className="rounded-lg" />
+      MyTracker
+    </Link>
   )
 }
 

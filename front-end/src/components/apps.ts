@@ -19,12 +19,14 @@ export function rememberApp(app: AppId) {
   }
 }
 
-/** The home of the app used last in this tab, from a screen that belongs to none. */
-export function lastHome(): string {
+/** The app used last in this tab, for screens that belong to none. */
+export function lastApp(): AppId {
   try {
     const last = sessionStorage.getItem(LAST_APP)
-    return (APPS.find(({ id }) => id === last) ?? APPS[0]).to
+    return (APPS.find(({ id }) => id === last) ?? APPS[0]).id
   } catch {
-    return APPS[0].to
+    return APPS[0].id
   }
 }
+
+export const lastHome = (): string => APPS.find(({ id }) => id === lastApp())!.to

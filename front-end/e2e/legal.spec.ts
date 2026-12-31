@@ -51,3 +51,61 @@ test('profile links to privacy and account deletion', async ({ page }) => {
   await expect(page).toHaveURL(/\/delete-account$/)
   await expect(page.getByRole('heading', { name: 'Delete your account' })).toBeVisible()
 })
+
+const PAGES = ['/mcp', '/privacy', '/delete-account']
+
+test('signed out, the FAQ pages have a top bar with only the name', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/auth/refresh', (route) => route.abort())
+  for (const path of PAGES) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    const bar = page.getByRole('banner').first()
+    await expect(bar).toHaveCSS('height', '68px')
+    await expect(bar.getByRole('link')).toHaveText(['MyTracker'])
+    await expect(bar.getByRole('button')).toHaveCount(0)
+    await expect(page.locator('.bottom-nav')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Back to/ })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Back to your profile' })).toHaveCount(0)
+    await page.screenshot({ path: info.outputPath(`out${path.replace('/', '-')}.png`) })
+  }
+  await page.getByRole('link', { name: 'MyTracker', exact: true }).click()
+  await expect(page).toHaveURL(/\/login$/)
+})
+
+test('signed in, the FAQ pages keep both bars of the app used last', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
+  await page.route('**/auth/me', (route) =>
+    route.fulfill({
+      json: { role: 'owner', plan: 'free', entitlements: ['money', 'food', 'plate'] },
+    }),
+  )
+  await fakeSignIn(page)
+  for (const [home, name] of [
+    ['/money/home', 'My Money'],
+    ['/food/home', 'My Food'],
+    ['/plate/today', 'My Plate'],
+  ]) {
+    await page.goto(home)
+    await expect(page.locator('.bottom-nav')).toBeVisible()
+    for (const path of PAGES) {
+      await page.goto(path)
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      await expect(page.getByRole('button', { name: `${name}, switch app` })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Your profile' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Notifications/ })).toBeVisible()
+      const nav = page.getByRole('navigation', { name: `${name} navigation` })
+      await expect(nav).toBeVisible()
+      await expect(nav.locator('[aria-current]')).toHaveCount(0)
+    }
+    await page.screenshot({ path: info.outputPath(`in-${name.replace(' ', '-')}.png`) })
+  }
+  // The + of My Plate works here too, and the tabs lead back into the app.
+  const create = page.getByRole('button', { name: 'Create' })
+  await create.click()
+  await expect(create).toHaveAttribute('aria-expanded', 'true')
+  await page.getByRole('navigation').getByRole('link', { name: 'Cart' }).click()
+  await expect(page).toHaveURL(/\/plate\/cart$/)
+})

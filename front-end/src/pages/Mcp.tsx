@@ -116,8 +116,8 @@ export default function Mcp() {
   }, [])
 
   return (
-    <div className="mx-auto min-h-screen max-w-md space-y-5 px-5 pt-6 pb-16">
-      <BackButton fallback="/personal" />
+    <div className="space-y-5">
+      <BackButton fallback={user ? '/personal' : '/login'} />
       <header className="space-y-1.5">
         <p className="text-xs font-semibold text-primary">MyTracker MCP</p>
         <h1 className="text-2xl font-bold tracking-tight">{PAGE.heading}</h1>
