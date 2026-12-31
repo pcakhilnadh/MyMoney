@@ -67,11 +67,7 @@ export default function Transactions() {
   const netSpend = totals.expense - totals.refund
   const spentLabel = netSpend < 0 ? 'Refunded' : 'Spent'
   const budgets = useLiveQuery(() => budgetsRepo.list(), []) ?? []
-  // The budget is for all of this month's spending, so not for a part of it or another month.
-  const budget =
-    filter === 'All' && selectedMonth === currentMonth
-      ? (findTotalBudget(budgets)?.amount_minor ?? null)
-      : null
+  const budget = findTotalBudget(budgets)?.amount_minor ?? null
   return (
     <Page
       title="Transactions"
@@ -93,6 +89,7 @@ export default function Transactions() {
           income={totals.income}
           transfers={totals.transfer}
           budget={budget}
+          partial={filter !== 'All'}
           currency={currency}
         />
       }

@@ -48,39 +48,47 @@ export function LedgerSummary({
   income,
   transfers,
   budget,
+  partial,
   currency,
 }: {
   /** Expenses minus refunds; below zero when more came back than went out. */
   netSpend: number
   income: number
   transfers: number
-  /** The month's budget, when these totals can be held against it. */
+  /** The monthly budget. Every month shows it, so the page keeps its height between months. */
   budget: number | null
+  /** These totals are a part of the month's, so they can't be over or within the budget. */
+  partial: boolean
   currency: CurrencyCode
 }) {
   const refunded = netSpend < 0
   const Icon = refunded ? CornerUpLeft : ArrowUpRight
   const spent = Math.max(netSpend, 0)
   const over = budget !== null && spent > budget
+  let status = ''
+  if (budget !== null && partial)
+    status = `${budget > 0 ? Math.round((spent / budget) * 100) : 100}% of budget`
+  else if (budget !== null)
+    status = `${formatShortMinor(Math.abs(budget - spent), currency)} ${over ? 'over budget' : 'left'}`
   return (
     <div role="group" aria-label="Monthly transaction summary">
-      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-        <div className={refunded ? 'text-positive' : 'text-money-out'}>
-          <p className="flex items-center gap-1 text-[13px]">
+      <div className={`text-[13px] leading-5 ${refunded ? 'text-positive' : 'text-money-out'}`}>
+        <div className="flex items-center justify-between gap-3 whitespace-nowrap">
+          <p className="flex items-center gap-1">
             <Icon size={15} strokeWidth={2.4} aria-hidden="true" />
             {refunded ? 'Refunded' : 'Spent'}
           </p>
-          <p className="money mt-0.5 text-[clamp(30px,9vw,38px)] leading-none font-bold tracking-[-0.035em]">
-            {formatMinor(Math.abs(netSpend), currency).replace(/\.00$/, '')}
-          </p>
+          {budget !== null && (
+            <p
+              className={`money font-semibold ${over && !partial ? 'text-over' : 'text-muted-foreground'}`}
+            >
+              {status}
+            </p>
+          )}
         </div>
-        {budget !== null && (
-          <p
-            className={`money text-[13px] font-semibold ${over ? 'text-over' : 'text-muted-foreground'}`}
-          >
-            {formatShortMinor(Math.abs(budget - spent), currency)} {over ? 'over budget' : 'left'}
-          </p>
-        )}
+        <p className="money mt-0.5 truncate text-[clamp(30px,9vw,38px)] leading-[1.1] font-bold tracking-[-0.035em]">
+          {formatMinor(Math.abs(netSpend), currency).replace(/\.00$/, '')}
+        </p>
       </div>
       {budget !== null && (
         <BudgetSplitBar

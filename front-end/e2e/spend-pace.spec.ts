@@ -97,6 +97,25 @@ test('Home shows today in its week, and tapping it opens the ledger', async ({ p
   await expect(page).toHaveURL(/\/money\/transactions$/)
 })
 
+test('the ledger keeps its place while switching months and filters', async ({ page }) => {
+  await openMonth(page)
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.getByRole('link', { name: 'Ledger' }).click()
+  const summary = page.getByRole('group', { name: 'Monthly transaction summary' })
+  const month = page.getByRole('button', { name: 'Choose month' })
+  const top = async () => (await month.boundingBox())!.y
+  await expect(summary).toContainText('₹15.1K over budget')
+  const before = await top()
+  await page.getByRole('button', { name: 'Previous month' }).click()
+  await expect(summary).toContainText('₹90K left')
+  expect(await top()).toBe(before)
+  await page.getByRole('button', { name: 'Next month' }).click()
+  await page.getByRole('button', { name: 'Filter transactions' }).click()
+  await page.getByRole('menuitemradio', { name: 'Groups' }).click()
+  await expect(summary).toContainText('0% of budget')
+  expect(await top()).toBe(before)
+})
+
 test('the pace line keeps climbing after the limit is passed', async ({ page }) => {
   const chart = await openMonth(page)
   await expect(page.getByText('You · ₹15.10K over budget')).toBeVisible()
