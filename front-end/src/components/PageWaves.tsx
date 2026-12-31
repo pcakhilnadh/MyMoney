@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 
-const LINES = 14
+const LINES = 18
 const HEIGHT = 300
 /** How far each step along a line rises, so the lines read as soft hills. */
 const HILLS = [0.2, 0.5, 0.3, 0.1, 0.42, 0.7, 0.36, 0.2, 0.16, 0.55, 0.3, 0.24, 0.62, 0.8, 0.4, 0.2]
@@ -8,17 +8,14 @@ const HILLS = [0.2, 0.5, 0.3, 0.1, 0.42, 0.7, 0.36, 0.2, 0.16, 0.55, 0.3, 0.24, 
 function draw(g: CanvasRenderingContext2D, width: number, color: string, seconds: number) {
   g.setTransform(2, 0, 0, 2, 0, 0)
   g.clearRect(0, 0, width, HEIGHT)
-  const ink = g.createLinearGradient(width * 0.15, 0, width, 0)
-  ink.addColorStop(0, 'transparent')
-  ink.addColorStop(1, color)
-  g.strokeStyle = ink
+  g.strokeStyle = color
   for (let line = 0; line < LINES; line++) {
     const depth = line / (LINES - 1)
-    const ridge = Math.exp(-(((depth - 0.45) * 2.4) ** 2))
+    const ridge = Math.exp(-(((depth - 0.36) * 2) ** 2))
     const x = (step: number) => step * (width / 11) - 24
     const y = (step: number) =>
-      82 +
-      depth * 190 -
+      34 +
+      depth * 238 -
       HILLS[(step + (line >> 2) + 3) % HILLS.length] * ridge * 56 -
       Math.sin(step * 0.55 + seconds * 0.7 + line * 0.42) * 5 -
       Math.sin(step * 0.23 - seconds * 0.45 + line * 0.2) * 7
