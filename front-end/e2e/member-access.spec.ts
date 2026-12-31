@@ -3,8 +3,10 @@ import { openPersonal } from './helpers'
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
 
-// Members see only My Money; My Plate and My Food are for admins and owners.
-test('a member sees only My Money and is sent back from My Plate', async ({ page }) => {
+// Members get every app, but the server can still hold one back from a role.
+test('a member with only My Money sees nothing else and is sent back from My Plate', async ({
+  page,
+}) => {
   const who = { sub: 'member-1', email: 'member@gmail.com', name: 'Member One' }
   const token = `h.${b64({ ...who, exp: Math.floor(Date.now() / 1000) + 3600 })}.s`
   await page.route('**/auth/refresh', (route) => route.abort())

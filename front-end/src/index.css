@@ -807,6 +807,8 @@
     @apply border-border outline-ring/50;
   }
   html {
+    /* What the browser scrolls to stops clear of the two fixed bars. */
+    scroll-padding: var(--top-bar-height) 0 var(--bottom-bar-height);
     -webkit-tap-highlight-color: transparent;
     scrollbar-width: none;
     -ms-overflow-style: none;

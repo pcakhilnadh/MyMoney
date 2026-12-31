@@ -244,7 +244,10 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **Review works offline:** suggestions are kept on the device. Editing, confirming and dismissing are
     instant and sync in the background; anything the server refuses is undone and says why.
   - **One top bar for all apps**, in the colour of the app in use: tap the app's name to switch, the picture
-    for your profile, or the bell for notifications. **MyTracker** leads home.
+    for your profile, or the bell for notifications. **MyTracker** leads home. It stays
+    in place while you scroll.
+  - **My Food and My Plate are open to everyone**, on the free plan too. Run `uv run alembic upgrade head` to
+    apply it to an existing database.
   - **Your profile opens in the bar** from any screen, with sync, AI assistants, sessions and FAQ in one
     place. It has no page of its own any more. The FAQ pages keep both bars when you are signed in.
   - **Notifications from every app in one place:** AI suggestions, payments due, group and kitchen invites, a

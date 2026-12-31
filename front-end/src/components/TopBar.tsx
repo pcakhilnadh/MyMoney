@@ -107,7 +107,7 @@ export function TopBar({ app }: { app: AppId | null }) {
       />
       <div
         ref={surface}
-        className={`top-bar-surface inset-x-0 top-0 mx-auto max-w-md overflow-hidden ${open ? 'fixed' : 'absolute'} ${open && open !== 'personal' ? 'rounded-b-[26px]' : ''}`}
+        className={`top-bar-surface fixed inset-x-0 top-0 mx-auto max-w-md overflow-hidden ${open && open !== 'personal' ? 'rounded-b-[26px]' : ''}`}
       >
         <div className="top-bar-row flex items-center">
           <Brand to={home} onClick={close} />
@@ -206,7 +206,7 @@ export function TopBar({ app }: { app: AppId | null }) {
 export function PublicTopBar() {
   return (
     <header data-top="money" className="top-bar relative z-40">
-      <div className="top-bar-surface">
+      <div className="top-bar-surface fixed inset-x-0 top-0 mx-auto max-w-md">
         <div className="top-bar-row flex items-center">
           <Brand to="/" />
         </div>

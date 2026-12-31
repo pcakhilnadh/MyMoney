@@ -58,7 +58,10 @@ def test_money_and_food_sync_separately(c):
     assert set(food_pull) == {"server_time", "meal_logs"}
 
 
-def test_food_sync_needs_the_food_app(client):
+def test_food_sync_needs_the_food_app(client, monkeypatch):
+    from app import entitlements
+
+    monkeypatch.setitem(entitlements.DEFAULT_ENTITLEMENTS, "member", ("money",))
     assert client.get("/api/v1/sync/food/pull", headers=H("alice")).status_code == 403
     assert client.get("/api/v1/sync/money/pull", headers=H("alice")).status_code == 200
 

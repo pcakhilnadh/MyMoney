@@ -322,6 +322,33 @@ test('the bell collects what every app has to tell', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mark paid' })).toBeInViewport()
 })
 
+test('the top bar stays at the top while the page scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 500 })
+  const bar = page.locator('.top-bar-surface')
+  const at = async () => {
+    const { y, height } = (await bar.boundingBox())!
+    return [y, height]
+  }
+  for (const path of ['/money/home', '/plate/today', '/personal/feedback', '/privacy']) {
+    await page.goto(path)
+    await expect(page.getByRole('button', { name: 'Your profile' })).toBeVisible()
+    // The page starts right below the bar.
+    expect((await page.locator('main').boundingBox())!.y, path).toBe(68)
+    await page.evaluate(() => window.scrollTo(0, 400))
+    expect(await at(), path).toEqual([0, 68])
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
+  await page.screenshot({ path: test.info().outputPath('scrolled.png') })
+  // Its panels open from there, and the page keeps its place.
+  await openPersonal(page)
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => window.scrollY)).toBe(400)
+  await page.goto('/money/home')
+  await expect(page.locator('.hero')).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 200))
+  await page.screenshot({ path: test.info().outputPath('scrolled-money.png') })
+})
+
 test('both bars keep one height in every app', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const heights: Record<string, number[]> = {}
