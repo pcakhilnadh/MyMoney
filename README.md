@@ -245,8 +245,8 @@ The browser tests use fake sign-ins against a test-only server; they never touch
     straight into My Food, marked **Added by AI**, with a notification.
   - **Delete a food** from the diary.
   - **New font:** every app now uses Geist.
-  - **Pull to refresh:** every page stretches like a rubber band at its top and bottom. At the top, pull past the
-    limit and let go to sync; the page itself doesn't reload.
+  - **Pull to refresh:** every page stretches like a rubber band when a swipe reaches its top or bottom. At the top,
+    pull past the limit and let go to reload the app.
   - **Review** adds every suggestion at once with **Add all**, or one from the list with its tick. Possible
     duplicates and outdated ones wait for you to look. The ledger's bar for it is one line.
   - **Connected AI assistants** are kept on the device, so your profile shows them at once and offline.

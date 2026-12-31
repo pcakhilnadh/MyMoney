@@ -29,7 +29,6 @@ export default function PublicLayout() {
         <PublicTopBar />
       )}
       <PullToRefresh
-        refreshes={signedIn}
         className={`min-h-[calc(100vh-var(--top-bar-height))] px-5 pt-2 ${
           signedIn ? 'app-connected-surface pb-[calc(8rem+1.25rem)]' : 'pb-16'
         }`}

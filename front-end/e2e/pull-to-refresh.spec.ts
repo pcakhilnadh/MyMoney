@@ -29,8 +29,6 @@ async function finger(page: Page) {
 
 async function open(page: Page, path: string) {
   let pulls = 0
-  let answer = () => {}
-  let held: Promise<void> | null = null
   const user = {
     sub: '1',
     email: 'me@gmail.com',
@@ -50,7 +48,6 @@ async function open(page: Page, path: string) {
   )
   await page.route('**/sync/money/pull*', async (route) => {
     pulls += 1
-    await held
     await route.fulfill({
       json: {
         categories: [],
@@ -69,16 +66,7 @@ async function open(page: Page, path: string) {
   await page.goto(path)
   await expect.poll(() => pulls).toBeGreaterThan(0)
   await page.waitForTimeout(1500)
-  return {
-    pulls: () => pulls,
-    hold: () => {
-      held = new Promise<void>((resolve) => (answer = resolve))
-    },
-    release: () => {
-      held = null
-      answer()
-    },
-  }
+  return { pulls: () => pulls }
 }
 
 const offset = (page: Page) =>
@@ -120,24 +108,16 @@ test('a page stretches at its top, and refreshes only past the limit', async ({ 
   await settled(page)
   expect(server.pulls()).toBe(before)
 
-  // Let go there, it syncs, without loading the page again.
+  // Let go there, the app loads again.
   await page.evaluate(() => Object.assign(window, { stillHere: true }))
-  server.hold()
   await touch.down(200, 300)
   await touch.drag(0, 220)
   await touch.up()
   await expect(page.getByText('Refreshing…')).toBeVisible()
-  await expect.poll(server.pulls).toBeGreaterThan(before)
-  await page.waitForTimeout(700)
-  expect(await offset(page)).toBeCloseTo(56, 0)
+  expect(server.pulls()).toBe(before)
   await page.screenshot({ path: info.outputPath('pull-3.png') })
-  server.release()
-  await expect(page.getByText('Up to date')).toBeVisible()
-  await page.waitForTimeout(350)
-  await page.screenshot({ path: info.outputPath('pull-4.png') })
-  await settled(page)
-  await expect(page.getByText('Up to date')).toHaveCount(0)
-  expect(await page.evaluate(() => 'stillHere' in window)).toBe(true)
+  await page.waitForFunction(() => !('stillHere' in window))
+  await expect(page.getByText('Spending overview')).toBeVisible()
 })
 
 test('the bottom only stretches, and the middle of a page just scrolls', async ({ page }, info) => {
@@ -173,15 +153,104 @@ test('the bottom only stretches, and the middle of a page just scrolls', async (
   await touch.up()
 })
 
-test('without a connection it says so', async ({ page }) => {
+/** Makes the page long, and notes how far its content is ever moved. */
+async function long(page: Page) {
+  await page.evaluate(() => {
+    document.querySelector('main')!.style.paddingBottom = '2000px'
+    const seen = Object.assign(window, { seen: { low: 0, high: 0, message: false } }).seen
+    const content = document.querySelector('.pull-content')!
+    const look = () => {
+      const y = new DOMMatrix(getComputedStyle(content).transform).m42
+      seen.low = Math.min(seen.low, y)
+      seen.high = Math.max(seen.high, y)
+      seen.message ||= document.querySelector('.pull-pill') !== null
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+}
+const seen = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { seen: { low: number; high: number; message: boolean } }).seen,
+  )
+
+test('a swipe that reaches an end midway stretches, without refreshing', async ({ page }) => {
+  await open(page, '/money/home')
+  await long(page)
+  const touch = await finger(page)
+  await page.evaluate(() => {
+    Object.assign(window, { stillHere: true })
+    window.scrollTo(0, 120)
+  })
+  await touch.down(200, 200)
+  await touch.drag(0, 480)
+  expect(await offset(page)).toBeGreaterThan(64)
+  await touch.up()
+  await settled(page)
+  await page.waitForTimeout(800)
+  expect((await seen(page)).message).toBe(false)
+  expect(await page.evaluate(() => 'stillHere' in window)).toBe(true)
+})
+
+test('a finger that first drifts sideways still pulls', async ({ page }) => {
   await open(page, '/money/home')
   const touch = await finger(page)
-  await page.context().setOffline(true)
   await touch.down(200, 300)
-  await touch.drag(0, 220)
+  await touch.drag(3, 0)
+  await touch.drag(10, 100)
+  expect(await offset(page)).toBeGreaterThan(20)
   await touch.up()
-  await expect(page.getByText('You’re offline')).toBeVisible()
   await settled(page)
+})
+
+test('a flick into either end bounces, and a jump by the app does not', async ({ page }) => {
+  await open(page, '/money/home')
+  await long(page)
+  await page.evaluate(() => window.scrollTo(0, 900))
+  await page.waitForTimeout(300)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  expect(await seen(page)).toMatchObject({ low: 0, high: 0 })
+
+  // The finger leaves while the page is still short of its end, which only its momentum reaches.
+  const touch = await finger(page)
+  const flick = async (distance: number) => {
+    await touch.down(200, distance < 0 ? 600 : 300)
+    await touch.drag(0, distance)
+    expect(await offset(page)).toBe(0)
+    await touch.up()
+    // This browser gives a simulated finger no momentum, so it is played here.
+    await page.evaluate(
+      (step) => {
+        let frames = 30
+        const glide = () => {
+          window.scrollBy(0, step)
+          if (--frames) requestAnimationFrame(glide)
+        }
+        glide()
+      },
+      -Math.sign(distance) * 25,
+    )
+  }
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - 1300))
+  await flick(-300)
+  await expect.poll(async () => (await seen(page)).low).toBeLessThan(-8)
+  await settled(page)
+  await page.evaluate(() => window.scrollTo(0, 450))
+  await flick(300)
+  await expect.poll(async () => (await seen(page)).high).toBeGreaterThan(8)
+  await settled(page)
+  expect((await seen(page)).message).toBe(false)
+})
+
+test('a touchpad or wheel stretches the ends too', async ({ page }) => {
+  await open(page, '/money/home')
+  await long(page)
+  await page.mouse.move(200, 400)
+  await page.mouse.wheel(0, -100)
+  await expect.poll(async () => (await seen(page)).high).toBeGreaterThan(8)
+  await settled(page)
+  expect((await seen(page)).message).toBe(false)
 })
 
 test('every app and the shared pages have it', async ({ page }) => {
@@ -216,15 +285,15 @@ test('every app and the shared pages have it', async ({ page }) => {
   }
 })
 
-test('signed out, the FAQ only stretches', async ({ page }) => {
+test('signed out, the FAQ refreshes too', async ({ page }) => {
   await page.route('**/auth/refresh', (route) => route.abort())
   await page.goto('/mcp')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.evaluate(() => Object.assign(window, { stillHere: true }))
   const touch = await finger(page)
   await touch.down(200, 200)
   await touch.drag(0, 220)
-  expect(await offset(page)).toBeGreaterThan(64)
-  await expect(page.getByText('Release to refresh')).toHaveCount(0)
   await touch.up()
-  await settled(page)
+  await page.waitForFunction(() => !('stillHere' in window))
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
