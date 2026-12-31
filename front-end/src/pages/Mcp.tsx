@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronDown, Copy } from 'lucide-react'
@@ -13,7 +14,6 @@ import {
   STEPS,
   type Guide,
 } from '@/content/mcp'
-import { BackButton } from '@/nav/BackButton'
 
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false)
@@ -116,13 +116,8 @@ export default function Mcp() {
   }, [])
 
   return (
-    <div className="space-y-5">
-      <BackButton fallback={user ? '/personal' : '/login'} />
-      <header className="space-y-1.5">
-        <p className="text-xs font-semibold text-primary">MyTracker MCP</p>
-        <h1 className="text-2xl font-bold tracking-tight">{PAGE.heading}</h1>
-        <p className="text-sm leading-relaxed text-muted-foreground">{PAGE.intro}</p>
-      </header>
+    <Page title={PAGE.heading} back={user ? '/personal' : '/login'}>
+      <p className="text-sm leading-relaxed text-muted-foreground">{PAGE.intro}</p>
 
       <Section title="Get started in 5 steps">
         <Card className="cyber-panel">
@@ -206,6 +201,6 @@ export default function Mcp() {
           Privacy policy
         </Link>
       </p>
-    </div>
+    </Page>
   )
 }

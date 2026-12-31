@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Mail } from 'lucide-react'
@@ -11,25 +12,24 @@ import { KITCHEN_EMOJI, KITCHEN_TYPE_LABEL, SLOT_LABEL } from '@/plate/logic'
 import { InvitePanel, KitchenTile, SlotPicker, TypePicker } from '@/plate/sheets/KitchenSheets'
 import type { Kitchen } from '@/plate/types'
 import { Avatar, EmojiPicker, ErrorLine, FieldLabel, Switch } from '@/plate/ui'
-import { BackButton } from '@/nav/BackButton'
 
 export default function PlateKitchenSettings() {
   const { kitchenId } = useParams()
   const kitchens = useKitchens().data
-  if (!kitchens) return <p className="text-sm text-muted-foreground">Loading…</p>
+  if (!kitchens)
+    return (
+      <Page title="Kitchen" back="/plate/kitchens">
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      </Page>
+    )
   const kitchen = kitchens.find((k) => k.id === kitchenId)
   if (!kitchen)
     return (
-      <div className="space-y-3">
-        <BackLink />
+      <Page title="Kitchen" back="/plate/kitchens">
         <p className="text-sm text-muted-foreground">This kitchen isn't available any more.</p>
-      </div>
+      </Page>
     )
   return <Settings key={kitchen.id} kitchen={kitchen} />
-}
-
-function BackLink() {
-  return <BackButton fallback="/plate/kitchens" />
 }
 
 function Settings({ kitchen }: { kitchen: Kitchen }) {
@@ -84,20 +84,16 @@ function Settings({ kitchen }: { kitchen: Kitchen }) {
   }
 
   return (
-    <div className="space-y-5">
-      <BackLink />
-      <header className="flex items-center gap-3.5">
-        <KitchenTile kitchen={kitchen} size={56} />
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold">{kitchen.name}</h1>
-          <p className="text-[13px] text-muted-foreground">
-            {kitchen.is_personal
-              ? 'Personal · private'
-              : `${KITCHEN_TYPE_LABEL[kitchen.group_type]} · ${kitchen.members.length} people`}
-          </p>
-        </div>
-      </header>
-
+    <Page
+      title={kitchen.name}
+      back="/plate/kitchens"
+      lead={<KitchenTile kitchen={kitchen} size={44} />}
+      subtitle={
+        kitchen.is_personal
+          ? 'Personal · private'
+          : `${KITCHEN_TYPE_LABEL[kitchen.group_type]} · ${kitchen.members.length} people`
+      }
+    >
       {!kitchen.is_personal && (
         <>
           <section className="space-y-2">
@@ -219,6 +215,6 @@ function Settings({ kitchen }: { kitchen: Kitchen }) {
         </>
       )}
       <ErrorLine error={update.error ?? setDefault.error ?? leave.error ?? remove.error} />
-    </div>
+    </Page>
   )
 }

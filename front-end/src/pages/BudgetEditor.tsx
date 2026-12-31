@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -18,7 +19,6 @@ import { TEXT_TONES } from '@/lib/budget-tones'
 import { formatMinor } from '@/lib/money'
 import { currentMonth } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 import { useBack } from '@/nav/useBack'
 
 /**
@@ -34,10 +34,9 @@ export default function BudgetEditor() {
 
   if (budgets === undefined || cats === undefined)
     return (
-      <div className="space-y-4">
-        <BackButton fallback="/money/budgets" />
+      <Page title="Budget" back="/money/budgets">
         <p className="text-muted-foreground">Loading…</p>
-      </div>
+      </Page>
     )
 
   if (isTotal) return <TotalForm budgets={budgets} />
@@ -48,23 +47,24 @@ export default function BudgetEditor() {
   const category = categoryId ? cats.find((c) => c.id === categoryId) : undefined
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/budgets" />
-      {!category && (
-        <>
-          <h1 className="text-xl leading-tight font-semibold tracking-tight">New budget</h1>
-          <CategoryCombobox
-            value={null}
-            options={choices.map((c) => c.name)}
-            onChange={(name) => {
-              const picked = choices.find((c) => c.name === name)
-              if (picked) setParams({ category: picked.id }, { replace: true })
-            }}
-          />
-        </>
+    <Page
+      title={category ? `${category.name} budget` : 'New budget'}
+      subtitle="Each month"
+      back="/money/budgets"
+    >
+      {category ? (
+        <CategoryPage category={category} budgets={budgets} />
+      ) : (
+        <CategoryCombobox
+          value={null}
+          options={choices.map((c) => c.name)}
+          onChange={(name) => {
+            const picked = choices.find((c) => c.name === name)
+            if (picked) setParams({ category: picked.id }, { replace: true })
+          }}
+        />
       )}
-      {category && <CategoryPage category={category} budgets={budgets} />}
-    </div>
+    </Page>
   )
 }
 
@@ -109,10 +109,7 @@ function TotalForm({ budgets }: { budgets: Budget[] }) {
   }
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/budgets" />
-      <h1 className="text-xl leading-tight font-semibold tracking-tight">Monthly budget</h1>
-
+    <Page title="Monthly budget" subtitle="Everything you plan to spend" back="/money/budgets">
       <MetalCard className="p-4">
         <div className="space-y-3">
           <CurrencyInput label="Monthly budget" value={amount} onChange={setAmount} error={error} />
@@ -183,7 +180,7 @@ function TotalForm({ budgets }: { budgets: Budget[] }) {
       <Button className="w-full" disabled={amount <= 0} onClick={() => void save()}>
         Save monthly budget
       </Button>
-    </div>
+    </Page>
   )
 }
 

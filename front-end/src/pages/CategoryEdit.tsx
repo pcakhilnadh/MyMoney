@@ -1,9 +1,10 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Check, Pencil, X } from 'lucide-react'
 import { AllocationInput } from '@/components/AllocationInput'
-import { Button, Input, MetalBadge, MetalCard } from '@/components/kit'
+import { Button, Input, MetalCard } from '@/components/kit'
 import { Switch } from '@/components/Switch'
 import { useFreeUpBudget, useToggleHidden } from '@/components/useToggleHidden'
 import { db } from '@/db/db'
@@ -14,7 +15,6 @@ import { TEXT_TONES } from '@/lib/budget-tones'
 import { categoryNameError, renameCategory, saveCategoryBudget } from '@/lib/hide-category'
 import { formatShortMinor } from '@/lib/money'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 const sectionTitle = 'text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase'
 const iconButton =
@@ -32,43 +32,32 @@ export default function CategoryEdit() {
   const category = cats?.find((c) => c.id === categoryId && c.status !== 'deleted')
   if (cats === undefined || budgets === undefined)
     return (
-      <div className="space-y-4">
-        <BackButton fallback={fallback} />
+      <Page title="Category" back={fallback}>
         <p className="text-muted-foreground">Loading category…</p>
-      </div>
+      </Page>
     )
   if (!category)
     return (
-      <div className="space-y-4">
-        <BackButton fallback="/money/budgets" />
+      <Page title="Category" back="/money/budgets">
         <p className="text-muted-foreground">Category not found.</p>
-      </div>
+      </Page>
     )
 
   const budget = findBudgetFor(budgets, category.id, category.name)
   const showAllocation = category.transaction_type === 'expense' && !category.is_hidden
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback={fallback} />
-      <header className="flex items-center gap-3">
-        <MetalBadge label={category.name} />
-        <div className="min-w-0">
-          <h1 className="truncate text-xl leading-tight font-semibold tracking-tight">
-            {category.name}
-          </h1>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {[
-              category.is_system ? 'Default' : 'Custom',
-              TYPE_LABEL[category.transaction_type],
-              category.is_hidden ? 'Hidden' : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </div>
-      </header>
-
+    <Page
+      title={category.name}
+      subtitle={[
+        category.is_system ? 'Default' : 'Custom',
+        TYPE_LABEL[category.transaction_type],
+        category.is_hidden ? 'Hidden' : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      back={fallback}
+    >
       {showAllocation && (
         <AllocationCard
           key={budget?.id ?? 'none'}
@@ -78,7 +67,7 @@ export default function CategoryEdit() {
         />
       )}
       <DetailsCard category={category} categories={cats} budgets={budgets} />
-    </div>
+    </Page>
   )
 }
 

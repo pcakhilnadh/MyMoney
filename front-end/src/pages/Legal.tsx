@@ -1,21 +1,16 @@
+import { Page } from '@/components/Page'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
-import { BackButton } from '@/nav/BackButton'
 import { CONTACT_EMAIL, DEVELOPER_NAME, POLICY_UPDATED } from '@/lib/contact'
 
 /** Public pages (no sign-in needed) that Google Play links to from the store listing. */
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   const { user } = useAuth()
   return (
-    <div className="space-y-5">
-      <BackButton fallback={user ? '/personal' : '/login'} />
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        <p className="text-xs text-muted-foreground">MyTracker · Updated {POLICY_UPDATED}</p>
-      </header>
+    <Page title={title} subtitle={`Updated ${POLICY_UPDATED}`} back={user ? '/personal' : '/login'}>
       <div className="space-y-5 text-sm leading-relaxed text-muted-foreground">{children}</div>
-    </div>
+    </Page>
   )
 }
 

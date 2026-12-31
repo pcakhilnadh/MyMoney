@@ -1,8 +1,9 @@
+import { Page } from '@/components/Page'
 import { useRef, useState, type FormEvent } from 'react'
 import { Check, Loader2, Plus, ScanLine, Search, Sparkles, X } from 'lucide-react'
 import { useAuth } from '@/auth/AuthContext'
 import { api } from '@/auth/api'
-import { Button, PageHeader } from '@/components/kit'
+import { Button } from '@/components/kit'
 import { ImageCapture } from '@/components/kit/ImageCapture'
 import { CreateFood } from '@/food/CreateFood'
 import FoodReviewScan, { type ScanItem } from '@/food/FoodReviewScan'
@@ -71,8 +72,8 @@ export default function FoodLog() {
   }
 
   return (
+    <Page title="Log meal" subtitle="Search, scan, and build your meal">
     <div className="food-log space-y-6">
-      <PageHeader title="Log Meal" subtitle="Search, scan, and build your meal" />
 
       {scanUnavailable && (
         <div
@@ -294,5 +295,6 @@ export default function FoodLog() {
         </section>
       )}
     </div>
+    </Page>
   )
 }

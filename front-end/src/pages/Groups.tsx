@@ -1,22 +1,14 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import {
-  AddIconButton,
-  Button,
-  Card,
-  Input,
-  ListItem,
-  PageHeader,
-  SectionTitle,
-  Select,
-} from '@/components/kit'
+import { Button, Card, Input, ListItem, SectionTitle, Select } from '@/components/kit'
 import { db } from '@/db/db'
 import { useAction, useGroups, useInvitations } from '@/groups/hooks'
 import { JoinGroupWithCode } from '@/groups/JoinCode'
 import type { Group } from '@/groups/types'
 import { useSync } from '@/sync/SyncProvider'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
+import { Plus } from 'lucide-react'
 
 const TYPES = ['family', 'trip', 'roommates', 'friends', 'other']
 
@@ -44,42 +36,59 @@ export default function Groups() {
       : null
 
   if (groups === undefined || invites === undefined)
-    return <p className="text-muted-foreground">Loading groups…</p>
+    return (
+      <Page title="Groups" subtitle="Shared spending" back="/money/settings">
+        <p className="text-muted-foreground">Loading groups…</p>
+      </Page>
+    )
 
   if (!sync.lastSyncedAt && sync.state === 'error')
     return (
-      <Card>
-        <p className="font-semibold">Groups could not be synced.</p>
-        <p className="text-sm text-muted-foreground">{sync.error}</p>
-        <Button className="mt-3" onClick={() => void sync.syncNow('money')}>
-          Retry
-        </Button>
-      </Card>
+      <Page title="Groups" subtitle="Shared spending" back="/money/settings">
+        <Card>
+          <p className="font-semibold">Groups could not be synced.</p>
+          <p className="text-sm text-muted-foreground">{sync.error}</p>
+          <Button className="mt-3" onClick={() => void sync.syncNow('money')}>
+            Retry
+          </Button>
+        </Card>
+      </Page>
     )
 
   if (groups.length === 0 && invites.length === 0 && !sync.lastSyncedAt && sync.state !== 'error')
-    return <p className="text-muted-foreground">Loading groups…</p>
+    return (
+      <Page title="Groups" subtitle="Shared spending" back="/money/settings">
+        <p className="text-muted-foreground">Loading groups…</p>
+      </Page>
+    )
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        {showForm ? (
-          <BackButton
-            onClick={() => {
+    <Page
+      title={showForm ? 'New group' : 'Groups'}
+      subtitle={showForm ? 'Share spending with others' : 'Shared spending'}
+      back={
+        showForm
+          ? () => {
               setName('')
               setType('friends')
               setShowForm(false)
-            }}
-          />
-        ) : (
-          <PageHeader title="Groups" />
-        )}
-        {showForm ? (
-          <span className="text-sm font-medium text-muted-foreground">New group</span>
-        ) : (
-          <AddIconButton label="Add group" onClick={() => setShowForm(true)} />
-        )}
-      </div>
+            }
+          : '/money/settings'
+      }
+      actions={
+        !showForm && (
+          <button
+            type="button"
+            aria-label="Add group"
+            className="page-main"
+            onClick={() => setShowForm(true)}
+          >
+            <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
+            Add
+          </button>
+        )
+      }
+    >
       {groupDeleteError && (
         <p role="alert" className="text-sm text-destructive">
           {groupDeleteError}
@@ -154,6 +163,6 @@ export default function Groups() {
           </Button>
         </div>
       )}
-    </div>
+    </Page>
   )
 }

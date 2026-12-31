@@ -1,7 +1,7 @@
+import { Page } from '@/components/Page'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Send } from 'lucide-react'
 import { useAction, useApi } from '@/groups/hooks'
-import { BackButton } from '@/nav/BackButton'
 
 const MAX_LENGTH = 500
 
@@ -53,18 +53,8 @@ export default function Feedback() {
   }
 
   return (
-    <div className="space-y-4 pb-60">
-      <BackButton fallback="/personal" />
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="text-lg font-semibold">Testimony &amp; feedback</h1>
-          <p className="text-xs text-muted-foreground">
-            Share feedback, a testimony or a feature idea. Showing the latest 10.
-          </p>
-        </div>
-      </div>
-
-      <ul className="space-y-3" aria-label="Conversation" aria-live="polite">
+    <Page title="Feedback" subtitle="Ideas and testimonies, latest 10" back="/personal">
+      <ul className="space-y-3 pb-60" aria-label="Conversation" aria-live="polite">
         {feed.isLoading && <li className="text-sm text-muted-foreground">Loading…</li>}
         {feed.isError && (
           <li className="text-sm text-destructive">Unable to load messages. Try again later.</li>
@@ -135,6 +125,6 @@ export default function Feedback() {
         </p>
         {error && <p className="text-xs text-destructive">{error}</p>}
       </form>
-    </div>
+    </Page>
   )
 }

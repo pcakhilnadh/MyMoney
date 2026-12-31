@@ -1,10 +1,11 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Cookie, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { usePlate } from '@/plate/context'
 import { CountBadge } from '@/plate/NavBadge'
-import { ContextLine, KitchenTitle, MealCard, SectionLabel } from '@/plate/components'
+import { KitchenBar, MealCard, SectionLabel } from '@/plate/components'
 import { addDays, formatDay, formatWeekTitle, todayKey, weekDays, weekStart } from '@/plate/dates'
 import { useIdeas, useKitchens, useMeals } from '@/plate/hooks'
 import { byDateThenSlot, inSelection, SLOT_LABEL, SLOT_ORDER } from '@/plate/logic'
@@ -32,31 +33,25 @@ export default function PlatePlan() {
   const dayMeals = shown.filter((m) => m.meal_date === day)
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <KitchenTitle
-          title="Plan"
-          mode="plan"
-          trailing={
-            <Link
-              to="/plate/cravings"
-              aria-label={ideas.length ? `Cravings, ${ideas.length}` : 'Cravings'}
-              className="pl-raised relative flex size-10 items-center justify-center rounded-full"
-            >
-              <Cookie size={18} aria-hidden="true" className="text-[#ff8a95]" />
-              <CountBadge count={ideas.length} label={`${ideas.length} cravings`} />
-            </Link>
-          }
-        />
-        <ContextLine
-          count={
-            inKitchen.length
-              ? `${inKitchen.length} meal${inKitchen.length === 1 ? '' : 's'} this week`
-              : ''
-          }
-        />
-      </div>
-
+    <Page
+      title="Plan"
+      subtitle={
+        inKitchen.length
+          ? `${inKitchen.length} meal${inKitchen.length === 1 ? '' : 's'} this week`
+          : 'Nothing planned this week'
+      }
+      actions={
+        <Link
+          to="/plate/cravings"
+          aria-label={ideas.length ? `Cravings, ${ideas.length}` : 'Cravings'}
+          className="page-key"
+        >
+          <Cookie size={18} aria-hidden="true" className="text-[#ff8a95]" />
+          <CountBadge count={ideas.length} label={`${ideas.length} cravings`} />
+        </Link>
+      }
+      summary={<KitchenBar mode="plan" />}
+    >
       <div className="pl-card flex items-center justify-between p-1">
         <WeekButton label="Previous week" onClick={() => setDay(addDays(day, -7))}>
           <ChevronLeft size={18} />
@@ -168,7 +163,7 @@ export default function PlatePlan() {
           })}
         </div>
       )}
-    </div>
+    </Page>
   )
 }
 

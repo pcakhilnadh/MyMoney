@@ -111,7 +111,7 @@ test('money and food navigation share item and icon alignment', async ({ page })
 
     for (const [label, path, heading] of [
       ['Diary', '/food/diary', 'Diary'],
-      ['Add meal', '/food/add', 'Log Meal'],
+      ['Add meal', '/food/add', 'Log meal'],
       ['Insights', '/food/insights', 'Insights'],
       ['Profile', '/food/profile', 'Profile'],
       ['Home', '/food/home', 'Today'],
@@ -229,7 +229,7 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(panel.getByTestId('sync-state')).toBeVisible()
   await expect(panel.getByRole('heading', { name: 'Active sessions' })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Sign out' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'My Money Settings' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toHaveCount(0)
   await switchApp(page, 'My Money')
   await expect(page).toHaveURL(/\/money\/home/)
   await expect(page.getByRole('main').getByText(/Good (morning|afternoon|evening)/)).toHaveCount(0)
@@ -237,14 +237,14 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page.locator('.hero')).toHaveText(/Spent this month/)
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(page).toHaveURL(/\/money\/settings/)
-  await expect(page.getByRole('heading', { name: 'My Money Settings' })).toHaveCount(1)
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'Payment Account' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Categories' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Budgets' })).toBeVisible()
   await page.getByRole('link', { name: 'Payment Account' }).click()
   await expect(page.getByRole('heading', { name: 'Payment Account' })).toBeVisible()
-  await page.getByRole('link', { name: 'Settings' }).click()
-  await expect(page.getByRole('heading', { name: 'My Money Settings' })).toHaveCount(1)
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toHaveCount(1)
   await openPersonal(page)
   await panel.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/login/)

@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react'
+import { Page } from '@/components/Page'
 import { txDay } from '@/lib/transaction-time'
 import { useRef, useState } from 'react'
 import { useDialog } from '@/components/DialogProvider'
@@ -8,7 +10,6 @@ import {
   CurrencyInput,
   Input,
   ListItem,
-  PageHeader,
   SectionTitle,
   SegmentedControl,
   Select,
@@ -20,7 +21,6 @@ import { memberLabel, type Member } from '@/groups/types'
 import { formatMinor } from '@/lib/money'
 import { useSync } from '@/sync/SyncProvider'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 const TABS = ['Expenses', 'Balances', 'Members'] as const
 
@@ -114,32 +114,21 @@ export default function GroupDetail() {
   }
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/groups" />
-      <PageHeader title={group?.name ?? 'Group'} />
-      {myRole === 'owner' && (
-        <Button
-          variant="outline"
-          className="w-full text-destructive"
-          disabled={removeGroup.isPending || deleteStarting}
-          onClick={async () => {
-            const confirmed = await confirm({
-              title: `Delete ${group?.name}?`,
-              message: 'This removes the group for all members.',
-              confirmLabel: 'Delete group',
-              tone: 'destructive',
-            })
-            if (confirmed) void deleteGroup()
-          }}
+    <Page
+      title={group?.name ?? 'Group'}
+      subtitle="Shared spending"
+      back="/money/groups"
+      actions={
+        <Link
+          to={`/money/expenses/new?groupId=${groupId}`}
+          aria-label="Add group expense"
+          className="page-main"
         >
-          Delete Group
-        </Button>
-      )}
-      {deleteError && (
-        <p role="alert" className="text-sm text-destructive">
-          {deleteError}
-        </p>
-      )}
+          <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
+          Add
+        </Link>
+      }
+    >
       <Card className="grid grid-cols-2 gap-2 text-center">
         <div>
           <div className="text-sm text-muted-foreground">Total expenses</div>
@@ -159,9 +148,6 @@ export default function GroupDetail() {
           </div>
         </div>
       </Card>
-      <Link to={`/money/expenses/new?groupId=${groupId}`}>
-        <Button className="w-full">Add Expense</Button>
-      </Link>
       <SegmentedControl options={[...TABS]} value={tab} onChange={setTab} />
 
       {tab === 'Expenses' && (
@@ -301,6 +287,29 @@ export default function GroupDetail() {
           {(myRole === 'owner' || myRole === 'admin') && <GroupJoinCode groupId={groupId} />}
         </div>
       )}
-    </div>
+      {myRole === 'owner' && (
+        <Button
+          variant="outline"
+          className="w-full text-destructive"
+          disabled={removeGroup.isPending || deleteStarting}
+          onClick={async () => {
+            const confirmed = await confirm({
+              title: `Delete ${group?.name}?`,
+              message: 'This removes the group for all members.',
+              confirmLabel: 'Delete group',
+              tone: 'destructive',
+            })
+            if (confirmed) void deleteGroup()
+          }}
+        >
+          Delete Group
+        </Button>
+      )}
+      {deleteError && (
+        <p role="alert" className="text-sm text-destructive">
+          {deleteError}
+        </p>
+      )}
+    </Page>
   )
 }

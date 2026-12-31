@@ -1,8 +1,8 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
-import { Card, PageHeader, Select } from '@/components/kit'
+import { Card, Select } from '@/components/kit'
 import { CURRENCIES, currencySymbol, isCurrencyCode } from '@/lib/currency'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 export default function CurrencySettings() {
   const { currency, loading, loadError, saveCurrency } = useCurrency()
@@ -23,9 +23,7 @@ export default function CurrencySettings() {
   }
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/settings" />
-      <PageHeader title="Currency" subtitle="Choose your preferred currency" />
+    <Page title="Currency" subtitle="Choose your preferred currency" back="/money/settings">
       <Card className="space-y-4">
         <label className="block space-y-1.5">
           <span className="label">Preferred currency</span>
@@ -55,6 +53,6 @@ export default function CurrencySettings() {
           {saveError}
         </p>
       )}
-    </div>
+    </Page>
   )
 }

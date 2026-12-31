@@ -9,79 +9,73 @@ import { KITCHEN_TYPE_LABEL, orderKitchens, sidesText } from './logic'
 import type { Kitchen, Meal, Reaction } from './types'
 import { Avatar, AvatarStack, KitchenChip, KitchenDot } from './ui'
 
-/** "Plan [● 🏡 Home ★ ▾]": the page title with the kitchen dropdown. Stays one line. */
-export function KitchenTitle({
-  title,
-  mode,
-  trailing,
-}: {
-  title: string
-  mode: 'plan' | 'cart'
-  trailing?: ReactNode
-}) {
+/** The summary of every page about a kitchen: the dropdown to switch it, then who it's for. */
+export function KitchenBar({ mode }: { mode: 'plan' | 'cart' }) {
+  return (
+    <div className="flex items-center gap-3">
+      <KitchenPicker mode={mode} />
+      <KitchenInfo />
+    </div>
+  )
+}
+
+function KitchenPicker({ mode }: { mode: 'plan' | 'cart' }) {
   const { selection, open } = usePlate()
   const kitchens = useKitchens().data ?? []
   const kitchen = kitchens.find((k) => k.id === selection)
 
   return (
-    <header className="flex items-center gap-2.5">
-      <h1 className="text-[28px] leading-tight font-bold">{title}</h1>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        aria-label={`Kitchen: ${kitchen?.name ?? 'All kitchens'}. Switch kitchen`}
-        onClick={() => open({ kind: 'switcher', mode })}
-        className="pl-sunken flex h-9 min-w-0 items-center gap-1.5 rounded-full pr-2.5 pl-3 text-sm font-semibold"
-      >
-        {kitchen ? (
-          <>
-            <KitchenDot color={kitchen.color} />
-            <span aria-hidden="true">{kitchen.emoji}</span>
-          </>
-        ) : (
-          <span aria-hidden="true" className="flex gap-0.5">
-            {orderKitchens(kitchens, null)
-              .slice(0, 3)
-              .map((k) => (
-                <KitchenDot key={k.id} color={k.color} className="size-1.5" />
-              ))}
-          </span>
-        )}
-        <span className="truncate">{kitchen?.name ?? 'All kitchens'}</span>
-        <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-      </button>
-      {trailing && <div className="ml-auto shrink-0">{trailing}</div>}
-    </header>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label={`Kitchen: ${kitchen?.name ?? 'All kitchens'}. Switch kitchen`}
+      onClick={() => open({ kind: 'switcher', mode })}
+      className="pl-sunken flex h-9 max-w-[55%] shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-3 text-sm font-semibold"
+    >
+      {kitchen ? (
+        <>
+          <KitchenDot color={kitchen.color} />
+          <span aria-hidden="true">{kitchen.emoji}</span>
+        </>
+      ) : (
+        <span aria-hidden="true" className="flex gap-0.5">
+          {orderKitchens(kitchens, null)
+            .slice(0, 3)
+            .map((k) => (
+              <KitchenDot key={k.id} color={k.color} className="size-1.5" />
+            ))}
+        </span>
+      )}
+      <span className="truncate">{kitchen?.name ?? 'All kitchens'}</span>
+      <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-muted-foreground" />
+    </button>
   )
 }
 
-/** Under the title: type · cooks · count, avatars and settings. In All: a colour legend. */
-/** `count` is left empty when there's nothing to count, and then isn't shown. */
-export function ContextLine({ count }: { count: string }) {
+/** Type and cooks, avatars and settings. For all kitchens: which colour is whose. */
+function KitchenInfo() {
   const { selection } = usePlate()
   const kitchens = useKitchens().data ?? []
   const kitchen = kitchens.find((k) => k.id === selection)
 
   if (!kitchen) {
     return (
-      <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
         {orderKitchens(kitchens, null).map((k) => (
           <span key={k.id} className="inline-flex items-center gap-1.5">
             <KitchenDot color={k.color} />
             {k.name}
           </span>
         ))}
-        {count && <span className="ml-auto text-foreground/80">{count}</span>}
       </div>
     )
   }
 
   return (
-    <div className="flex min-h-7 items-center gap-2 text-[13px] text-muted-foreground">
+    <div className="flex min-w-0 flex-1 items-center gap-2 text-[13px] text-muted-foreground">
       <span className="min-w-0 flex-1 truncate">
         {KITCHEN_TYPE_LABEL[kitchen.group_type]} ·{' '}
         {kitchen.is_personal ? 'private' : `${kitchen.members.length} cooks`}
-        {count && ` · ${count}`}
       </span>
       {!kitchen.is_personal && <AvatarStack userIds={kitchen.members.map((m) => m.user_id)} />}
       <Link

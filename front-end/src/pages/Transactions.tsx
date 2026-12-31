@@ -1,9 +1,9 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import type { ComponentType } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CornerUpLeft, Receipt } from 'lucide-react'
-import { AddIconButton, PageHeader } from '@/components/kit'
+import { ArrowDownLeft, ArrowLeftRight, Plus, Receipt } from 'lucide-react'
 import { FilterMenu } from '@/components/FilterMenu'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { TransactionList } from '@/components/TransactionList'
@@ -35,24 +35,23 @@ function SummaryStat({
       role="group"
       aria-label={`${label}: ${formatMinor(amount, currency)}`}
       title={formatMinor(amount, currency)}
-      className="min-w-0 space-y-0.5 px-3 first:pl-0 last:pr-0"
+      className="min-w-0"
     >
-      <div
-        className={`flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide ${empty ? 'text-white/60' : color}`}
-      >
+      <p className="flex items-center justify-end gap-1 text-[12px] text-white/70">
         <Icon size={12} strokeWidth={2.4} />
         {label}
-      </div>
-      <div
-        className={`money truncate text-base leading-tight font-bold ${empty ? 'text-white/60' : color}`}
+      </p>
+      <p
+        className={`money mt-0.5 text-[16px] leading-tight font-semibold ${empty ? 'text-white/60' : color}`}
       >
         {formatCompactMinor(amount, currency)}
-      </div>
+      </p>
     </div>
   )
 }
 
 export default function Transactions() {
+  const { currency } = useCurrency()
   const navigate = useNavigate()
   const [currentMonth] = useState(() => monthKey(new Date()))
   // The month and filter live in the address, so coming back from a transaction (or
@@ -101,15 +100,24 @@ export default function Transactions() {
   const netSpend = totals.expense - totals.refund
   const isNetRefund = netSpend < 0
 
+  const spentLabel = isNetRefund ? 'Refunded' : 'Spent'
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <PageHeader title="Transactions" />
-        <AddIconButton label="Add transaction" onClick={() => navigate('/money/expenses/new')} />
-      </div>
-
-      <section className="hero relative overflow-visible rounded-lg after:rounded-[inherit]">
-        <div className="relative z-20 px-4 pt-3.5 pb-3">
+    <Page
+      title="Transactions"
+      subtitle={`${shown.length} in ${monthLabel}`}
+      scrolledSubtitle={`${spentLabel} ${formatCompactMinor(Math.abs(netSpend), currency)}`}
+      actions={
+        <button
+          type="button"
+          aria-label="Add transaction"
+          onClick={() => navigate('/money/expenses/new')}
+          className="page-key"
+        >
+          <Plus size={21} strokeWidth={2.2} />
+        </button>
+      }
+      summary={
+        <div className="space-y-4">
           <MonthSwitcher
             value={selectedMonth}
             max={currentMonth}
@@ -125,33 +133,35 @@ export default function Transactions() {
               />
             }
           />
+          <div
+            role="group"
+            aria-label="Monthly transaction summary"
+            className="flex flex-wrap items-end justify-between gap-x-3 gap-y-3"
+          >
+            <div>
+              <p className="text-[13px] text-white/70">{spentLabel}</p>
+              <p className="money mt-0.5 text-[clamp(29px,8.6vw,36px)] leading-none font-bold tracking-[-0.035em]">
+                {formatMinor(Math.abs(netSpend), currency).replace(/\.00$/, '')}
+              </p>
+            </div>
+            <div className="flex gap-4 text-right">
+              <SummaryStat
+                label="Income"
+                amount={totals.income}
+                color="text-positive"
+                Icon={ArrowDownLeft}
+              />
+              <SummaryStat
+                label="Transfers"
+                amount={totals.transfer}
+                color="text-white"
+                Icon={ArrowLeftRight}
+              />
+            </div>
+          </div>
         </div>
-        <div
-          role="group"
-          aria-label="Monthly transaction summary"
-          className="relative z-10 grid grid-cols-3 divide-x divide-white/15 rounded-b-lg border-t border-white/15 bg-[#050b1a]/55 px-4 py-3"
-        >
-          <SummaryStat
-            label={isNetRefund ? 'Refunded' : 'Spent'}
-            amount={Math.abs(netSpend)}
-            color={isNetRefund ? 'text-[#4ae3b5]' : 'text-[#ff8b94]'}
-            Icon={isNetRefund ? CornerUpLeft : ArrowUpRight}
-          />
-          <SummaryStat
-            label="Income"
-            amount={totals.income}
-            color="text-[#4ae3b5]"
-            Icon={ArrowDownLeft}
-          />
-          <SummaryStat
-            label="Transfers"
-            amount={totals.transfer}
-            color="text-[#8db4ff]"
-            Icon={ArrowLeftRight}
-          />
-        </div>
-      </section>
-
+      }
+    >
       <ReviewBanner />
 
       {!loaded && <p className="py-10 text-center text-muted-foreground">Loading transactions…</p>}
@@ -178,6 +188,6 @@ export default function Transactions() {
         </div>
       )}
       {shown.length > 0 && <TransactionList transactions={shown} />}
-    </div>
+    </Page>
   )
 }

@@ -56,20 +56,8 @@ export default function FoodHome() {
 
   return (
     <div className="food-dashboard flex flex-col gap-[14px]">
+      <h1 className="sr-only">Today</h1>
       {error && <FoodRefreshNotice error={error} retry={retry} />}
-      <header className="flex min-h-11 items-center">
-        <div>
-          <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em]">Today</h1>
-          <p className="food-muted mt-0.5 text-[13px]">
-            {today.toLocaleDateString(undefined, {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric',
-            })}
-          </p>
-        </div>
-      </header>
       <section
         className="food-panel flex flex-col gap-[14px] !rounded-[24px] px-[18px] py-4"
         aria-label="Calories today"
@@ -231,7 +219,9 @@ export default function FoodHome() {
           </svg>
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[17px] font-bold tracking-[-0.01em] max-[359px]:text-[15px]">{streak.current} day streak</p>
+          <p className="text-[17px] font-bold tracking-[-0.01em] max-[359px]:text-[15px]">
+            {streak.current} day streak
+          </p>
           <div className="food-muted mt-1.5 flex items-center gap-[5px] text-[11px] max-[359px]:gap-[3px]">
             <span className="mr-[3px]">This week</span>
             {Array.from({ length: 7 }, (_, index) => (

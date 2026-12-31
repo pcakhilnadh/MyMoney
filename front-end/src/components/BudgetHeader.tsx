@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
+import { Page } from '@/components/Page'
 import { BudgetExport } from '@/components/BudgetExport'
 import { PeriodPager } from '@/components/PeriodPager'
-import { PageHeader } from '@/components/kit'
 import { formatMonth, shiftMonth } from '@/lib/months'
 import type { BudgetPeriod, useBudgetPeriod } from '@/lib/useBudgetPeriod'
 
@@ -49,49 +50,54 @@ function PeriodToggle({
   )
 }
 
-/** The top of both budget pages: title and Export, then which month or year. */
+/** The layout of both budget pages: Export in the title bar, then which month or year. */
 export function BudgetHeader({
   title,
   subtitle,
   state,
+  back,
+  children,
 }: {
   title: string
-  subtitle?: string
+  subtitle: string
+  back?: string
+  children: ReactNode
   state: ReturnType<typeof useBudgetPeriod>
 }) {
   const { period, month, year, thisMonth, thisYear, update } = state
   return (
-    <div className="space-y-4">
-      <div>
-        <div className="flex items-center justify-between gap-3">
-          <PageHeader title={title} />
-          <BudgetExport />
+    <Page
+      title={title}
+      subtitle={subtitle}
+      back={back}
+      actions={<BudgetExport />}
+      summary={
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            {period === 'year' ? (
+              <PeriodPager
+                label={String(year)}
+                unit="year"
+                onPrev={() => update({ year: String(year - 1) })}
+                onNext={() => update({ year: String(year + 1) })}
+                canNext={year < thisYear}
+              />
+            ) : (
+              <PeriodPager
+                label={formatMonth(month)}
+                shortLabel={`${formatMonth(month, 'short')} ${month.slice(0, 4)}`}
+                unit="month"
+                onPrev={() => update({ month: shiftMonth(month, -1) })}
+                onNext={() => update({ month: shiftMonth(month, 1) })}
+                canNext={month < thisMonth}
+              />
+            )}
+          </div>
+          <PeriodToggle value={period} onChange={(next) => update({ period: next })} />
         </div>
-        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
-      </div>
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
-          {period === 'year' ? (
-            <PeriodPager
-              label={String(year)}
-              unit="year"
-              onPrev={() => update({ year: String(year - 1) })}
-              onNext={() => update({ year: String(year + 1) })}
-              canNext={year < thisYear}
-            />
-          ) : (
-            <PeriodPager
-              label={formatMonth(month)}
-              shortLabel={`${formatMonth(month, 'short')} ${month.slice(0, 4)}`}
-              unit="month"
-              onPrev={() => update({ month: shiftMonth(month, -1) })}
-              onNext={() => update({ month: shiftMonth(month, 1) })}
-              canNext={month < thisMonth}
-            />
-          )}
-        </div>
-        <PeriodToggle value={period} onChange={(next) => update({ period: next })} />
-      </div>
-    </div>
+      }
+    >
+      {children}
+    </Page>
   )
 }

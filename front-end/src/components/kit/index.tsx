@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import { cn } from '@/lib/utils'
 import { currencySymbol } from '@/lib/currency'
@@ -61,20 +61,6 @@ export function Field({
         <p className="text-xs text-muted-foreground">{hint}</p>
       ) : null}
     </div>
-  )
-}
-
-export function AddIconButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className="gloss flex size-10 shrink-0 items-center justify-center rounded-full text-primary-foreground transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-    >
-      <Plus size={21} />
-    </button>
   )
 }
 
@@ -282,15 +268,6 @@ export function AutocompleteInput({
         </div>
       )}
     </div>
-  )
-}
-
-export function PageHeader({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <header className="mb-1">
-      <h1 className="text-[28px] leading-tight font-bold">{title}</h1>
-      {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
-    </header>
   )
 }
 

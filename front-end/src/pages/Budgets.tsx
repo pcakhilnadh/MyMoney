@@ -46,16 +46,14 @@ export default function Budgets() {
   if (params.get('view') === 'allocate') return <Navigate to={allocatePath} replace />
 
   return (
-    <div className="space-y-4">
-      <BudgetHeader title="Budgets" state={periodState} />
-
+    <BudgetHeader title="Budgets" subtitle="Spending against your plan" state={periodState}>
       {/* Wait for the budgets, so someone who has one never sees the prompt to set it. */}
       {savedBudgets === undefined
         ? null
         : period === 'month'
           ? renderMonthView()
           : renderYearView()}
-    </div>
+    </BudgetHeader>
   )
 
   function renderYearView() {

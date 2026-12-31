@@ -126,7 +126,6 @@ export function BudgetForm({
 
   return (
     <>
-      <h1 className="text-xl leading-tight font-semibold tracking-tight">{category.name} budget</h1>
       <MetalCard className="space-y-4 p-4">{fields}</MetalCard>
       <Button className="w-full" disabled={!canSave} onClick={() => void save()}>
         Save budget

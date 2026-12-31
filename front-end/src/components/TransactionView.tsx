@@ -2,15 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Pencil } from 'lucide-react'
-import {
-  AutocompleteInput,
-  Button,
-  Card,
-  CurrencyInput,
-  Input,
-  PageHeader,
-  Select,
-} from '@/components/kit'
+import { AutocompleteInput, Button, Card, CurrencyInput, Input, Select } from '@/components/kit'
 import { TYPE_STYLE } from '@/components/TransactionList'
 import { TransactionTimePicker } from '@/components/kit/TransactionTimePicker'
 import {
@@ -278,7 +270,6 @@ export function TransactionView({
 
   return (
     <>
-      <PageHeader title={selectedTransaction.title} subtitle={displayKind.label} />
       {!editing && notice}
       <Card className="space-y-5">
         <div className="flex items-center gap-3">
@@ -300,6 +291,10 @@ export function TransactionView({
           )}
         </div>
         <dl className="divide-y divide-border/60">
+          {/* The page title shows two lines at most. */}
+          {!editing && selectedTransaction.title.length > 40 && (
+            <DetailRow label="Title" value={selectedTransaction.title} />
+          )}
           {editing && canEditTitle && (
             <EditRow label="Title">
               <Input

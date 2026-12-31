@@ -1,5 +1,7 @@
+import { Download } from 'lucide-react'
+import { Page } from '@/components/Page'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { BarChartCard, Button, Card, DonutChartCard, PageHeader } from '@/components/kit'
+import { BarChartCard, DonutChartCard } from '@/components/kit'
 import { db } from '@/db/db'
 import { transactionsRepo } from '@/db/repos'
 import { formatMinor } from '@/lib/money'
@@ -23,14 +25,23 @@ export default function Insights() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Insights" />
-      <Card>
-        <div className="text-sm text-muted-foreground">Total spent</div>
-        <div className="text-3xl font-bold">
-          {formatMinor(monthTotal(txs, month), currency)}
-        </div>
-      </Card>
+    <Page
+      title="Insights"
+      subtitle="Where your money goes"
+      actions={
+        <button type="button" aria-label="Export CSV" onClick={exportCsv} className="page-key">
+          <Download size={20} aria-hidden="true" />
+        </button>
+      }
+      summary={
+        <>
+          <p className="text-[13px] text-white/70">Spent this month</p>
+          <p className="money mt-0.5 text-3xl font-bold">
+            {formatMinor(monthTotal(txs, month), currency)}
+          </p>
+        </>
+      }
+    >
       <BarChartCard
         title="Monthly Spending Trend"
         data={monthlySeries(txs, month).map((p) => ({ ...p, value: p.value / 100 }))}
@@ -41,9 +52,6 @@ export default function Insights() {
           data={breakdown.map((b) => ({ ...b, value: b.value / 100 }))}
         />
       )}
-      <Button variant="outline" className="w-full" onClick={exportCsv}>
-        Export CSV
-      </Button>
-    </div>
+    </Page>
   )
 }

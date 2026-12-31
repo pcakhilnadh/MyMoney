@@ -25,13 +25,8 @@ export function BudgetExport() {
   const close = () => setOpen(false)
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-br from-[#2a3260] to-[#1a2147] px-3 py-2 text-xs font-semibold shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_4px_rgba(148,176,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none active:scale-95"
-      >
-        <Download size={14} aria-hidden="true" />
-        Export
+      <button type="button" onClick={() => setOpen(true)} aria-label="Export" className="page-key">
+        <Download size={20} aria-hidden="true" />
       </button>
       {open &&
         budgets &&

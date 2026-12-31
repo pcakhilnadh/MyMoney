@@ -45,7 +45,7 @@ test('create group, invite by email, join, split expense, see balances, settle',
 
   // Alice adds a 600 expense split equally
   await a.getByRole('button', { name: 'Expenses' }).click()
-  await a.getByRole('button', { name: 'Add Expense' }).click()
+  await a.getByRole('link', { name: 'Add group expense' }).click()
   await expect(a.getByLabel('Group', { exact: true })).toContainText('Goa Trip')
   await chooseOption(a, 'Paid from', 'Checking')
   await a.getByPlaceholder('0').fill('600')

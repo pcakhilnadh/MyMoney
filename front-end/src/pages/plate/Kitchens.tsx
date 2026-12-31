@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { Link } from 'react-router-dom'
 import { Bell, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -39,15 +40,7 @@ export default function PlateKitchens() {
   const mealCount = (id: string) => meals.filter((m) => m.group_id === id).length
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-[28px] leading-tight font-bold">Kitchens</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Each kitchen has its own week, cart and cravings. Plan and Cart can show one kitchen or
-          all of them.
-        </p>
-      </header>
-
+    <Page title="Kitchens" subtitle="Each has its own week, cart and cravings">
       {invites.map((invite) => (
         <div key={invite.id} className="pl-card-accent space-y-3 p-4">
           <p className="text-sm">
@@ -127,7 +120,7 @@ export default function PlateKitchens() {
           </div>
         </>
       )}
-    </div>
+    </Page>
   )
 }
 

@@ -1,6 +1,6 @@
+import { Page } from '@/components/Page'
 import { Link } from 'react-router-dom'
 import { ChevronRight, Coins, CreditCard, Tags, Users } from 'lucide-react'
-import { SectionTitle } from '@/components/kit'
 import { currencySymbol } from '@/lib/currency'
 import { useCurrency } from '@/money/CurrencyContext'
 
@@ -14,9 +14,8 @@ export default function Settings() {
   const { currency } = useCurrency()
 
   return (
-    <div className="space-y-5">
+    <Page title="Settings" subtitle="My Money">
       <section className="space-y-2.5">
-        <SectionTitle>My Money Settings</SectionTitle>
         {MENU.map(({ to, label, Icon }) => (
           <Link
             key={to}
@@ -46,6 +45,6 @@ export default function Settings() {
           <ChevronRight size={18} className="text-muted-foreground" />
         </Link>
       </section>
-    </div>
+    </Page>
   )
 }

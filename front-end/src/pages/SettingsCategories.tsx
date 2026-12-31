@@ -1,22 +1,16 @@
+import { Plus } from 'lucide-react'
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { useDialog } from '@/components/DialogProvider'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Eye, EyeOff, Trash2 } from 'lucide-react'
-import {
-  AddIconButton,
-  Button,
-  Input,
-  ListItem,
-  PageHeader,
-  SegmentedControl,
-} from '@/components/kit'
+import { Button, Input, ListItem, SegmentedControl } from '@/components/kit'
 import { useToggleHidden } from '@/components/useToggleHidden'
 import { budgetsRepo, categoriesRepo } from '@/db/repos'
 import type { CategoryType } from '@/db/types'
 import { findCategoryBudget } from '@/lib/hide-category'
 import { formatShortMinor } from '@/lib/money'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 const CATEGORY_TYPES: { value: CategoryType; label: string }[] = [
   { value: 'expense', label: 'Expense' },
@@ -75,24 +69,31 @@ export default function SettingsCategories() {
   )
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        {showForm ? (
-          <BackButton
-            onClick={() => {
+    <Page
+      title={showForm ? 'New category' : 'Categories'}
+      subtitle="What your money goes to"
+      back={
+        showForm
+          ? () => {
               setName('')
               setShowForm(false)
-            }}
-          />
-        ) : (
-          <PageHeader title="Categories" />
-        )}
-        {showForm ? (
-          <span className="text-sm font-medium text-muted-foreground">New category</span>
-        ) : (
-          <AddIconButton label="Add category" onClick={() => setShowForm(true)} />
-        )}
-      </div>
+            }
+          : '/money/settings'
+      }
+      actions={
+        !showForm && (
+          <button
+            type="button"
+            aria-label="Add category"
+            className="page-main"
+            onClick={() => setShowForm(true)}
+          >
+            <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
+            Add
+          </button>
+        )
+      }
+    >
       <SegmentedControl
         options={CATEGORY_TYPES.map((item) => item.label)}
         value={CATEGORY_TYPES.find((item) => item.value === type)!.label}
@@ -163,6 +164,6 @@ export default function SettingsCategories() {
           })}
         </>
       )}
-    </div>
+    </Page>
   )
 }

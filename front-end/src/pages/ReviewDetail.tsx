@@ -1,3 +1,5 @@
+import { TYPE_STYLE } from '@/components/TransactionList'
+import { Page } from '@/components/Page'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { Check, Sparkles, TriangleAlert, X } from 'lucide-react'
@@ -5,7 +7,6 @@ import { TransactionView } from '@/components/TransactionView'
 import { Button } from '@/components/kit'
 import type { Suggestion } from '@/db/types'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 import { useBack } from '@/nav/useBack'
 import { asTransaction, useSuggestions } from '@/review/api'
 import { formatWhen, listChanges } from '@/review/changes'
@@ -22,9 +23,13 @@ export default function ReviewDetail() {
   const { suggestionId } = useParams()
   const data = useSuggestions()
   const suggestion = data?.find((item) => item.id === suggestionId)
+  const transaction = suggestion && asTransaction(suggestion)
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/review" />
+    <Page
+      title={transaction?.title ?? 'Suggestion'}
+      subtitle={transaction && TYPE_STYLE[transaction.transaction_type].label}
+      back="/money/review"
+    >
       {suggestion ? (
         <SuggestionView key={suggestion.id} suggestion={suggestion} />
       ) : (
@@ -32,7 +37,7 @@ export default function ReviewDetail() {
           {data ? 'This suggestion was already answered.' : 'Loading…'}
         </p>
       )}
-    </div>
+    </Page>
   )
 }
 

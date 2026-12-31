@@ -1,12 +1,12 @@
+import { Page } from '@/components/Page'
 import { ExternalLink, ThumbsUp, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import * as api from '@/plate/api'
 import { usePlate } from '@/plate/context'
-import { ContextLine, KitchenTitle } from '@/plate/components'
+import { KitchenBar } from '@/plate/components'
 import { useIdeas, useKitchens, useMe, usePlateMutation } from '@/plate/hooks'
 import { inSelection, sortIdeas } from '@/plate/logic'
 import { AvatarStack, ErrorLine, KitchenChip } from '@/plate/ui'
-import { BackButton } from '@/nav/BackButton'
 
 export default function PlateIdeas() {
   const me = useMe()
@@ -22,20 +22,12 @@ export default function PlateIdeas() {
   const targetId = kitchen?.id ?? personalId
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/plate/plan" />
-      <div className="space-y-1">
-        <KitchenTitle title="Cravings" mode="plan" />
-        <ContextLine
-          count={
-            ideas.length === 0
-              ? ''
-              : kitchen?.is_personal
-                ? `${ideas.length} saved`
-                : `${ideas.length} craving${ideas.length === 1 ? '' : 's'}`
-          }
-        />
-      </div>
+    <Page
+      title="Cravings"
+      subtitle="What everyone wants to eat"
+      back="/plate/plan"
+      summary={<KitchenBar mode="plan" />}
+    >
       <p className="text-[13px] text-muted-foreground">
         {kitchen?.is_personal
           ? 'What you’re craving. Only you see this list.'
@@ -131,6 +123,6 @@ export default function PlateIdeas() {
           {kitchen?.is_personal ? 'Add a craving' : 'Suggest a craving'}
         </button>
       )}
-    </div>
+    </Page>
   )
 }

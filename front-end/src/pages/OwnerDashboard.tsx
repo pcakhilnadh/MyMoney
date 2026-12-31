@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { useDialog } from '@/components/DialogProvider'
@@ -11,7 +12,6 @@ import {
   type Feature,
   type Plan,
 } from '@/account/membership'
-import { BackButton } from '@/nav/BackButton'
 
 interface AdminMember {
   id: string
@@ -57,15 +57,7 @@ export default function OwnerDashboard() {
   }
 
   return (
-    <div className="space-y-5 pb-10">
-      <BackButton fallback="/personal" />
-      <div className="flex items-center gap-3">
-        <div>
-          <h1 className="text-lg font-semibold">Owner dashboard</h1>
-          <p className="text-xs text-muted-foreground">Manage members and what they can use.</p>
-        </div>
-      </div>
-
+    <Page title="Owner dashboard" subtitle="Members and what they can use" back="/personal">
       <div className="grid grid-cols-3 gap-2 text-center">
         {(['owner', 'admin', 'member'] as const).map((role) => (
           <Card key={role} className="cyber-panel !px-2 !py-3">
@@ -136,6 +128,6 @@ export default function OwnerDashboard() {
           ))}
         </Card>
       </section>
-    </div>
+    </Page>
   )
 }

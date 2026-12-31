@@ -21,7 +21,7 @@ const LABELS: [RegExp, string][] = [
   [/^\/money\/groups\/[^/]+$/, 'Group'],
   [/^\/food\/home$/, 'Today'],
   [/^\/food\/diary$/, 'Diary'],
-  [/^\/food\/add$/, 'Log Meal'],
+  [/^\/food\/add$/, 'Log meal'],
   [/^\/food\/insights$/, 'Insights'],
   [/^\/food\/profile$/, 'Profile'],
   [/^\/plate\/today$/, 'Today'],

@@ -1,3 +1,5 @@
+import { TYPE_STYLE } from '@/components/TransactionList'
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useParams } from 'react-router-dom'
@@ -7,7 +9,6 @@ import { TransactionView } from '@/components/TransactionView'
 import { Button } from '@/components/kit'
 import { merchantsRepo, transactionsRepo } from '@/db/repos'
 import type { Transaction } from '@/db/types'
-import { BackButton } from '@/nav/BackButton'
 import { useBack } from '@/nav/useBack'
 
 export default function TransactionDetail() {
@@ -20,18 +21,16 @@ export default function TransactionDetail() {
 
   if (transaction === undefined)
     return (
-      <div className="space-y-4">
-        <BackButton fallback="/money/transactions" />
+      <Page title="Transaction" back="/money/transactions">
         <p className="text-muted-foreground">Loading transaction…</p>
-      </div>
+      </Page>
     )
 
   if (!transaction)
     return (
-      <div className="space-y-4">
-        <BackButton fallback="/money/transactions" />
+      <Page title="Transaction" back="/money/transactions">
         <p className="text-muted-foreground">Transaction not found.</p>
-      </div>
+      </Page>
     )
 
   async function deleteTransaction({ id, title }: Transaction) {
@@ -54,8 +53,11 @@ export default function TransactionDetail() {
   }
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/transactions" />
+    <Page
+      title={transaction.title}
+      subtitle={TYPE_STYLE[transaction.transaction_type].label}
+      back="/money/transactions"
+    >
       <TransactionView
         transaction={transaction}
         notice={
@@ -94,6 +96,6 @@ export default function TransactionDetail() {
           {deleteError}
         </p>
       )}
-    </div>
+    </Page>
   )
 }

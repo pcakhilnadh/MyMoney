@@ -715,7 +715,7 @@ main[data-moves='bouncing'] {
   z-index: 10;
   margin-inline: -1.25rem;
   padding: 0.75rem 1.25rem;
-  background: linear-gradient(180deg, transparent, #1a2238 35%);
+  background: linear-gradient(180deg, transparent, var(--sheet) 35%);
 }
 .review-card-arrow {
   display: grid;
@@ -1389,68 +1389,7 @@ main[data-moves='bouncing'] {
   }
 }
 
-/* ─── The shared back button: a small raised NeoPOP-style key in the app's colours ─── */
 @layer components {
-  .back-button {
-    --back-edge: color-mix(in srgb, var(--primary) 46%, #040407);
-    display: inline-flex;
-    max-width: 100%;
-    align-items: center;
-    gap: 0.5rem;
-    height: 2rem;
-    padding: 0 0.8rem 0 0.25rem;
-    border-radius: 0.625rem;
-    border: 1px solid color-mix(in srgb, var(--primary) 42%, transparent);
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--card) 76%, var(--primary) 24%) 0%,
-      color-mix(in srgb, var(--card) 90%, var(--primary) 10%) 100%
-    );
-    color: var(--foreground);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    line-height: 1;
-    text-transform: uppercase;
-    box-shadow:
-      3px 3px 0 0 var(--back-edge),
-      inset 0 1px 0 rgb(255 255 255 / 0.09);
-    transition:
-      transform 120ms ease,
-      box-shadow 120ms ease;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .back-button:hover {
-    transform: translate(-1px, -1px);
-    box-shadow:
-      4px 4px 0 0 var(--back-edge),
-      inset 0 1px 0 rgb(255 255 255 / 0.12);
-  }
-  /* Pressed flat into its edge, like a key. */
-  .back-button:active {
-    transform: translate(3px, 3px);
-    box-shadow:
-      0 0 0 0 var(--back-edge),
-      inset 0 2px 6px rgb(0 0 0 / 0.35);
-  }
-  .back-button:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 4px;
-  }
-  .back-button__key {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: 1.5rem;
-    height: 1.5rem;
-    border-radius: 0.45rem;
-    background: var(--primary);
-    color: var(--primary-foreground);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.3),
-      inset 0 -2px 0 rgb(0 0 0 / 0.22);
-  }
-
   /* The item you came back to lights up for a moment. */
   [data-returned] {
     animation: returned-flash 1.6s ease-out;
@@ -1469,14 +1408,200 @@ main[data-moves='bouncing'] {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .back-button,
-    .back-button:hover,
-    .back-button:active {
-      transition: none;
-      transform: none;
-    }
     [data-returned] {
       animation: none;
     }
+  }
+}
+
+/* ─── The layout of every titled screen: components/Page.tsx ─── */
+.page {
+  --shrunk: 0; /* 0 at the top, 1 once scrolled */
+  --bar: calc(82px - 22px * var(--shrunk));
+  --sheet: color-mix(in srgb, var(--connected-surface-color) 36%, #07090e);
+  --soft: color-mix(in srgb, var(--primary) 45%, #ffffff);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--top-bar-height));
+  /* Reaches the edges of the layout it sits in. */
+  margin: -0.5rem -1.25rem calc(-1 * var(--page-end));
+}
+.page-waves {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 300px;
+  color: var(--soft);
+  opacity: calc(1 - var(--shrunk));
+  pointer-events: none;
+}
+/* Keeps its full height, so what follows doesn't move as the bar inside it shrinks. What shows
+   under the smaller bar can still be tapped. */
+.page-bar {
+  position: sticky;
+  top: var(--top-bar-height);
+  z-index: 9;
+  height: 82px;
+  pointer-events: none;
+}
+.page-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--bar);
+  /* Solid before the content reaches it. */
+  opacity: calc(5 * var(--shrunk));
+  background: color-mix(in srgb, var(--connected-surface-color) 80%, #07090e);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 24px -14px rgba(0, 0, 0, 0.8);
+}
+.page-bar-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--bar);
+  padding: 0 14px 0 20px;
+  pointer-events: auto;
+}
+.page-bar-row:has(> .page-key:first-child) {
+  padding-left: 14px;
+}
+.page-title {
+  font-size: calc(30px - 10px * var(--shrunk));
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Often a name someone typed, so it gets two lines. */
+.page-title[data-inner] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: calc(22px - 5px * var(--shrunk));
+  line-height: 1.14;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.page-subtitle {
+  position: relative;
+  height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: color-mix(in srgb, var(--foreground) 66%, transparent);
+  white-space: nowrap;
+}
+.page-subtitle > span {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.page-subtitle > [data-leaves] {
+  opacity: calc(1 - 2 * var(--shrunk));
+}
+.page-subtitle > [data-arrives] {
+  opacity: calc(2 * var(--shrunk) - 1);
+  color: var(--soft);
+}
+.page-key {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition:
+    background-color 200ms,
+    transform 150ms;
+}
+.page-main {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #0a101c;
+  background: color-mix(in srgb, var(--primary) 72%, #fff);
+  transition: transform 150ms;
+}
+.page-key:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+.page-key:active,
+.page-main:active {
+  transform: scale(0.94);
+}
+.page-key:disabled {
+  opacity: 0.4;
+}
+.page-key:focus-visible,
+.page-main:focus-visible {
+  outline: 2px solid var(--soft);
+  outline-offset: 2px;
+}
+.page-summary {
+  position: relative;
+  z-index: 3;
+  padding: 4px 20px 20px;
+}
+/* No z-index: the sheets and dialogs opened from inside it must cover the bars. */
+.page-sheet {
+  position: relative;
+  flex: 1;
+  padding: 20px 20px var(--page-end);
+  border-radius: 26px 26px 0 0;
+  background: var(--sheet);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 -18px 40px -22px rgba(0, 0, 0, 0.7);
+}
+.page-sheet > * + * {
+  margin-top: 16px;
+}
+/* A row in a list that lies straight on the sheet. */
+.page-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 64px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.page-row:last-child {
+  border-bottom: 0;
+}
+.page-row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.page-tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: var(--soft);
+  background: color-mix(in srgb, var(--primary) 17%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-key,
+  .page-main {
+    transition: none;
   }
 }

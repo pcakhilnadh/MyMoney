@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight, Sparkles, Trash2, User } from 'lucide-react'
@@ -55,17 +56,22 @@ function Diary() {
       await notify({ title: `Could not delete ${entry.food_name}`, message: 'Please try again.' })
     }
   }
-  if (!data) return <FoodDataState error={error} retry={retry} />
+  if (!data)
+    return (
+      <Page title="Diary" subtitle="Everything you ate">
+        <FoodDataState error={error} retry={retry} />
+      </Page>
+    )
   const logged = new Set(data.entries.map((entry) => entry.entry_date))
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   return (
-    <div className="food-dashboard space-y-4">
-      {error && <FoodRefreshNotice error={error} retry={retry} />}
-      <header className="flex items-center justify-between">
-        <h1 className="text-[26px] font-bold">Diary</h1>
+    <Page
+      title="Diary"
+      subtitle="Everything you ate"
+      actions={
         <button
           aria-label="Jump to today"
-          className="food-icon"
+          className="page-key"
           onClick={() => {
             setSelected(dateKey(today))
             setMonth(new Date(today.getFullYear(), today.getMonth(), 1))
@@ -73,7 +79,9 @@ function Diary() {
         >
           <CalendarDays size={20} />
         </button>
-      </header>
+      }
+    >
+      {error && <FoodRefreshNotice error={error} retry={retry} />}
       <section className="food-panel space-y-3 p-4" aria-label="Calendar">
         <div className="flex items-center justify-between">
           <button
@@ -168,7 +176,7 @@ function Diary() {
       {entries.some((entry) => entry.calories === null) && (
         <p className="food-muted text-xs">Calories are unavailable for one or more foods.</p>
       )}
-    </div>
+    </Page>
   )
 }
 
@@ -176,7 +184,12 @@ export function FoodInsights() {
   const [period, setPeriod] = useState<'week' | 'month'>('week')
   const { data, error, retry } = useFoodData()
   const today = useToday()
-  if (!data) return <FoodDataState error={error} retry={retry} />
+  if (!data)
+    return (
+      <Page title="Insights">
+        <FoodDataState error={error} retry={retry} />
+      </Page>
+    )
   const start =
     period === 'week'
       ? addDays(today, -today.getDay())
@@ -213,28 +226,25 @@ export function FoodInsights() {
   ).size
   const max = Math.max(data.goal ?? 0, ...grouped.map((day) => day.calories ?? 0), 1)
   return (
-    <div className="food-dashboard space-y-4">
+    <Page
+      title="Insights"
+      subtitle={`${period === 'week' ? 'This week' : 'This month'} · ${start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} – ${end.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}
+      summary={
+        <div className="flex gap-2">
+          {(['week', 'month'] as const).map((value) => (
+            <button
+              key={value}
+              aria-pressed={period === value}
+              onClick={() => setPeriod(value)}
+              className={`rounded-full border px-4 py-2 text-sm font-semibold ${period === value ? 'border-primary bg-primary text-primary-foreground' : 'border-[#4a7a69]'}`}
+            >
+              {value === 'week' ? 'Week' : 'Month'}
+            </button>
+          ))}
+        </div>
+      }
+    >
       {error && <FoodRefreshNotice error={error} retry={retry} />}
-      <header>
-        <h1 className="text-[26px] font-bold">Insights</h1>
-        <p className="food-muted text-sm">
-          {period === 'week' ? 'This week' : 'This month'} ·{' '}
-          {start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} –{' '}
-          {end.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
-        </p>
-      </header>
-      <div className="flex gap-2">
-        {(['week', 'month'] as const).map((value) => (
-          <button
-            key={value}
-            aria-pressed={period === value}
-            onClick={() => setPeriod(value)}
-            className={`rounded-full border px-4 py-2 text-sm font-semibold ${period === value ? 'border-primary bg-primary text-primary-foreground' : 'border-[#4a7a69]'}`}
-          >
-            {value === 'week' ? 'Week' : 'Month'}
-          </button>
-        ))}
-      </div>
       <section className="food-panel space-y-4 p-5">
         <div>
           <p className="food-label">Average per day</p>
@@ -308,19 +318,20 @@ export function FoodInsights() {
           <p className="food-muted text-xs">day streak</p>
         </div>
       </div>
-    </div>
+    </Page>
   )
 }
 
 export function FoodProfile() {
   return (
-    <section className="flex min-h-[55vh] flex-col items-center justify-center text-center">
-      <User className="mb-5 text-primary" size={30} />
-      <h1 className="text-2xl font-bold">Profile</h1>
-      <p className="mt-2 text-sm font-medium text-primary">Coming Soon</p>
-      <p className="mt-2 text-sm text-muted-foreground">
-        Your food preferences will be available here.
-      </p>
-    </section>
+    <Page title="Profile" subtitle="Your food preferences">
+      <section className="flex min-h-[45vh] flex-col items-center justify-center text-center">
+        <User className="mb-5 text-primary" size={30} />
+        <p className="mt-2 text-sm font-medium text-primary">Coming Soon</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Your food preferences will be available here.
+        </p>
+      </section>
+    </Page>
   )
 }

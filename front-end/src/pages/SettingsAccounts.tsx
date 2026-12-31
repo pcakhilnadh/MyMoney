@@ -1,22 +1,15 @@
+import { Plus } from 'lucide-react'
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { ChevronDown, ChevronsUpDown, Eye, EyeOff, Search } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import {
-  Button,
-  CurrencyInput,
-  Input,
-  MetalCard,
-  AddIconButton,
-  PageHeader,
-  Select,
-} from '@/components/kit'
+import { Button, CurrencyInput, Input, MetalCard, Select } from '@/components/kit'
 import { AccountRow } from '@/components/AccountRow'
 import { accountsRepo, transactionsRepo } from '@/db/repos'
 import type { AccountType } from '@/db/types'
 import { summarizeAccount } from '@/lib/accounts'
 import { formatMinor } from '@/lib/money'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 const TYPES: AccountType[] = [
   'bank',
@@ -143,36 +136,38 @@ export default function SettingsAccounts() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        {showForm ? (
-          <BackButton
-            onClick={() => {
+    <Page
+      title={showForm ? 'New account' : 'Payment accounts'}
+      subtitle={
+        showForm
+          ? 'Where your money is kept'
+          : `${accounts.length} account${accounts.length === 1 ? '' : 's'}`
+      }
+      back={
+        showForm
+          ? () => {
               resetForm()
               setShowForm(false)
-            }}
-          />
-        ) : (
-          <PageHeader
-            title="Payment Accounts"
-            subtitle={
-              accounts.length > 0
-                ? `${accounts.length} account${accounts.length === 1 ? '' : 's'}`
-                : undefined
             }
-          />
-        )}
-        {!showForm && (
-          <AddIconButton
-            label="Add payment account"
+          : '/money/settings'
+      }
+      actions={
+        !showForm && (
+          <button
+            type="button"
+            aria-label="Add payment account"
+            className="page-main"
             onClick={() => {
               resetForm()
               setShowForm(true)
             }}
-          />
-        )}
-      </div>
-
+          >
+            <Plus size={18} strokeWidth={2.4} aria-hidden="true" />
+            Add
+          </button>
+        )
+      }
+    >
       {showForm ? (
         <div className="space-y-4">
           <div>
@@ -381,6 +376,6 @@ export default function SettingsAccounts() {
           })}
         </>
       )}
-    </div>
+    </Page>
   )
 }

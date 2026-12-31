@@ -7,7 +7,6 @@ import { spendByCategory } from '@/lib/budget-periods'
 import { formatMonth, shiftMonth } from '@/lib/months'
 import { useBudgetPeriod } from '@/lib/useBudgetPeriod'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 /**
  * Splits the monthly budget across categories, editing each one in place: the monthly plan, or
@@ -34,13 +33,12 @@ export default function BudgetAllocation() {
       : `in ${formatMonth(month, 'short')}`
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/budgets" />
-      <BudgetHeader
-        title="Allocate"
-        subtitle="Split your monthly budget across categories."
-        state={periodState}
-      />
+    <BudgetHeader
+      back="/money/budgets"
+      title="Allocate"
+      subtitle="Split it across categories"
+      state={periodState}
+    >
       {budgets && (
         <BudgetAllocate
           budgets={budgets}
@@ -51,6 +49,6 @@ export default function BudgetAllocation() {
           currency={currency}
         />
       )}
-    </div>
+    </BudgetHeader>
   )
 }

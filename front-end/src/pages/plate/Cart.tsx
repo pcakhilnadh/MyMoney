@@ -1,9 +1,10 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import * as api from '@/plate/api'
 import { usePlate } from '@/plate/context'
-import { ContextLine, KitchenTitle, SectionLabel } from '@/plate/components'
+import { KitchenBar, SectionLabel } from '@/plate/components'
 import { addDays, todayKey, weekStart } from '@/plate/dates'
 import { useGroceries, useKitchens, useMeals, usePeople, usePlateMutation } from '@/plate/hooks'
 import {
@@ -82,12 +83,13 @@ export default function PlateCart() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <KitchenTitle title="Cart" mode="cart" />
-        <ContextLine count={toBuy.length ? `${toBuy.length} to buy` : ''} />
-      </div>
-
+    <Page
+      title="Cart"
+      subtitle={
+        toBuy.length ? `${toBuy.length} to buy · ${basket.length} in the basket` : 'Nothing to buy'
+      }
+      summary={<KitchenBar mode="cart" />}
+    >
       {kitchens && (
         <ShoppingPresence
           kitchens={kitchen ? [kitchen] : kitchens}
@@ -202,7 +204,7 @@ export default function PlateCart() {
         </section>
       )}
       <ErrorLine error={add.error ?? check.error ?? clear.error} />
-    </div>
+    </Page>
   )
 }
 

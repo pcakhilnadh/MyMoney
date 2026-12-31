@@ -1,9 +1,10 @@
+import { Page } from '@/components/Page'
 import { Pencil } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, XAxis } from 'recharts'
 import { BudgetBar } from '@/components/BudgetBar'
-import { MetalBadge, MetalCard } from '@/components/kit'
+import { MetalCard } from '@/components/kit'
 import { PeriodPager } from '@/components/PeriodPager'
 import { TransactionList } from '@/components/TransactionList'
 import { compareNewestFirst, txDay } from '@/lib/transaction-time'
@@ -16,7 +17,6 @@ import { formatShortMinor } from '@/lib/money'
 import { formatMonth } from '@/lib/months'
 import { currentDay, currentMonth } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 /** What a category's transactions add up to: net spend, money received, or money moved. */
 const AMOUNT_OF: Record<CategoryType, (t: Transaction) => number> = {
@@ -32,9 +32,6 @@ const VERB: Record<CategoryType, string> = {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const sectionTitle = 'text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase'
-const raised =
-  'bg-gradient-to-br from-[#2a3260] to-[#1a2147] shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_4px_rgba(148,176,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform,box-shadow] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
-
 /** One figure in the overview: a budget, or spend with a bar against its budget. */
 function Figure({
   label,
@@ -132,17 +129,15 @@ export default function BudgetCategoryDetail() {
 
   if (category === undefined || budgets === undefined || txs === undefined)
     return (
-      <div className="space-y-4">
-        <BackButton fallback={home} />
+      <Page title="Category" back={home}>
         <p className="text-muted-foreground">Loading category…</p>
-      </div>
+      </Page>
     )
   if (!category)
     return (
-      <div className="space-y-4">
-        <BackButton fallback={home} />
+      <Page title="Category" back={home}>
         <p className="text-muted-foreground">Category not found.</p>
-      </div>
+      </Page>
     )
 
   const money = (minor: number) => formatShortMinor(minor, currency)
@@ -197,27 +192,16 @@ export default function BudgetCategoryDetail() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <BackButton fallback={home} />
-        <Link
-          to="edit"
-          className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${raised}`}
-        >
-          <Pencil size={12} aria-hidden="true" />
-          Edit category
+    <Page
+      title={category.name}
+      subtitle={category.is_hidden ? 'Hidden' : 'Category'}
+      back={home}
+      actions={
+        <Link to="edit" aria-label="Edit category" className="page-key">
+          <Pencil size={18} />
         </Link>
-      </div>
-      <header className="flex items-center gap-3">
-        <MetalBadge label={category.name} />
-        <div className="min-w-0">
-          <h1 className="truncate text-xl leading-tight font-semibold tracking-tight">
-            {category.name}
-          </h1>
-          {category.is_hidden && <p className="mt-0.5 text-xs text-muted-foreground">Hidden</p>}
-        </div>
-      </header>
-
+      }
+    >
       {/* One card for the year: the switcher at the top drives everything inside it. */}
       <MetalCard className="p-4">
         <div className="space-y-5">
@@ -384,6 +368,6 @@ export default function BudgetCategoryDetail() {
           </section>
         </div>
       </MetalCard>
-    </div>
+    </Page>
   )
 }

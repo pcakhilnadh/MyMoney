@@ -1,7 +1,10 @@
 import { useNavigate } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CornerUpLeft } from 'lucide-react'
+import { db } from '@/db/db'
 import type { Transaction } from '@/db/types'
 import { formatCompactMinor, formatMinor } from '@/lib/money'
+import { categoryIcon } from '@/lib/category-icon'
 import { txDay } from '@/lib/transaction-time'
 import { useCurrency } from '@/money/CurrencyContext'
 
@@ -39,6 +42,8 @@ export const TYPE_STYLE = {
 export function TransactionList({ transactions }: { transactions: Transaction[] }) {
   const navigate = useNavigate()
   const { currency } = useCurrency()
+  const categories = useLiveQuery(() => db.categories.toArray(), [])
+  const names = new Map((categories ?? []).map((c) => [c.id, c.name]))
   const days = new Map<string, Transaction[]>()
   for (const transaction of transactions) {
     const day = txDay(transaction.transaction_date)
@@ -60,7 +65,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
         const netSpend = totals.expense - totals.refund
         const netSpendLabel = netSpend < 0 ? 'Net refund' : 'Net spend'
         const NetSpendIcon = netSpend < 0 ? CornerUpLeft : ArrowUpRight
-        const netSpendColor = netSpend < 0 ? 'text-positive' : 'text-destructive'
+        const netSpendColor = netSpend < 0 ? 'text-positive' : 'text-white/70'
         const netSpendAmount = Math.abs(netSpend)
         const formattedDay = new Date(day + 'T12:00:00').toLocaleDateString('en-IN', {
           weekday: 'short',
@@ -109,10 +114,11 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                 )}
               </span>
             </h2>
-            <div className="surface divide-y divide-border/60 overflow-hidden rounded-lg">
+            <div>
               {dayTransactions.map((transaction) => {
                 const kind = TYPE_STYLE[transaction.transaction_type]
-                const { Icon } = kind
+                const category = names.get(transaction.category_id ?? '')
+                const CategoryIcon = categoryIcon(category, transaction.transaction_type)
                 return (
                   <button
                     key={transaction.id}
@@ -121,18 +127,22 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                     data-return-id={transaction.id}
                     aria-label={`${kind.label}: ${transaction.title}, ${formatMinor(transaction.amount_minor, currency)}`}
                     onClick={() => navigate(`/money/transactions/${transaction.id}`)}
-                    className="flex min-h-12 w-full min-w-0 items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                    className="page-row"
                   >
+                    <span aria-hidden="true" className="page-tile">
+                      <CategoryIcon size={19} strokeWidth={1.9} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium">
+                        {transaction.title}
+                      </span>
+                      <span className="block truncate text-[12.5px] text-muted-foreground">
+                        {category ?? kind.label}
+                      </span>
+                    </span>
                     <span
-                      aria-hidden="true"
-                      className={`flex size-7 shrink-0 items-center justify-center rounded-full ${kind.surface} ${kind.color}`}
+                      className={`money shrink-0 text-[15px] font-semibold ${transaction.transaction_type === 'expense' ? '' : kind.color}`}
                     >
-                      <Icon size={15} strokeWidth={2.2} />
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                      {transaction.title}
-                    </span>
-                    <span className={`money shrink-0 text-sm font-semibold ${kind.color}`}>
                       {kind.prefix}
                       {formatMinor(transaction.amount_minor, currency)}
                     </span>

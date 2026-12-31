@@ -1,14 +1,14 @@
+import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Check, ChevronRight, TriangleAlert, X } from 'lucide-react'
 import { TYPE_STYLE } from '@/components/TransactionList'
-import { Button, PageHeader } from '@/components/kit'
+import { Button } from '@/components/kit'
 import type { Suggestion } from '@/db/types'
 import type { CurrencyCode } from '@/lib/currency'
 import { formatMinor } from '@/lib/money'
 import { txDay } from '@/lib/transaction-time'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 import { useSuggestions } from '@/review/api'
 import { listChanges } from '@/review/changes'
 import { confirmAll, isReady } from '@/review/store'
@@ -66,56 +66,58 @@ export default function Review() {
   }
 
   return (
-    <div className="space-y-4">
-      <BackButton fallback="/money/transactions" />
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <PageHeader title="Review" />
-          {waiting.length > 0 && (
-            <p aria-live="polite" className="text-sm text-muted-foreground">
-              {asking
-                ? `Add ${ready.length} to your ledger?${left ? ` ${left} to check ${left === 1 ? 'stays' : 'stay'} here.` : ''}`
-                : `${waiting.length} from ${who}. Not counted yet.`}
-            </p>
+    <Page
+      title="Review"
+      back="/money/transactions"
+      subtitle={waiting.length > 0 ? `${waiting.length} from ${who}` : undefined}
+      actions={
+        <>
+          {asking ? (
+            <div role="group" aria-label="Add all" className="flex shrink-0 gap-2">
+              <button
+                type="button"
+                autoFocus
+                aria-label="Cancel"
+                disabled={busy}
+                onClick={() => setAsking(false)}
+                className="review-answer"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label={`Confirm all ${ready.length}`}
+                disabled={busy || ready.length === 0}
+                onClick={() => void confirm(ready)}
+                className="review-answer review-answer-yes"
+              >
+                <Check size={20} strokeWidth={2.6} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            ready.length > 1 && (
+              <Button
+                className="h-11 shrink-0 px-5"
+                disabled={busy}
+                onClick={() => {
+                  setResult('')
+                  setAsking(true)
+                }}
+              >
+                Add all
+              </Button>
+            )
           )}
-        </div>
-        {asking ? (
-          <div role="group" aria-label="Add all" className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              autoFocus
-              aria-label="Cancel"
-              disabled={busy}
-              onClick={() => setAsking(false)}
-              className="review-answer"
-            >
-              <X size={20} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label={`Confirm all ${ready.length}`}
-              disabled={busy || ready.length === 0}
-              onClick={() => void confirm(ready)}
-              className="review-answer review-answer-yes"
-            >
-              <Check size={20} strokeWidth={2.6} aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          ready.length > 1 && (
-            <Button
-              className="h-11 shrink-0 px-5"
-              disabled={busy}
-              onClick={() => {
-                setResult('')
-                setAsking(true)
-              }}
-            >
-              Add all
-            </Button>
-          )
-        )}
-      </div>
+        </>
+      }
+    >
+      {waiting.length > 0 && (
+        <p aria-live="polite" className="text-sm text-muted-foreground">
+          {asking
+            ? `Add ${ready.length} to your ledger?${left ? ` ${left} to check ${left === 1 ? 'stays' : 'stay'} here.` : ''}`
+            : 'Not counted until you add them.'}
+        </p>
+      )}
       {result && (
         <p role="status" className="rounded-xl bg-white/[0.06] px-3 py-2 text-sm">
           {result}
@@ -154,7 +156,7 @@ export default function Review() {
           <p>Nothing to review.</p>
         </div>
       )}
-    </div>
+    </Page>
   )
 }
 

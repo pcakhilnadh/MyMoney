@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { txDay } from '@/lib/transaction-time'
 import { useState } from 'react'
 import { useDialog } from '@/components/DialogProvider'
@@ -6,7 +7,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarClock, Pencil, Trash2 } from 'lucide-react'
 import { Bar, BarChart, Cell, ResponsiveContainer, XAxis } from 'recharts'
 import { BudgetBar } from '@/components/BudgetBar'
-import { Button, CurrencyInput, Input, MetalBadge, MetalCard, Select } from '@/components/kit'
+import { Button, CurrencyInput, Input, MetalCard, Select } from '@/components/kit'
 import { PeriodPager } from '@/components/PeriodPager'
 import { Switch } from '@/components/Switch'
 import { TransactionList } from '@/components/TransactionList'
@@ -18,7 +19,6 @@ import { formatMinor, formatShortMinor } from '@/lib/money'
 import { formatMonth } from '@/lib/months'
 import { currentMonth } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
-import { BackButton } from '@/nav/BackButton'
 
 const ACCOUNT_TYPE_LABELS: Record<string, string> = {
   bank: 'Bank',
@@ -59,8 +59,6 @@ const IN_TONE = '#4fbf8f'
 const OUT_TONE = '#d9797f'
 
 const sectionTitle = 'text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase'
-const raised =
-  'bg-gradient-to-br from-[#2a3260] to-[#1a2147] shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_4px_rgba(148,176,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform,box-shadow] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
 const tile = 'min-w-0 rounded-xl bg-white/[0.035] px-3 py-2.5'
 
 const ordinal = (n: number) =>
@@ -106,18 +104,16 @@ export default function AccountDetail() {
 
   if (account === undefined || allTransactions === undefined)
     return (
-      <div className="space-y-4">
-        <BackButton fallback="/money/settings/accounts" />
+      <Page title="Payment account" back="/money/settings/accounts">
         <p className="text-muted-foreground">Loading account…</p>
-      </div>
+      </Page>
     )
 
   if (!account)
     return (
-      <div className="space-y-4">
-        <BackButton fallback="/money/settings/accounts" />
+      <Page title="Payment account" back="/money/settings/accounts">
         <p className="text-muted-foreground">Account not found.</p>
-      </div>
+      </Page>
     )
 
   const money = (minor: number) => formatMinor(minor, currency)
@@ -151,7 +147,9 @@ export default function AccountDetail() {
     .slice(0, monthIndex + 1)
     .reduce((sum, m) => ({ in: sum.in + m.in, out: sum.out + m.out }), { in: 0, out: 0 })
   const counted = year === thisYear ? Number(thisMonth.slice(5, 7)) : 12
-  const shown = transactions.filter((t) => txDay(t.transaction_date).startsWith(month ?? String(year)))
+  const shown = transactions.filter((t) =>
+    txDay(t.transaction_date).startsWith(month ?? String(year)),
+  )
   const signed = (minor: number) =>
     `${minor > 0 ? '+' : minor < 0 ? '−' : ''}${short(Math.abs(minor))}`
 
@@ -166,39 +164,29 @@ export default function AccountDetail() {
   const pick = (key: string) => update({ year: String(year), month: key === month ? 'all' : key })
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <BackButton fallback="/money/settings/accounts" />
-        {!editing && (
+    <Page
+      title={account.name}
+      subtitle={[
+        ACCOUNT_TYPE_LABELS[account.account_type] ?? 'Other',
+        account.is_default ? 'Default' : null,
+        isActive ? null : 'Inactive',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      back="/money/settings/accounts"
+      actions={
+        !editing && (
           <button
             type="button"
             aria-label={`Edit ${account.name}`}
             onClick={() => setEditing(true)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold ${raised}`}
+            className="page-key"
           >
-            <Pencil size={12} aria-hidden="true" />
-            Edit account
+            <Pencil size={18} />
           </button>
-        )}
-      </div>
-      <header className="flex items-center gap-3">
-        <MetalBadge label={account.name} />
-        <div className="min-w-0">
-          <h1 className="truncate text-xl leading-tight font-semibold tracking-tight">
-            {account.name}
-          </h1>
-          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-            {[
-              ACCOUNT_TYPE_LABELS[account.account_type] ?? 'Other',
-              account.is_default ? 'Default' : null,
-              isActive ? null : 'Inactive',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </div>
-      </header>
-
+        )
+      }
+    >
       {editing ? (
         <EditAccount account={account} onDone={() => setEditing(false)} />
       ) : (
@@ -451,7 +439,7 @@ export default function AccountDetail() {
           </section>
         </MetalCard>
       )}
-    </div>
+    </Page>
   )
 }
 

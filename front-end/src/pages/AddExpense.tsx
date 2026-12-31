@@ -1,3 +1,4 @@
+import { Page } from '@/components/Page'
 import { useEffect, useState } from 'react'
 import { Camera } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -9,7 +10,6 @@ import {
   CurrencyInput,
   Field,
   Input,
-  PageHeader,
   RequiredMark,
   SectionTitle,
   SegmentedControl,
@@ -48,7 +48,6 @@ const METHODS = {
 const localDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const today = () => localDate(new Date())
-
 
 function MissingHint({ missing }: { missing: string[] }) {
   return (
@@ -488,10 +487,11 @@ export default function AddExpense() {
   )
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <PageHeader title="Add Transaction" />
-        {transactionType === 'expense' && (
+    <Page
+      title="Add transaction"
+      subtitle="Type it in, or scan a bill"
+      actions={
+        transactionType === 'expense' && (
           <ImageCapture
             title="Scan a bill"
             photoDescription="a bill photo"
@@ -512,14 +512,15 @@ export default function AddExpense() {
                 onClick={open}
                 aria-label="Scan a bill"
                 title="Scan a bill"
-                className="surface flex size-11 shrink-0 items-center justify-center rounded-xl text-primary transition hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95 motion-reduce:transition-none"
+                className="page-key"
               >
                 <Camera aria-hidden="true" size={20} />
               </button>
             )}
           />
-        )}
-      </div>
+        )
+      }
+    >
       <SegmentedControl
         options={[...TRANSACTION_TYPES]}
         value={TRANSACTION_TYPES.find((option) => option.toLowerCase() === transactionType)!}
@@ -712,6 +713,6 @@ export default function AddExpense() {
           error={post.error?.message ?? null}
         />
       )}
-    </div>
+    </Page>
   )
 }

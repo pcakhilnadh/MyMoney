@@ -16,8 +16,8 @@ export default function Layout({ app }: { app: AppId | 'shared' }) {
     >
       <TopBar app={shared ? null : app} />
       <PullToRefresh
-        className={`min-h-[calc(100vh-var(--top-bar-height))] px-5 pt-2 ${
-          shared ? 'bg-card pb-5' : 'app-connected-surface pb-[calc(8rem+1.25rem)]'
+        className={`app-connected-surface min-h-[calc(100vh-var(--top-bar-height))] px-5 pt-2 pb-[var(--page-end)] ${
+          shared ? '[--page-end:1.25rem]' : '[--page-end:9.25rem]'
         }`}
       >
         <Outlet />
