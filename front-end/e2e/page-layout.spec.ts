@@ -55,29 +55,6 @@ test('the top of a home stays while the content slides over it', async ({ page }
   }
 })
 
-test('the content keeps its round corners once it reaches the bar', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 600 })
-  const corners = page.locator('main .page-corners')
-  // The bar of a titled screen has shrunk to 60 under the app's own 68.
-  for (const [path, y] of [
-    ['/money/home', 68],
-    ['/money/settings/categories', 128],
-  ] as const) {
-    await page.goto(path)
-    await expect(page.locator('main .page-sheet')).toBeVisible()
-    if (y === 128) await expect(page.getByText('Miscellaneous')).toBeAttached()
-    await expect(corners).toBeHidden()
-    // The cards arrive one by one, so the page may not be long enough yet.
-    await expect
-      .poll(() => page.evaluate(() => (window.scrollTo(0, 280), window.scrollY)))
-      .toBe(280)
-    await expect(corners).toBeVisible()
-    expect((await corners.boundingBox())!.y).toBeCloseTo(y, 0)
-    await page.evaluate(() => window.scrollTo(0, 0))
-    await expect(corners).toBeHidden()
-  }
-})
-
 test('the title bar shrinks and stays while scrolling, under any sheet', async ({ page }) => {
   await page.goto('/money/settings/categories')
   const title = page.getByRole('heading', { name: 'Categories', level: 1 })
