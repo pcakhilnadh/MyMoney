@@ -64,11 +64,11 @@ export default function FoodHome() {
     <HomePage
       name="Today"
       top={
-        <section className="flex flex-col gap-5 text-white" aria-label="Calories today">
+        <section className="flex flex-col gap-5" aria-label="Calories today">
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="food-label">Calories today</p>
-              <p className="mt-2 text-[52px] leading-none font-bold tracking-[-0.03em] tabular-nums">
+              <p className="mt-2 text-[52px] leading-none font-bold text-white tracking-[-0.03em] tabular-nums">
                 {display(calories)} <span className="food-muted text-[15px] font-normal">kcal</span>
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -132,7 +132,7 @@ export default function FoodHome() {
                   transform="rotate(-90 44 44)"
                 />
               )}
-              <text x="44" y="50" textAnchor="middle" fill="white" fontSize="17" fontWeight="700">
+              <text x="44" y="50" textAnchor="middle" fill="currentColor" fontSize="17" fontWeight="700">
                 {progress === null ? '—' : `${progress}%`}
               </text>
             </svg>

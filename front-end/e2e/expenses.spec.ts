@@ -6,7 +6,9 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
   await page.route('**/auth/login', (route) => route.abort())
   await fakeSignIn(page)
   await page.goto('/money/home')
-  await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText('Spent this month')
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText(
+    'Nothing spent yet',
+  )
   await context.setOffline(true) // local-first: no network needed from here
 
   await page.getByRole('link', { name: 'Add expense' }).click()
@@ -143,7 +145,10 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
 
   await page.getByRole('button', { name: 'Edit Food & Dining budget' }).click()
   await page.getByRole('button', { name: 'Free up Food & Dining budget' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: /Free up/ }).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: /Free up/ })
+    .click()
   await expect(main).toContainText('₹0 of ₹5K a month allocated to 0 categories')
 
   await page.getByRole('link', { name: 'Settings' }).click()

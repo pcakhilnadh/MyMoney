@@ -322,6 +322,18 @@ describe('repository', () => {
       ]),
     )
     expect((await transactionsRepo.monthlyExpenseTotals('2026-10-01', '2026-12-01')).size).toBe(2)
+
+    // A refund comes off its month.
+    await transactionsRepo.create({
+      ...base,
+      account_id: account.id,
+      title: 'Refund',
+      transaction_type: 'refund',
+      amount_minor: 30,
+      transaction_date: '2026-10-05T10:00:00Z',
+    })
+    const totals = await transactionsRepo.monthlyExpenseTotals('2026-10-01', '2026-12-01')
+    expect(totals.get('2026-10')).toBe(170)
   })
 
   it('requires an active account for transactions', async () => {

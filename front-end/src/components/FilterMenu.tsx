@@ -44,7 +44,7 @@ export function FilterMenu<T extends string>({
         className={`flex h-8 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
           active
             ? 'border-white/40 bg-white/25 text-white'
-            : 'border-white/20 bg-white/10 text-white/85 hover:bg-white/15 hover:text-white'
+            : 'border-white/20 bg-white/10 text-foreground hover:bg-white/15 hover:text-white'
         }`}
       >
         <ListFilter aria-hidden="true" size={13} />

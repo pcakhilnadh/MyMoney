@@ -154,8 +154,8 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page.locator('[data-app="money"]')).toHaveCSS('background-image', /50vh/)
   await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'none')
   const spendingOverview = page.getByRole('link', { name: 'Spending overview' })
-  await expect(spendingOverview).toContainText('Spent today')
-  await expect(spendingOverview).toContainText('Spent this month')
+  await expect(spendingOverview).toContainText('Nothing spent yet')
+  await expect(spendingOverview).toContainText('No budget yet')
   await expect(spendingOverview.locator('.rounded-2xl')).toHaveCount(0)
   await expect(page.getByRole('group', { name: 'Last 6 months spending by month' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
@@ -213,7 +213,7 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page).toHaveURL(/\/plate\/today$/)
   await switchApp(page, 'My Money')
   await expect(page).toHaveURL(/\/money\/home/)
-  await page.getByRole('link', { name: 'View all', exact: true }).click()
+  await page.getByRole('link', { name: 'Budgets', exact: true }).click()
   await expect(page).toHaveURL(/\/money\/budgets/)
   await expect(page.getByRole('heading', { name: 'Budgets' })).toBeVisible()
   await page.goto('/money/home')
@@ -233,7 +233,9 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(page).toHaveURL(/\/money\/home/)
   await expect(page.getByRole('main').getByText(/Good (morning|afternoon|evening)/)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Test', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Spending overview' })).toHaveText(/Spent this month/)
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toHaveText(
+    /Nothing spent yet/,
+  )
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(page).toHaveURL(/\/money\/settings/)
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toHaveCount(1)
@@ -259,7 +261,7 @@ test('legacy /home URL redirects to the MyMoney route', async ({ page }) => {
   await page.goto('/home')
   await expect(page).toHaveURL(/\/money\/home/)
   await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText(
-    'Spent this month',
+    'Nothing spent yet',
   )
 
   await page.goto('/transactions?filter=recent#latest')

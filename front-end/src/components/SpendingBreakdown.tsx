@@ -9,11 +9,12 @@ import {
   type InsightScope,
 } from '@/lib/budget-insights'
 import { TEXT_TONES } from '@/lib/budget-tones'
+import { categoryColor } from '@/lib/category-icon'
 import type { CurrencyCode } from '@/lib/currency'
 import { formatShortMinor } from '@/lib/money'
 
-/** Categorical slots in fixed order, validated for the dark card surface (dataviz validator). */
-const SLOTS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9']
+/** The bar shows this many categories in their own colours; the rest share "Other". */
+const COLORED = 6
 const OTHER = 'rgba(255,255,255,0.28)'
 const VISIBLE_ROWS = 6
 
@@ -138,13 +139,12 @@ export function SpendingBreakdown({
   const money = (minor: number) => formatShortMinor(minor, currency)
   const { rows, spent, total } = data
 
-  // Colour follows the category's place in this month's spending; the rest share "Other".
   const spenders = rows.filter((r) => r.spent > 0)
-  const colorOf = new Map(spenders.slice(0, SLOTS.length).map((r, i) => [r, SLOTS[i]]))
-  const rest = spenders.slice(SLOTS.length)
+  const colorOf = new Map(spenders.slice(0, COLORED).map((r) => [r, categoryColor(r.name)]))
+  const rest = spenders.slice(COLORED)
   const segments = [
     ...spenders
-      .slice(0, SLOTS.length)
+      .slice(0, COLORED)
       .map((r) => ({ key: r.name, share: r.share, color: colorOf.get(r)! })),
     ...(rest.length > 0
       ? [{ key: 'Other', share: rest.reduce((sum, r) => sum + r.share, 0), color: OTHER }]

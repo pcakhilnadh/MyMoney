@@ -143,11 +143,20 @@ test('opening a screen starts at its top; coming back lands where you were', asy
     .toBe(before)
 })
 
-test('Set budget opens the Budgets page when no monthly budget is set', async ({ page }) => {
+test('Home asks for a monthly budget until one is set', async ({ page }) => {
   await page.route('**/auth/refresh', (route) => route.abort())
   await page.route('**/auth/login', (route) => route.abort())
   await fakeSignIn(page)
   await page.goto('/money/home')
-  await page.getByRole('link', { name: 'Set budget' }).click()
-  await expect(page).toHaveURL(/\/money\/budgets$/)
+  const overview = page.getByRole('link', { name: 'Spending overview' })
+  await expect(overview).toContainText('No budget yet')
+  await overview.getByRole('button', { name: 'Set budget' }).click()
+  await expect(page.getByRole('heading', { name: 'Monthly budget', level: 1 })).toBeVisible()
+  await page.getByRole('textbox').fill('45000')
+  await page.getByRole('button', { name: 'Save monthly budget' }).click()
+  // Saving comes back to Home, which now shows what is left.
+  await expect(page).toHaveURL(/\/money\/home$/)
+  await expect(overview).toContainText('Left to spend')
+  await expect(overview).toContainText('₹45K budget')
+  await expect(overview.getByRole('button', { name: 'Set budget' })).toHaveCount(0)
 })

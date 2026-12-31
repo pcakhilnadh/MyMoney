@@ -9,18 +9,18 @@ export const currentMonth = (d = new Date()) =>
 export const currentDay = (d = new Date()) =>
   `${currentMonth(d)}-${String(d.getDate()).padStart(2, '0')}`
 
-const spend = (txs: Transaction[]) => txs.filter((t) => t.transaction_type === 'expense')
-
-export function dayTotal(txs: Transaction[], day: string): number {
-  return spend(txs)
-    .filter((t) => txDay(t.transaction_date).slice(0, 10) === day)
-    .reduce((n, t) => n + t.amount_minor, 0)
+/** What a transaction adds to spending: a refund takes away, income and transfers don't count. */
+export function signedSpend(t: Transaction): number {
+  if (t.transaction_type === 'expense') return t.amount_minor
+  return t.transaction_type === 'refund' ? -t.amount_minor : 0
 }
 
+/** Spending in a month, net of refunds. */
 export function monthTotal(txs: Transaction[], month: string): number {
-  return spend(txs)
+  const total = txs
     .filter((t) => monthKey(txDay(t.transaction_date)) === month)
-    .reduce((n, t) => n + t.amount_minor, 0)
+    .reduce((n, t) => n + signedSpend(t), 0)
+  return Math.max(total, 0)
 }
 
 export function byCategory(
@@ -30,12 +30,16 @@ export function byCategory(
 ): { name: string; value: number }[] {
   const names = new Map(cats.map((c) => [c.id, c.name]))
   const totals = new Map<string, number>()
-  for (const t of spend(txs)) {
-    if (monthKey(txDay(t.transaction_date)) !== month) continue
+  for (const t of txs) {
+    const amount = signedSpend(t)
+    if (amount === 0 || monthKey(txDay(t.transaction_date)) !== month) continue
     const name = (t.category_id && names.get(t.category_id)) || 'Uncategorised'
-    totals.set(name, (totals.get(name) ?? 0) + t.amount_minor)
+    totals.set(name, (totals.get(name) ?? 0) + amount)
   }
-  return [...totals].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  return [...totals]
+    .map(([name, value]) => ({ name, value }))
+    .filter((item) => item.value > 0)
+    .sort((a, b) => b.value - a.value)
 }
 
 /** Last `n` months ending at `end`, oldest first. */

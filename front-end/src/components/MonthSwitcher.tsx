@@ -4,8 +4,8 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-rea
 import { formatMonth } from '@/lib/months'
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70'
-// Tight prev/next arrows that sit on the glossy hero panel.
-const ARROW_BUTTON = `flex h-8 w-6 shrink-0 items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/15 hover:text-white ${FOCUS} disabled:pointer-events-none disabled:opacity-30`
+// Tight prev/next arrows beside the month.
+const ARROW_BUTTON = `flex h-8 w-6 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-white/15 hover:text-white ${FOCUS} disabled:pointer-events-none disabled:opacity-30`
 // Larger year arrows used on the dark picker popover.
 const YEAR_BUTTON =
   'flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:pointer-events-none disabled:opacity-30'
@@ -66,14 +66,14 @@ export function MonthSwitcher({
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={toggle}
-          className={`-ml-1 flex min-h-8 min-w-0 items-center gap-1.5 rounded-md px-1 text-base font-bold whitespace-nowrap text-white transition-colors hover:bg-white/10 ${FOCUS}`}
+          className={`-ml-1 flex min-h-8 min-w-0 items-center gap-1.5 rounded-md px-1 text-base font-bold whitespace-nowrap transition-colors hover:bg-white/10 ${FOCUS}`}
         >
           {formatMonth(value)}
-          <CalendarDays aria-hidden="true" size={16} className="text-white/80" />
+          <CalendarDays aria-hidden="true" size={16} className="text-primary" />
           <ChevronDown
             aria-hidden="true"
             size={14}
-            className={`-ml-0.5 text-white/70 transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`-ml-0.5 text-primary transition-transform ${open ? 'rotate-180' : ''}`}
           />
         </button>
         <div className="flex items-center gap-2">

@@ -35,8 +35,8 @@ export default function Insights() {
       }
       summary={
         <>
-          <p className="text-[13px] text-white/70">Spent this month</p>
-          <p className="money mt-0.5 text-3xl font-bold">
+          <p className="text-[13px] text-muted-foreground">Spent this month</p>
+          <p className="money mt-0.5 text-3xl font-bold text-white">
             {formatMinor(monthTotal(txs, month), currency)}
           </p>
         </>

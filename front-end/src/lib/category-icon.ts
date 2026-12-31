@@ -21,27 +21,39 @@ import {
 } from 'lucide-react'
 import type { TransactionType } from '@/db/types'
 
-/** The first match wins. Covers the default categories and names people commonly add. */
-const ICONS: [RegExp, LucideIcon][] = [
-  [/food|dining|grocer|restaurant/i, Utensils],
-  [/shopping|clothes/i, ShoppingBag],
-  [/entertain|movie/i, Clapperboard],
-  [/subscription/i, Repeat],
-  [/health|wellness|care/i, HeartPulse],
-  [/transport|fuel|commute/i, Bus],
-  [/travel|trip/i, Plane],
-  [/hous|rent|home/i, House],
-  [/bill|utilit/i, ReceiptText],
-  [/repair|maintenance/i, Wrench],
-  [/invest|profit|saving/i, TrendingUp],
-  [/loan|emi\b|pension|business|salary/i, Landmark],
-  [/education|development/i, GraduationCap],
-  [/donation|gift/i, Gift],
-  [/insurance|charges/i, ShieldCheck],
-  [/refund|reimburse/i, Banknote],
+/**
+ * Each category's icon and its one colour, the same on every screen. The first match wins. Covers
+ * the default categories and names people commonly add.
+ */
+const LOOKS: [RegExp, LucideIcon, string][] = [
+  [/food|dining|grocer|restaurant/i, Utensils, '#e8854f'],
+  [/shopping|clothes/i, ShoppingBag, '#b58cf0'],
+  [/entertain|movie/i, Clapperboard, '#56b9cf'],
+  [/subscription/i, Repeat, '#8b93f2'],
+  [/health|wellness|care/i, HeartPulse, '#e276a0'],
+  [/transport|fuel|commute/i, Bus, '#d9a23a'],
+  [/travel|trip/i, Plane, '#45c4b0'],
+  [/hous|rent|home/i, House, '#5b9bf0'],
+  [/bill|utilit/i, ReceiptText, '#3fb489'],
+  [/repair|maintenance/i, Wrench, '#c29b6d'],
+  [/invest|profit|saving/i, TrendingUp, '#7ccf6a'],
+  [/loan|emi\b|pension|business|salary/i, Landmark, '#d08a9c'],
+  [/education|development/i, GraduationCap, '#86b4e8'],
+  [/donation|gift/i, Gift, '#f08a80'],
+  [/insurance|charges/i, ShieldCheck, '#a9b565'],
+  [/refund|reimburse/i, Banknote, '#5fd0a0'],
 ]
 
 export function categoryIcon(name: string | undefined, type: TransactionType): LucideIcon {
   if (type === 'transfer') return ArrowLeftRight
-  return ICONS.find(([pattern]) => pattern.test(name ?? ''))?.[1] ?? Tag
+  return LOOKS.find(([pattern]) => pattern.test(name ?? ''))?.[1] ?? Tag
+}
+
+/** For what has no colour of its own. */
+export const OTHER_COLOR = '#8790ad'
+
+export function categoryColor(name: string | undefined, type: TransactionType = 'expense'): string {
+  if (type === 'transfer') return 'var(--money-moved)'
+  if (type === 'income' || type === 'refund') return 'var(--positive)'
+  return LOOKS.find(([pattern]) => pattern.test(name ?? ''))?.[2] ?? OTHER_COLOR
 }

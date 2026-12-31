@@ -21,6 +21,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-positive: var(--positive);
+  --color-money-out: var(--money-out);
+  --color-money-moved: var(--money-moved);
+  --color-over: var(--over);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -58,12 +61,20 @@
   --accent-foreground: #f4f4f8;
   --destructive: #ff6b7a;
   --positive: #4ae3b5;
+  /* Money that left and money moved between accounts; money in is `--positive`. */
+  --money-out: #ffb570;
+  --money-moved: #b9a4ff;
+  /* Only for being over a budget. */
+  --over: #ff9ca5;
   --border: rgba(255, 255, 255, 0.07);
   --input: rgba(255, 255, 255, 0.1);
   --ring: #7c6cff;
 }
 
+/* Text in the apps is softer than white, which is kept for the one figure a screen is about. */
 [data-app='money'] {
+  --foreground: #c2cbdd;
+  --muted-foreground: #8f9bb5;
   --primary: var(--money-primary);
   --primary-foreground: #ffffff;
   --ring: #4b8bff;
@@ -72,6 +83,7 @@
 }
 
 [data-app='food'] {
+  --foreground: #bfd3c9;
   --primary: var(--food-primary);
   --primary-foreground: #07150e;
   --positive: #72e7ad;
@@ -282,6 +294,7 @@
 }
 
 [data-app='plate'] {
+  --foreground: #dcc6ca;
   --primary: var(--plate-primary);
   --primary-foreground: #ffffff;
   /* Warm grey that reads on the red canvas; the app-wide grey is cool blue. */
@@ -944,6 +957,7 @@ main[data-moves='bouncing'] {
 }
 
 [data-app] {
+  color: var(--foreground);
   background-color: var(--background);
   background-image:
     radial-gradient(80rem 50vh at 50% 0, var(--app-glow), transparent 100%),
@@ -1402,10 +1416,15 @@ main[data-moves='bouncing'] {
   height: 300px;
   color: var(--soft);
   opacity: calc(1 - var(--shrunk));
-  /* Fainter behind the title's words, full beside them. */
-  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), #000);
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), #000);
+  /* Beside the words and figures, not behind them. */
+  --lines: linear-gradient(100deg, transparent 38%, rgba(0, 0, 0, 0.75));
+  -webkit-mask-image: var(--lines);
+  mask-image: var(--lines);
   pointer-events: none;
+}
+/* A home's figures reach across the page, so the lines keep to its corner. */
+.page-top .page-waves {
+  --lines: radial-gradient(120% 75% at 100% 0, rgba(0, 0, 0, 0.6), transparent 72%);
 }
 /* Keeps its full height, so what follows doesn't move as the bar inside it shrinks. What shows
    under the smaller bar can still be tapped. */
@@ -1441,6 +1460,7 @@ main[data-moves='bouncing'] {
   padding-left: 14px;
 }
 .page-title {
+  color: color-mix(in srgb, var(--foreground) 40%, #ffffff);
   font-size: calc(30px - 10px * var(--shrunk));
   line-height: 1.2;
   font-weight: 700;
@@ -1488,7 +1508,7 @@ main[data-moves='bouncing'] {
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  color: #fff;
+  color: var(--soft);
   background: rgba(255, 255, 255, 0.08);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   transition:
@@ -1589,8 +1609,8 @@ main[data-moves='bouncing'] {
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  color: var(--soft);
-  background: color-mix(in srgb, var(--primary) 17%, transparent);
+  color: var(--tile, var(--soft));
+  background: color-mix(in srgb, var(--tile, var(--primary)) 17%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .page-key,

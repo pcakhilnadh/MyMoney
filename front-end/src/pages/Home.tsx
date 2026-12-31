@@ -1,7 +1,6 @@
 import { txDay } from '@/lib/transaction-time'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useNavigate } from 'react-router-dom'
 import { BarChartCard } from '@/components/kit'
 import { BudgetsCard } from '@/components/BudgetsCard'
 import { topBudgetRows } from '@/lib/budget-overview'
@@ -10,13 +9,12 @@ import { HomePage } from '@/components/Page'
 import { RecentLedger } from '@/components/RecentLedger'
 import { SpendPaceCard } from '@/components/SpendPaceCard'
 import { computeSpendPace } from '@/lib/spend-pace'
-import { BudgetRing, BudgetRingLegend } from '@/components/BudgetRing'
+import { SpendingOverview } from '@/components/SpendingOverview'
 import { db } from '@/db/db'
 import { budgetsRepo, transactionsRepo } from '@/db/repos'
-import { computeBudgetRing } from '@/lib/budget-ring'
+import { computeMonthSpending } from '@/lib/month-spending'
 import { findTotalBudget } from '@/lib/budget'
-import { formatCompactMinor } from '@/lib/money'
-import { currentDay, currentMonth, dayTotal, monthTotal } from '@/lib/summary'
+import { currentDay, currentMonth } from '@/lib/summary'
 import { useCurrency } from '@/money/CurrencyContext'
 
 const spendingPeriod = () => {
@@ -64,21 +62,19 @@ function useMonthlyChart(pagesBack: number) {
 
 export default function Home() {
   const { currency } = useCurrency()
-  const navigate = useNavigate()
   const [pagesBack, setPagesBack] = useState(0)
   const chart = useMonthlyChart(pagesBack)
   const period = spendingPeriod()
   // Every card above the chart is about this month: read just this month from the index.
   const [year, monthNo] = period.month.split('-').map(Number)
-  const txs =
-    useLiveQuery(
-      () => transactionsRepo.listByDateRange(`${period.month}-01`, monthStart(year, monthNo, 1)),
-      [period.month],
-    ) ?? []
-  const budgets = useLiveQuery(() => budgetsRepo.list(), []) ?? []
+  const loadedTxs = useLiveQuery(
+    () => transactionsRepo.listByDateRange(`${period.month}-01`, monthStart(year, monthNo, 1)),
+    [period.month],
+  )
+  const loadedBudgets = useLiveQuery(() => budgetsRepo.list(), [])
+  const txs = loadedTxs ?? []
+  const budgets = loadedBudgets ?? []
   const cats = useLiveQuery(() => db.categories.toArray(), []) ?? []
-  const todayTotal = dayTotal(txs, period.today)
-  const total = monthTotal(txs, period.month)
   const now = new Date()
   const dayOfMonth = now.getDate()
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
@@ -90,68 +86,40 @@ export default function Home() {
     daysInMonth,
     budget: budgetMinor,
   })
-  const ring = computeBudgetRing({
-    txs,
-    cats,
-    month: period.month,
-    today: period.today,
-    dayOfMonth,
-    daysInMonth,
-    budget: budgetMinor,
-  })
+  // Only once both are read, so it never asks for a budget that is already set.
+  const month =
+    loadedTxs &&
+    loadedBudgets &&
+    computeMonthSpending({
+      txs,
+      cats,
+      month: period.month,
+      today: period.today,
+      dayOfMonth,
+      daysInMonth,
+      budget: budgetMinor,
+    })
 
   // Pace needs a budget to compare against and something spent this month.
   const hasTxThisMonth = txs.some((t) => txDay(t.transaction_date).startsWith(period.month))
 
   const budgetRows = topBudgetRows({ txs, cats, budgets, month: period.month, limit: 5 })
-  // No monthly budget yet: set one first. With a budget, go straight to allocating it.
-  const budgetsPath = budgetMinor === null ? '/money/budgets' : '/money/budgets/allocate'
+  // Without any budget every row would only ask for one, as the top of the page already does.
+  const hasBudgets = budgetMinor !== null || budgetRows.some((row) => row.ratio !== null)
 
   return (
     <HomePage
       name="Home"
       top={
-        <section
-          className="spending-overview cursor-pointer rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-primary"
-          aria-labelledby="spending-overview-title"
-          role="link"
-          tabIndex={0}
-          onClick={() => navigate(budgetsPath)}
-          onKeyDown={(e) => {
-            if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault()
-              navigate(budgetsPath)
-            }
-          }}
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="spending-overview-title" className="label !text-white/70">
-              Spending overview
-            </h2>
-            <p className="text-xs font-medium text-white/70">{period.monthLabel}</p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-[minmax(0,1fr)_148px] items-center gap-3">
-            <div className="min-w-0">
-              <p className="text-[13px] font-medium text-white/75">Spent this month</p>
-              <p className="money mt-0.5 truncate text-[clamp(28px,9vw,36px)] leading-tight font-bold tracking-[-0.03em] text-white">
-                {formatCompactMinor(total, currency)}
-              </p>
-              {budgetMinor !== null && (
-                <p className="truncate text-[13px] text-white/70">
-                  of {formatCompactMinor(budgetMinor, currency)}
-                  {budgetMinor > 0 && ` · ${Math.round((total / budgetMinor) * 100)}%`}
-                </p>
-              )}
-              <p className="mt-4 text-[13px] font-medium text-white/75">Spent today</p>
-              <p className="money truncate text-lg leading-tight font-semibold tracking-tight text-white">
-                {formatCompactMinor(todayTotal, currency)}
-              </p>
-            </div>
-            <BudgetRing ring={ring} currency={currency} />
-          </div>
-          <BudgetRingLegend segments={ring.segments} currency={currency} />
-        </section>
+        month && (
+          <SpendingOverview
+            data={month}
+            currency={currency}
+            monthLabel={period.monthLabel}
+            dayOfMonth={dayOfMonth}
+            daysInMonth={daysInMonth}
+          />
+        )
       }
     >
       <DueAlerts />
@@ -167,7 +135,7 @@ export default function Home() {
         />
       )}
 
-      <BudgetsCard rows={budgetRows} currency={currency} />
+      {hasBudgets && <BudgetsCard rows={budgetRows} currency={currency} />}
 
       <BarChartCard
         key={chart.key}

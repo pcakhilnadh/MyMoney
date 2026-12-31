@@ -1,19 +1,23 @@
+import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CornerUpLeft } from 'lucide-react'
 import { db } from '@/db/db'
 import type { Transaction } from '@/db/types'
 import { formatCompactMinor, formatMinor } from '@/lib/money'
-import { categoryIcon } from '@/lib/category-icon'
+import { categoryColor, categoryIcon } from '@/lib/category-icon'
 import { txDay } from '@/lib/transaction-time'
 import { useCurrency } from '@/money/CurrencyContext'
+
+/** From here an expense stands out in a list. */
+export const BIG_AMOUNT_MINOR = 100_000
 
 export const TYPE_STYLE = {
   expense: {
     label: 'Expense',
     Icon: ArrowUpRight,
-    color: 'text-destructive',
-    surface: 'bg-destructive/10',
+    color: 'text-money-out',
+    surface: 'bg-money-out/10',
     prefix: '−',
   },
   income: {
@@ -33,8 +37,8 @@ export const TYPE_STYLE = {
   transfer: {
     label: 'Transfer',
     Icon: ArrowLeftRight,
-    color: 'text-primary',
-    surface: 'bg-primary/10',
+    color: 'text-money-moved',
+    surface: 'bg-money-moved/10',
     prefix: '',
   },
 } as const
@@ -65,7 +69,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
         const netSpend = totals.expense - totals.refund
         const netSpendLabel = netSpend < 0 ? 'Net refund' : 'Net spend'
         const NetSpendIcon = netSpend < 0 ? CornerUpLeft : ArrowUpRight
-        const netSpendColor = netSpend < 0 ? 'text-positive' : 'text-white/70'
+        const netSpendColor = netSpend < 0 ? 'text-positive' : 'text-money-out'
         const netSpendAmount = Math.abs(netSpend)
         const formattedDay = new Date(day + 'T12:00:00').toLocaleDateString('en-IN', {
           weekday: 'short',
@@ -76,7 +80,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
         return (
           <section key={day} className="space-y-1.5">
             <h2 className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-              <span className="label">{formattedDay}</span>
+              <span className="text-sm font-semibold">{formattedDay}</span>
               <span
                 role="group"
                 aria-label={`Daily totals for ${formattedDay}`}
@@ -106,7 +110,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                   <span
                     aria-label={`Transfers: ${formatMinor(totals.transfer, currency)}`}
                     title={`Transfers: ${formatMinor(totals.transfer, currency)}`}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-money-moved"
                   >
                     <ArrowLeftRight aria-hidden="true" size={13} strokeWidth={2.2} />
                     {formatCompactMinor(totals.transfer, currency)}
@@ -129,7 +133,15 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                     onClick={() => navigate(`/money/transactions/${transaction.id}`)}
                     className="page-row"
                   >
-                    <span aria-hidden="true" className="page-tile">
+                    <span
+                      aria-hidden="true"
+                      className="page-tile"
+                      style={
+                        {
+                          '--tile': categoryColor(category, transaction.transaction_type),
+                        } as CSSProperties
+                      }
+                    >
                       <CategoryIcon size={19} strokeWidth={1.9} />
                     </span>
                     <span className="min-w-0 flex-1">
@@ -141,7 +153,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                       </span>
                     </span>
                     <span
-                      className={`money shrink-0 text-[15px] font-semibold ${transaction.transaction_type === 'expense' ? '' : kind.color}`}
+                      className={`money shrink-0 text-[15px] font-semibold ${transaction.transaction_type === 'expense' ? (transaction.amount_minor >= BIG_AMOUNT_MINOR ? 'text-white' : '') : kind.color}`}
                     >
                       {kind.prefix}
                       {formatMinor(transaction.amount_minor, currency)}

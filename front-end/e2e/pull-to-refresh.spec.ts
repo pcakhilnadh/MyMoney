@@ -117,7 +117,7 @@ test('a page stretches at its top, and refreshes only past the limit', async ({ 
   expect(server.pulls()).toBe(before)
   await page.screenshot({ path: info.outputPath('pull-3.png') })
   await page.waitForFunction(() => !('stillHere' in window))
-  await expect(page.getByText('Spending overview')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toBeVisible()
 })
 
 test('the bottom only stretches, and the middle of a page just scrolls', async ({ page }, info) => {

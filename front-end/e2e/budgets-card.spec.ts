@@ -3,7 +3,9 @@ import { fakeSignIn } from './helpers'
 
 const CATEGORIES = ['Bills & Utilities', 'Transportation', 'Shopping', 'Food & Dining', 'Health']
 
-test('the Budgets card lists every category spent in without a budget', async ({ page }) => {
+test('with a monthly budget, the Budgets card lists every category that has none', async ({
+  page,
+}) => {
   await page.route('**/auth/refresh', (route) => route.abort())
   await page.route('**/auth/login', (route) => route.abort())
   await fakeSignIn(page)
@@ -11,7 +13,7 @@ test('the Budgets card lists every category spent in without a budget', async ({
   const now = new Date()
   const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 
-  // Spending this month in five categories, none of them budgeted.
+  // A monthly budget, and spending this month in five categories without one of their own.
   await page.evaluate(
     ({ month, names }) =>
       new Promise<void>((resolve, reject) => {
@@ -19,7 +21,10 @@ test('the Budgets card lists every category spent in without a budget', async ({
         request.onerror = () => reject(request.error)
         request.onsuccess = () => {
           const db = request.result
-          const tx = db.transaction(['accounts', 'categories', 'transactions'], 'readwrite')
+          const tx = db.transaction(
+            ['accounts', 'budgets', 'categories', 'transactions'],
+            'readwrite',
+          )
           const stamp = new Date().toISOString()
           const base = {
             version: 1,
@@ -37,6 +42,20 @@ test('the Budgets card lists every category spent in without a budget', async ({
             opening_balance: 0,
             credit_limit: null,
             is_default: false,
+          })
+          tx.objectStore('budgets').put({
+            ...base,
+            id: 'budget-card',
+            group_id: null,
+            category_id: null,
+            name: 'Total monthly budget',
+            amount_minor: 2000000,
+            currency: 'INR',
+            period: 'monthly',
+            period_start: `${month}-01`,
+            period_end: null,
+            alert_threshold_percent: 80,
+            is_active: true,
           })
           names.forEach((name, i) => {
             tx.objectStore('categories').put({

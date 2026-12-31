@@ -12,7 +12,7 @@ test('installable and reloads offline from the service worker', async ({ page, c
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('link', { name: 'Spending overview' })).toContainText(
-    'Spent this month',
+    'Nothing spent yet',
     { timeout: 3000 },
   )
 })

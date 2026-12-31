@@ -48,7 +48,7 @@ export function MealRows({
             to={`/food/add?date=${date}&meal=${meal}`}
             className={
               home
-                ? 'page-row text-white'
+                ? 'page-row'
                 : `food-panel flex items-center gap-3 p-3 ${items.length ? '' : 'border-dashed'}`
             }
           >

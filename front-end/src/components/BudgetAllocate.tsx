@@ -7,12 +7,10 @@ import { useToggleHidden } from '@/components/useToggleHidden'
 import type { Budget, Category } from '@/db/types'
 import { allocationPlan, type AllocationRow } from '@/lib/budget'
 import { TEXT_TONES } from '@/lib/budget-tones'
+import { categoryColor } from '@/lib/category-icon'
 import type { CurrencyCode } from '@/lib/currency'
 import { formatShortMinor } from '@/lib/money'
 
-/** Categorical slots for the split bar, as in the spending breakdown. */
-const SLOTS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#9085e9']
-const OTHER = 'rgba(255,255,255,0.28)'
 const sectionTitle = 'text-[11px] font-semibold tracking-[0.18em] text-white/60 uppercase'
 const raised =
   'bg-gradient-to-br from-[#2a3260] to-[#1a2147] shadow-[3px_3px_8px_rgba(0,0,0,0.5),-1px_-1px_4px_rgba(148,176,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1)] transition-[transform,box-shadow] duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary'
@@ -71,11 +69,11 @@ export function BudgetAllocate({
   // The split bar: each budgeted category's share of the total, then what's left.
   const scale = Math.max(total ?? 0, allocated, 1) * f
   const segments = [
-    ...budgeted.map((r, i) => ({
+    ...budgeted.map((r) => ({
       key: rowKey(r),
       label: r.name,
       value: r.perMonth * f,
-      color: SLOTS[i] ?? OTHER,
+      color: categoryColor(r.name),
     })),
     ...(left > 0
       ? [
@@ -227,7 +225,7 @@ export function BudgetAllocate({
               Allocated <span className="font-medium text-white/35">{budgeted.length}</span>
             </h2>
             <ul className="mt-1 divide-y divide-white/8">
-              {budgeted.map((r, i) => renderRow(r, SLOTS[i] ?? OTHER))}
+              {budgeted.map((r) => renderRow(r, categoryColor(r.name)))}
             </ul>
           </section>
         </MetalCard>

@@ -1,4 +1,5 @@
 import { compareNewestFirst, localDayStart, txDay } from '@/lib/transaction-time'
+import { signedSpend } from '@/lib/summary'
 import Dexie from 'dexie'
 import { db } from './db'
 import { Repository, type NewRecord } from './repository'
@@ -216,7 +217,12 @@ class TransactionsRepository extends Repository<Transaction> {
       statuses.map((status) =>
         db.transactions
           .where('[status+transaction_date]')
-          .between([status, localDayStart(startDate)], [status, localDayStart(endDate)], true, false)
+          .between(
+            [status, localDayStart(startDate)],
+            [status, localDayStart(endDate)],
+            true,
+            false,
+          )
           .reverse()
           .toArray(),
       ),
@@ -248,9 +254,10 @@ class TransactionsRepository extends Repository<Transaction> {
         .where('[status+transaction_date]')
         .between([status, localDayStart(startDate)], [status, localDayStart(endDate)], true, false)
         .each((t) => {
-          if (t.transaction_type !== 'expense') return
+          const amount = signedSpend(t)
+          if (amount === 0) return
           const month = txDay(t.transaction_date).slice(0, 7)
-          totals.set(month, (totals.get(month) ?? 0) + t.amount_minor)
+          totals.set(month, (totals.get(month) ?? 0) + amount)
         })
     }
     return totals

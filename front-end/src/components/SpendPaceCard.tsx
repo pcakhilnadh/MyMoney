@@ -316,7 +316,7 @@ export function SpendPaceCard({
             y={Math.max(point.py - 13, 12)}
             fontSize="11"
             fontWeight="500"
-            fill="#fff"
+            fill="var(--foreground)"
             textAnchor={anchor}
           >
             {youLabel}
@@ -333,7 +333,7 @@ export function SpendPaceCard({
             y={H - 6}
             fontSize="10"
             fontWeight="600"
-            fill="#fff"
+            fill="var(--foreground)"
             textAnchor={anchor}
           >
             {past ? dateLabel(day) : 'Today'}

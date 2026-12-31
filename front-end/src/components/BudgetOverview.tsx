@@ -114,7 +114,9 @@ export function BudgetOverview({
 
             <div>
               <p className="flex items-baseline gap-1.5">
-                <span className="money text-2xl font-bold tracking-tight">{money(spent)}</span>
+                <span className="money text-2xl font-bold text-white tracking-tight">
+                  {money(spent)}
+                </span>
                 <span className="text-sm text-muted-foreground">spent of {money(total)}</span>
               </p>
               <p

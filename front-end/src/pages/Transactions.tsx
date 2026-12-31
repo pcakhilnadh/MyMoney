@@ -1,54 +1,21 @@
 import { Page } from '@/components/Page'
 import { useState } from 'react'
-import type { ComponentType } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowDownLeft, ArrowLeftRight, Plus, Receipt } from 'lucide-react'
+import { Plus, Receipt } from 'lucide-react'
 import { FilterMenu } from '@/components/FilterMenu'
+import { LedgerSummary } from '@/components/LedgerSummary'
 import { MonthSwitcher } from '@/components/MonthSwitcher'
 import { TransactionList } from '@/components/TransactionList'
-import { transactionsRepo } from '@/db/repos'
+import { budgetsRepo, transactionsRepo } from '@/db/repos'
 import type { TransactionType } from '@/db/types'
-import { formatCompactMinor, formatMinor } from '@/lib/money'
+import { findTotalBudget } from '@/lib/budget'
+import { formatCompactMinor } from '@/lib/money'
 import { formatMonth, monthKey, shiftMonth } from '@/lib/months'
 import { useCurrency } from '@/money/CurrencyContext'
 import { ReviewBanner } from '@/review/ReviewBanner'
 
 const FILTERS = ['All', 'Personal', 'Groups'] as const
-
-function SummaryStat({
-  label,
-  amount,
-  color,
-  Icon,
-}: {
-  label: string
-  amount: number
-  color: string
-  Icon: ComponentType<{ size?: number; strokeWidth?: number }>
-}) {
-  const { currency } = useCurrency()
-  const empty = amount === 0
-
-  return (
-    <div
-      role="group"
-      aria-label={`${label}: ${formatMinor(amount, currency)}`}
-      title={formatMinor(amount, currency)}
-      className="min-w-0"
-    >
-      <p className="flex items-center justify-end gap-1 text-[12px] text-white/70">
-        <Icon size={12} strokeWidth={2.4} />
-        {label}
-      </p>
-      <p
-        className={`money mt-0.5 text-[16px] leading-tight font-semibold ${empty ? 'text-white/60' : color}`}
-      >
-        {formatCompactMinor(amount, currency)}
-      </p>
-    </div>
-  )
-}
 
 export default function Transactions() {
   const { currency } = useCurrency()
@@ -98,9 +65,13 @@ export default function Transactions() {
     { expense: 0, income: 0, refund: 0, transfer: 0 },
   )
   const netSpend = totals.expense - totals.refund
-  const isNetRefund = netSpend < 0
-
-  const spentLabel = isNetRefund ? 'Refunded' : 'Spent'
+  const spentLabel = netSpend < 0 ? 'Refunded' : 'Spent'
+  const budgets = useLiveQuery(() => budgetsRepo.list(), []) ?? []
+  // The budget is for all of this month's spending, so not for a part of it or another month.
+  const budget =
+    filter === 'All' && selectedMonth === currentMonth
+      ? (findTotalBudget(budgets)?.amount_minor ?? null)
+      : null
   return (
     <Page
       title="Transactions"
@@ -117,51 +88,30 @@ export default function Transactions() {
         </button>
       }
       summary={
-        <div className="space-y-4">
-          <MonthSwitcher
-            value={selectedMonth}
-            max={currentMonth}
-            prev={shiftMonth(selectedMonth, -1)}
-            next={shiftMonth(selectedMonth, 1)}
-            onChange={setSelectedMonth}
-            trailing={
-              <FilterMenu
-                label="Filter transactions"
-                options={FILTERS}
-                value={filter}
-                onChange={setFilter}
-              />
-            }
-          />
-          <div
-            role="group"
-            aria-label="Monthly transaction summary"
-            className="flex flex-wrap items-end justify-between gap-x-3 gap-y-3"
-          >
-            <div>
-              <p className="text-[13px] text-white/70">{spentLabel}</p>
-              <p className="money mt-0.5 text-[clamp(29px,8.6vw,36px)] leading-none font-bold tracking-[-0.035em]">
-                {formatMinor(Math.abs(netSpend), currency).replace(/\.00$/, '')}
-              </p>
-            </div>
-            <div className="flex gap-4 text-right">
-              <SummaryStat
-                label="Income"
-                amount={totals.income}
-                color="text-positive"
-                Icon={ArrowDownLeft}
-              />
-              <SummaryStat
-                label="Transfers"
-                amount={totals.transfer}
-                color="text-white"
-                Icon={ArrowLeftRight}
-              />
-            </div>
-          </div>
-        </div>
+        <LedgerSummary
+          netSpend={netSpend}
+          income={totals.income}
+          transfers={totals.transfer}
+          budget={budget}
+          currency={currency}
+        />
       }
     >
+      <MonthSwitcher
+        value={selectedMonth}
+        max={currentMonth}
+        prev={shiftMonth(selectedMonth, -1)}
+        next={shiftMonth(selectedMonth, 1)}
+        onChange={setSelectedMonth}
+        trailing={
+          <FilterMenu
+            label="Filter transactions"
+            options={FILTERS}
+            value={filter}
+            onChange={setFilter}
+          />
+        }
+      />
       <ReviewBanner />
 
       {!loaded && <p className="py-10 text-center text-muted-foreground">Loading transactions…</p>}
