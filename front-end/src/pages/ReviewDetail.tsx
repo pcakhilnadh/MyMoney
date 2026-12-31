@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
-import { Sparkles, TriangleAlert } from 'lucide-react'
+import { Check, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { TransactionView } from '@/components/TransactionView'
 import { Button } from '@/components/kit'
 import type { Suggestion } from '@/db/types'
@@ -67,7 +67,7 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
       notice={
         <div className="space-y-2">
           <Note icon={<Sparkles size={16} />} tone="bg-primary/10 text-primary">
-            {suggestion.source} {WANTS[action]}. It counts only after you confirm.
+            {suggestion.source} {WANTS[action]}.
           </Note>
           {suggestion.possible_duplicate && (
             <Warning>
@@ -103,7 +103,8 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
       }
       actions={(editing) =>
         !editing && (
-          <>
+          // Stays above the bottom bar, so answering never needs a scroll.
+          <div className="review-answers">
             {failure && (
               <p role="alert" className="text-sm text-destructive">
                 {failure}
@@ -116,6 +117,7 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
                 disabled={busy}
                 onClick={() => void answer(() => dismissSuggestion(id))}
               >
+                <X size={17} aria-hidden="true" />
                 Dismiss
               </Button>
               {!outdated && (
@@ -124,11 +126,12 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
                   disabled={busy}
                   onClick={() => void answer(() => confirmSuggestion(suggestion, currency))}
                 >
+                  <Check size={17} strokeWidth={2.6} aria-hidden="true" />
                   Confirm
                 </Button>
               )}
             </div>
-          </>
+          </div>
         )
       }
     />

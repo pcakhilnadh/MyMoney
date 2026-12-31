@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CornerUpLeft } from 'lucide-react'
 import type { Transaction } from '@/db/types'
@@ -37,19 +36,7 @@ export const TYPE_STYLE = {
   },
 } as const
 
-export function TransactionList({
-  transactions,
-  linkTo = ({ id }) => `/money/transactions/${id}`,
-  tagFor,
-  showTotals = true,
-}: {
-  transactions: Transaction[]
-  linkTo?: (transaction: Transaction) => string
-  /** A short label before the amount. */
-  tagFor?: (transaction: Transaction) => ReactNode
-  /** The day's totals; off for transactions that don't count yet. */
-  showTotals?: boolean
-}) {
+export function TransactionList({ transactions }: { transactions: Transaction[] }) {
   const navigate = useNavigate()
   const { currency } = useCurrency()
   const days = new Map<string, Transaction[]>()
@@ -90,7 +77,7 @@ export function TransactionList({
                 aria-label={`Daily totals for ${formattedDay}`}
                 className="ml-auto flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1"
               >
-                {showTotals && netSpendAmount > 0 && (
+                {netSpendAmount > 0 && (
                   <span
                     aria-label={`${netSpendLabel}: ${formatMinor(netSpendAmount, currency)}`}
                     title={`${netSpendLabel}: ${formatMinor(netSpendAmount, currency)}`}
@@ -100,7 +87,7 @@ export function TransactionList({
                     {formatCompactMinor(netSpendAmount, currency)}
                   </span>
                 )}
-                {showTotals && totals.income > 0 && (
+                {totals.income > 0 && (
                   <span
                     aria-label={`Income: ${formatMinor(totals.income, currency)}`}
                     title={`Income: ${formatMinor(totals.income, currency)}`}
@@ -110,7 +97,7 @@ export function TransactionList({
                     {formatCompactMinor(totals.income, currency)}
                   </span>
                 )}
-                {showTotals && totals.transfer > 0 && (
+                {totals.transfer > 0 && (
                   <span
                     aria-label={`Transfers: ${formatMinor(totals.transfer, currency)}`}
                     title={`Transfers: ${formatMinor(totals.transfer, currency)}`}
@@ -133,7 +120,7 @@ export function TransactionList({
                     // Back from the transaction lands on this row.
                     data-return-id={transaction.id}
                     aria-label={`${kind.label}: ${transaction.title}, ${formatMinor(transaction.amount_minor, currency)}`}
-                    onClick={() => navigate(linkTo(transaction))}
+                    onClick={() => navigate(`/money/transactions/${transaction.id}`)}
                     className="flex min-h-12 w-full min-w-0 items-center gap-2.5 px-3 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
                   >
                     <span
@@ -145,7 +132,6 @@ export function TransactionList({
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">
                       {transaction.title}
                     </span>
-                    {tagFor?.(transaction)}
                     <span className={`money shrink-0 text-sm font-semibold ${kind.color}`}>
                       {kind.prefix}
                       {formatMinor(transaction.amount_minor, currency)}

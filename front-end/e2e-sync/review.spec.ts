@@ -79,15 +79,16 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await page.screenshot({ path: test.info().outputPath('review-reminder.png') })
   await reminder.click()
 
-  // The same list as the ledger, without totals, as none of it counts.
+  // None of it counts yet, and what needs a look can't be confirmed from the list.
   await expect(page.getByRole('heading', { name: 'Review' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Expense: Team lunch at Cafe/ })).toContainText(
     'Change',
   )
   await expect(page.getByRole('button', { name: /Expense: Lunch again/ })).toContainText(
-    'Duplicate?',
+    'Possible duplicate',
   )
-  await expect(page.getByLabel(/^Net spend/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Confirm Lunch again' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Confirm Metro card' })).toBeVisible()
   await page.waitForTimeout(400)
   await page.screenshot({ path: test.info().outputPath('review-1.png') })
 
@@ -95,6 +96,7 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await page.getByRole('button', { name: /Expense: Metro card/ }).click()
   await expect(page.getByText('Claude wants to add this')).toBeVisible()
   await expect(page.getByText('Everyday', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Confirm' })).toBeInViewport({ ratio: 1 })
   await page.screenshot({ path: test.info().outputPath('review-2.png'), fullPage: true })
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   await expect(page.getByLabel('Title')).toHaveValue('Metro card')
@@ -157,7 +159,7 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await server.suggest({ action: 'delete', transaction_id: lunch.id })
   await page.goto('/money/review')
   const remove = page.getByRole('button', { name: /Expense: Team lunch at Cafe/ })
-  await expect(remove).toContainText('Delete')
+  await expect(remove).toContainText('Deletes this transaction')
   await page.route('**/sync/money/push', (route) => route.abort())
   await page.getByRole('link', { name: 'Ledger' }).click()
   await page.getByRole('button', { name: /Expense: Team lunch at Cafe/ }).click()
@@ -199,7 +201,7 @@ async function readyForSuggestions(page: Page, sub: string) {
     categories,
   } = await synced()
   const category = categories.find((item: { name: string }) => item.name === 'Food & Dining')
-  return (title: string) =>
+  return (title: string, amount_minor = 20_000) =>
     server.suggest({
       action: 'add',
       values: {
@@ -208,7 +210,7 @@ async function readyForSuggestions(page: Page, sub: string) {
         category_id: category.id,
         transaction_date: new Date().toISOString(),
         title,
-        amount_minor: 20_000,
+        amount_minor,
       },
     })
 }
@@ -242,4 +244,43 @@ test('the bell lists suggestions until they are answered', async ({ page }) => {
     await expect(page).toHaveURL(/\/money\/review$/)
   }
   await expect(bell).toHaveText('')
+})
+
+test('suggestions are added all at once, except what needs a look', async ({ page }, info) => {
+  const suggest = await readyForSuggestions(page, 'add-all-user')
+  // Two alike: only the first can be added without asking.
+  for (const title of ['Dinner', 'Taxi', 'Taxi again'])
+    await suggest(title, title === 'Dinner' ? 30_000 : 20_000)
+  await page.goto('/money/review')
+  const addAll = page.getByRole('button', { name: 'Add all' })
+  await addAll.click()
+  await expect(page.getByText('Add 3 to your ledger?')).toBeVisible()
+  await page.waitForTimeout(300)
+  await page.screenshot({ path: info.outputPath('add-all.png') })
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('button', { name: /^Expense: / })).toHaveCount(3)
+
+  await page.context().setOffline(true)
+  await addAll.click()
+  await page.getByRole('button', { name: 'Confirm all 3' }).click()
+  await expect(page.getByRole('status')).toHaveText('2 confirmed. 1 left to check.')
+  const row = page.getByRole('button', { name: /^Expense: / })
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText('Possible duplicate')
+  await expect(addAll).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('added-all.png') })
+  await page.context().setOffline(false)
+
+  await row.click()
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.getByText('Nothing to review.')).toBeVisible()
+  await page.screenshot({ path: info.outputPath('review-empty.png') })
+
+  // One at a time from the list.
+  await suggest('Coffee', 5_000)
+  await page.reload()
+  await page.getByRole('button', { name: 'Confirm Coffee' }).click()
+  await expect(page.getByText('Nothing to review.')).toBeVisible()
+  await page.getByRole('link', { name: 'Ledger' }).click()
+  await expect(page.getByRole('button', { name: /^Expense: / })).toHaveCount(3)
 })

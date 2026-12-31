@@ -125,6 +125,29 @@ export async function confirmSuggestion({ id, proposed }: Suggestion, currency: 
   requestSync('money')
 }
 
+/** Nothing to check first: it isn't a likely duplicate, out of date, refused before or a delete. */
+export const isReady = ({ action, outdated, problem, possible_duplicate }: Suggestion) =>
+  action !== 'delete' && !outdated && !problem && !possible_duplicate
+
+/**
+ * Confirms one after the other, and says how many. One that no longer fits, such as the same
+ * purchase suggested twice, keeps waiting for the user to look at.
+ */
+export async function confirmAll(suggestions: Suggestion[], currency: string): Promise<number> {
+  let done = 0
+  for (const suggestion of suggestions) {
+    try {
+      const { action, proposed } = suggestion
+      if (action === 'add' && (await possibleDuplicate(proposed!))) continue
+      await confirmSuggestion(suggestion, currency)
+      done += 1
+    } catch (error) {
+      console.error('Unable to confirm a suggestion', error)
+    }
+  }
+  return done
+}
+
 function editable(values: SuggestedValues): SuggestedValues {
   return {
     transaction_type: values.transaction_type,

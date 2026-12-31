@@ -521,7 +521,7 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 8px 0 14px;
   border-radius: 14px;
   border: 1px solid #7f9dff66;
   background:
@@ -544,7 +544,46 @@
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
+/* No and yes to adding every suggestion. */
+.review-answer {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #ffffff2e;
+  color: #ffffff;
+  background: #ffffff14;
+}
+.review-answer-yes {
+  border-color: transparent;
+  color: #06281a;
+  background: #5fd39a;
+}
+.review-answer:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.review-answer:disabled {
+  opacity: 0.6;
+}
+.review-answers {
+  position: sticky;
+  bottom: var(--bottom-bar-height);
+  z-index: 10;
+  margin-inline: -1.25rem;
+  padding: 0.75rem 1.25rem;
+  background: linear-gradient(180deg, transparent, #1a2238 35%);
+}
 .review-card-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #0a1024;
+  background: #ffffff;
   transition: transform 0.15s;
 }
 .review-card:hover .review-card-arrow {

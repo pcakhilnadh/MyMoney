@@ -12,7 +12,9 @@ export function ReviewBanner() {
       <span className="min-w-0 flex-1 truncate text-sm font-semibold">
         {count} AI {count === 1 ? 'Suggestion' : 'Suggestions'}
       </span>
-      <ArrowRight size={18} aria-hidden="true" className="review-card-arrow shrink-0" />
+      <span aria-hidden="true" className="review-card-arrow">
+        <ArrowRight size={16} strokeWidth={2.5} />
+      </span>
     </Link>
   )
 }
