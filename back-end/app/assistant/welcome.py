@@ -15,8 +15,11 @@ SWEEP = (
 MESSAGE = """\
 **Welcome to MyTracker**, by [Akhil Nadh PC](https://www.akhilnadhpc.in/).
 
-I can now show your spending and budgets, and suggest transactions. Nothing counts until you \
-confirm it in the app, under Review.
+I can now show your spending and budgets, and suggest transactions. Those count only once you \
+confirm them in the app, under Review.
+
+I can also log your meals. Tell me what you ate or send a photo, and I'll add it to your food \
+diary.
 
 Would you like me to:
 1. Check your email every day at midnight and suggest new transactions?

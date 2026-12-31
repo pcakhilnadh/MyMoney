@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChefHat, CreditCard, Flame, Sparkles, UserPlus, Users } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { accountsRepo, duePaymentsRepo, transactionsRepo } from '@/db/repos'
+import { assistantMeals } from '@/food/assistantMeals'
 import { foodDb } from '@/food/db'
 import { dateKey, streaks } from '@/food/diary'
 import { useInvitations } from '@/groups/hooks'
@@ -80,25 +81,31 @@ export function useMoneyNotifications(now: Date): AppNotification[] {
 
 const STREAK_FROM_HOUR = 18
 
-/** In the evening, a streak that ends today unless a meal is logged. */
+/** Meals an AI assistant logged, and in the evening a streak that ends today without a meal. */
 export function useFoodNotifications(now: Date): AppNotification[] {
   const entries = useLiveQuery(
     () => foodDb.meal_logs.where('status').notEqual('deleted').toArray(),
     [],
   )
+  const seen = useLiveQuery(
+    async () => new Set(await foodDb.seen_meals.toCollection().primaryKeys()),
+  )
+  const found: AppNotification[] =
+    entries && seen
+      ? assistantMeals(entries, seen, now).map((meal) => ({ ...meal, app: 'food', Icon: Sparkles }))
+      : []
   const { current } = streaks(entries ?? [], now)
   const loggedToday = entries?.some((entry) => entry.entry_date === dateKey(now))
-  if (current === 0 || loggedToday || now.getHours() < STREAK_FROM_HOUR) return []
-  return [
-    {
+  if (current > 0 && !loggedToday && now.getHours() >= STREAK_FROM_HOUR)
+    found.push({
       id: 'streak',
       app: 'food',
       Icon: Flame,
       title: `Keep your ${current} day streak`,
       text: 'No meal logged today yet',
       to: '/food/add',
-    },
-  ]
+    })
+  return found
 }
 
 /** Invitations to kitchens, and the evening reminder of what is still open for tomorrow. */

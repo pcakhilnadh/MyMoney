@@ -26,7 +26,7 @@ test.describe('without scripts', () => {
       (await page.locator('script[type="application/ld+json"]').textContent())!,
     ) as { '@type': string; mainEntity?: { name: string }[] }[]
     const faq = about.find((item) => item['@type'] === 'FAQPage')!
-    expect(faq.mainEntity).toHaveLength(4)
+    expect(faq.mainEntity).toHaveLength(5)
     for (const { name } of faq.mainEntity!)
       await expect(page.getByRole('heading', { name })).toBeVisible()
   })

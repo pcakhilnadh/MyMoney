@@ -128,7 +128,7 @@ class FoodEntryResponse(BaseModel):
     meal: MealType
     food_id: str
     food_name: str
-    weight_g: float
+    weight_g: float | None
     calories: float | None
     protein: float | None
     carbs: float | None

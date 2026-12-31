@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, ChevronLeft, ChevronRight, User } from 'lucide-react'
+import { useLocation, useSearchParams } from 'react-router-dom'
+import { CalendarDays, ChevronLeft, ChevronRight, Sparkles, Trash2, User } from 'lucide-react'
 import {
   addDays,
   dateKey,
@@ -11,10 +11,19 @@ import {
   total,
   useFoodData,
   useToday,
+  type FoodEntry,
 } from '@/food/diary'
+import { useDialog } from '@/components/DialogProvider'
+import { mealLogsRepo } from '@/db/repos'
+import { useMarkSeen } from '@/food/assistantMeals'
 import { FoodDataState, FoodRefreshNotice, MealRows } from '@/food/FoodViews'
 
+/** Opens on the day in the address each time it is linked to, such as from a notification. */
 export function FoodDiary() {
+  return <Diary key={useLocation().key} />
+}
+
+function Diary() {
   const [params] = useSearchParams()
   const today = useToday()
   const initial = params.get('date')
@@ -28,8 +37,25 @@ export function FoodDiary() {
     return new Date(date.getFullYear(), date.getMonth(), 1)
   })
   const { data, error, retry } = useFoodData()
+  const entries = data?.entries.filter((entry) => entry.entry_date === selected) ?? []
+  useMarkSeen(entries)
+  const { confirm, notify } = useDialog()
+  async function remove(entry: FoodEntry) {
+    const confirmed = await confirm({
+      title: `Delete ${entry.food_name}?`,
+      message: 'Its calories no longer count for this day.',
+      confirmLabel: 'Delete',
+      tone: 'destructive',
+    })
+    if (!confirmed) return
+    try {
+      await mealLogsRepo.remove(entry.id)
+    } catch (reason) {
+      console.error('Unable to delete a food from the diary', reason)
+      await notify({ title: `Could not delete ${entry.food_name}`, message: 'Please try again.' })
+    }
+  }
   if (!data) return <FoodDataState error={error} retry={retry} />
-  const entries = data.entries.filter((entry) => entry.entry_date === selected)
   const logged = new Set(data.entries.map((entry) => entry.entry_date))
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate()
   return (
@@ -112,12 +138,27 @@ export function FoodDiary() {
               {items.map((entry) => (
                 <div
                   key={entry.id}
-                  className="food-muted flex justify-between gap-3 border-t border-[#365a50] py-2 text-sm"
+                  className="food-muted flex items-center gap-1 border-t border-[#365a50] py-1 text-sm"
                 >
-                  <span>
-                    {entry.food_name} · {display(entry.weight_g)} g
+                  <span className="min-w-0 flex-1">
+                    {entry.food_name}
+                    {entry.weight_g !== null && ` · ${display(entry.weight_g)} g`}
+                    {entry.added_by && (
+                      <span className="mt-0.5 flex items-center gap-1 text-xs text-primary">
+                        <Sparkles size={12} className="shrink-0" aria-hidden="true" />
+                        <span className="min-w-0 truncate">Added by AI · {entry.added_by}</span>
+                      </span>
+                    )}
                   </span>
-                  <span>{display(entry.calories)} kcal</span>
+                  <span className="shrink-0">{display(entry.calories)} kcal</span>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${entry.food_name}`}
+                    className="-mr-3 grid size-11 shrink-0 place-items-center rounded-full"
+                    onClick={() => void remove(entry)}
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
                 </div>
               ))}
             </section>

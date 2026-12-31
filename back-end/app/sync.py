@@ -110,7 +110,7 @@ class MealLogRec(Rec):
     meal: Literal["breakfast", "lunch", "snacks", "dinner"]
     food_id: str = Field(min_length=1, max_length=200)
     food_name: str = Field(min_length=1, max_length=200)
-    weight_g: float = Field(gt=0, le=1000000, allow_inf_nan=False)
+    weight_g: float | None = Field(default=None, gt=0, le=1000000, allow_inf_nan=False)
     calories: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     protein: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     carbs: float | None = Field(default=None, ge=0, allow_inf_nan=False)
@@ -481,7 +481,9 @@ def _pull(
             q = q.where(Transaction.context == "personal")
         if since is not None:
             q = q.where(model.updated_at > since)
-        out[name] = [_out(r, fields) for r in db.scalars(q)]
+        # Who added a meal is only told, never taken from a device.
+        told = [*fields, "added_by"] if name == "meal_logs" else fields
+        out[name] = [_out(r, told) for r in db.scalars(q)]
         if name == "transactions":
             _tag_added_by(db, user, out[name])
     if not with_groups:

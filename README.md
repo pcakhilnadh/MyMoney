@@ -38,7 +38,8 @@ Version **1.3.4** · API **v1**
 
 ## Connect an AI assistant (MCP)
 
-MyTracker has an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work with **My Money** for you.
+MyTracker has an [MCP](https://modelcontextprotocol.io) server, so an AI assistant can work with **My Money** and log
+meals to **My Food** for you.
 The public guide is at [mytracker.akhilnadhpc.in/mcp](https://mytracker.akhilnadhpc.in/mcp).
 
 ```
@@ -78,15 +79,17 @@ https://mytracker.akhilnadhpc.in/api/mcp
 | `suggest_transaction` | Suggests an expense, income, refund or transfer |
 | `suggest_transaction_change` | Suggests changing a transaction |
 | `list_waiting_suggestions` | What still waits for the user's review |
+| `log_meal` | Logs a meal of one or more foods to the food diary, at once. Each food needs a name and calories, which the assistant works out; weight, protein, carbs and fat are optional. It takes no photos: the assistant reads those itself |
 
 Two saved prompts, **Daily email check** and **Sweep my email now**, appear in assistants that support MCP prompts.
 Assistants are told to read email only after the user says yes.
 
 ### The user stays in control
 
-- Suggestions wait in **Review** and count only once the user confirms them. A transaction an assistant added is then
+- Suggested transactions wait in **Review** and count only once the user confirms them. A transaction an assistant added is then
   marked **Added by AI**, with the assistant's name.
 - Assistants cannot delete anything; that is done in the app.
+- Meals go straight into the diary, marked **Added by AI** with the assistant's name, and the bell tells the user.
 - Assistants cannot see group expenses, My Food or MyPlate.
 - **Your profile → Connected AI assistants** lists them, and **Disconnect** ends access at once.
 - The server uses no AI model of its own for this. What an assistant reads goes to the company that runs it.
@@ -238,6 +241,10 @@ The browser tests use fake sign-ins against a test-only server; they never touch
 ## Changelog
 
 ### 1.3.4 (2026-12-31)
+  - **Log meals through your AI assistant:** tell it what you ate or send it a photo, and the foods and calories go
+    straight into My Food, marked **Added by AI**, with a notification. A wrong food can be deleted
+    in the diary. Run `alembic upgrade head` **before**
+    deploying this.
   - **Added by AI:** a transaction an assistant suggested says so, with the assistant's name, once confirmed.
   - **Connecting takes one click** for someone already signed in to MyTracker in that browser; **Use another
     account** goes to Google.

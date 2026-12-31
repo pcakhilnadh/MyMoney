@@ -315,7 +315,7 @@ def test_saying_no_connects_nothing(assistant):
 def test_approval_page_says_what_is_shared(assistant):
     page = assistant.ask(assistant.register())
     assert "Claude wants to connect to your MyTracker" in page.text
-    for words in ("It can see", "It can suggest", "Nothing changes until you confirm"):
+    for words in ("It can see", "It can suggest", "Nothing changes until you confirm", "It can add"):
         assert words in " ".join(page.text.split())
     # The name alone proves nothing; where access goes is under Technical details.
     assert f"<dd>{CALLBACK}</dd>" in page.text
@@ -612,6 +612,7 @@ def test_tools_say_whether_they_only_read(connected):
     assert {t["name"] for t in tools} - reads == {
         "suggest_transaction",
         "suggest_transaction_change",
+        "log_meal",
     }
 
 
@@ -773,3 +774,88 @@ def test_migration_matches_the_model(name, model):
     with Operations.context(context):
         migration.upgrade()
     assert "TIMESTAMP WITH TIME ZONE" in sql.getvalue()
+
+
+LUNCH = {
+    "entry_date": "2026-12-10",
+    "meal": "lunch",
+    "items": [
+        {"name": "Rice", "calories": 260, "weight_g": 200, "protein_g": 5, "carbs_g": 56},
+        {"name": " Fish  curry ", "calories": 310.5},
+    ],
+}
+
+
+def meals(client, person="alice", **params):
+    pulled = client.get("/api/v1/sync/food/pull", headers=H(person), params=params)
+    assert pulled.status_code == 200, pulled.text
+    return {row["food_name"]: row for row in pulled.json()["meal_logs"]}
+
+
+def test_a_meal_goes_straight_into_the_diary_with_the_assistants_name(connected, books, client):
+    answer = connected.get("log_meal", **LUNCH)
+    assert answer == {
+        "status": "logged", "date": "2026-12-10", "meal": "lunch", "foods": 2, "calories": 570
+    }
+    found = meals(client)
+    assert set(found) == {"Rice", "Fish curry"}
+    rice, curry = found["Rice"], found["Fish curry"]
+    assert (rice["added_by"], rice["entry_date"], rice["meal"]) == ("Claude", "2026-12-10", "lunch")
+    assert (rice["calories"], rice["weight_g"], rice["calories_100g"]) == (260, 200, 130)
+    assert (curry["calories"], curry["weight_g"], curry["fat"]) == (310.5, None, None)
+    assert meals(client, "bob") == {}
+    # Money still waits for the user.
+    assert connected.get("list_waiting_suggestions")["suggestions"] == []
+
+
+def test_a_repeated_call_logs_a_meal_once(connected, books, client):
+    connected.get("log_meal", **LUNCH)
+    assert connected.get("log_meal", **LUNCH)["status"] == "already_logged"
+    assert len(meals(client)) == 2
+    assert connected.get("log_meal", **{**LUNCH, "meal": "dinner"})["status"] == "logged"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"items": [{"name": "Rice"}]},
+        {"items": [{"name": "Rice", "calories": -1}]},
+        {"items": [{"name": "  ", "calories": 10}]},
+        {"items": []},
+        {"meal": "brunch"},
+        {"entry_date": "2999-01-01"},
+    ],
+)
+def test_an_incomplete_meal_is_refused(connected, books, client, change):
+    connected.refused("log_meal", **{**LUNCH, **change})
+    assert meals(client) == {}
+
+
+def test_a_meal_needs_access_to_my_food(connected, books, client, monkeypatch):
+    from app import entitlements
+
+    monkeypatch.setitem(entitlements.DEFAULT_ENTITLEMENTS, "member", ("money",))
+    assert "does not include My Food" in connected.refused("log_meal", **LUNCH)
+
+
+def test_a_device_can_change_the_meal_but_not_who_added_it(connected, books, client):
+    connected.get("log_meal", **LUNCH)
+    curry = meals(client)["Fish curry"]
+    sent = {**curry, "version": 2, "status": "deleted", "added_by": "Someone"}
+    pushed = client.post("/api/v1/sync/food/push", headers=H("alice"), json={"meal_logs": [sent]})
+    assert pushed.status_code == 200, pushed.text
+    after = meals(client)["Fish curry"]
+    assert (after["status"], after["added_by"]) == ("deleted", "Claude")
+
+
+def test_meal_migration_allows_no_weight_and_names_the_assistant():
+    migration = importlib.import_module("migrations.versions.s0e1f2a3b4c5_meals_from_assistants")
+    output = StringIO()
+    context = MigrationContext.configure(
+        dialect_name="postgresql", opts={"as_sql": True, "output_buffer": output}
+    )
+    with Operations.context(context):
+        migration.upgrade()
+    sql = output.getvalue()
+    assert "ADD COLUMN added_by VARCHAR" in sql
+    assert "ALTER COLUMN weight_g DROP NOT NULL" in sql

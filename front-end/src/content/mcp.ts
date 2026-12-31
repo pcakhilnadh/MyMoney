@@ -11,10 +11,10 @@ export const PAGE = {
   path: '/mcp',
   title: 'Expense Tracker with MCP for Claude, ChatGPT or Muse | MyTracker',
   description:
-    'MyTracker is an expense tracker with a built-in MCP server. Let Claude, ChatGPT or Muse answer questions about your spending and log expenses for you to review.',
+    'MyTracker is an expense tracker with a built-in MCP server. Let Claude, ChatGPT or Muse answer questions about your spending, log expenses for you to review and log your meals.',
   heading: 'Connect your AI assistant to MyTracker',
   intro:
-    'MyTracker is a personal expense tracker and budget app with a built-in MCP server. Your AI assistant can answer questions about your spending, income and budgets, and suggest transactions for you to review.',
+    'MyTracker is a personal expense tracker and budget app with a built-in MCP server. Your AI assistant can answer questions about your spending, income and budgets, suggest transactions for you to review, and log your meals from your words or a photo.',
   /** What people search for. Only what is true of the app. */
   keywords: [
     'expense tracker with MCP',
@@ -34,6 +34,7 @@ export const PAGE = {
     'Built-in remote MCP server with OAuth sign-in',
     'Ask an AI assistant about your spending and budget',
     'AI assistants suggest transactions, and you confirm each one',
+    'Log meals with calories by telling your AI assistant or sending it a photo',
     'Works offline',
   ],
 }
@@ -55,9 +56,14 @@ export const QUESTIONS: { question: string; answer: string }[] = [
       'Yes, if your assistant can read your email. It finds payments in messages from your bank, UPI app or shops and suggests them to MyTracker. MyTracker itself never reads your email.',
   },
   {
+    question: 'Can AI log my meals from a photo?',
+    answer:
+      'Yes. Tell your assistant what you ate or send it a photo. It works out the foods and calories and adds them to your food diary. The photo stays with your assistant: MyTracker gets only the names and numbers.',
+  },
+  {
     question: 'Can an AI assistant change my data on its own?',
     answer:
-      'No. Everything it wants to add or change waits in Review until you confirm it. It can’t delete anything: only you can, in the app.',
+      'Not your money: every transaction it wants to add or change waits in Review until you confirm it. Meals go straight into your food diary, marked as added by AI, and you get a notification. It can’t delete anything.',
   },
 ]
 
@@ -193,6 +199,10 @@ export const EXAMPLES: { title: string; questions: string[] }[] = [
     ],
   },
   {
+    title: 'Meals',
+    questions: ['I had two eggs and toast for breakfast. Log it.', 'Log this photo as my lunch.'],
+  },
+  {
     title: 'Suggestions for Review',
     questions: [
       'Add 250 for lunch today, paid from my bank account.',
@@ -202,4 +212,4 @@ export const EXAMPLES: { title: string; questions: string[] }[] = [
 ]
 
 export const PRIVACY =
-  'Your assistant can see your account names, categories, personal transactions and budgets. What it reads goes to the company that runs it. Nothing in MyTracker changes until you confirm it, and you can disconnect at any time in your profile.'
+  'Your assistant can see your account names, categories, personal transactions and budgets. What it reads goes to the company that runs it. No transaction changes until you confirm it. Meals you tell it about go straight into your food diary. You can disconnect at any time in your profile.'

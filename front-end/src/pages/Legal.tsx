@@ -130,8 +130,10 @@ export function PrivacyPolicy() {
           </li>
           <li>
             <strong className="text-foreground">What it can do</strong>: suggest adding or changing
-            a transaction. Nothing changes until you confirm it in the app. It cannot delete
-            anything.
+            a transaction, which changes nothing until you confirm it in the app, and add meals to
+            your food diary. Meals count at once: they are marked with the assistant’s name, and the
+            app tells you about them. It sends us the names, amounts and nutrition of the foods,
+            never a photo. It cannot delete anything.
           </li>
           <li>
             <strong className="text-foreground">Where the data goes</strong>: what the assistant

@@ -150,7 +150,8 @@ export interface MealLog extends Syncable {
   meal: Meal
   food_id: string
   food_name: string
-  weight_g: number
+  /** Unknown for some meals an AI assistant logged. */
+  weight_g: number | null
   calories: number | null
   protein: number | null
   carbs: number | null
@@ -160,6 +161,8 @@ export interface MealLog extends Syncable {
   carbs_100g: number | null
   fat_100g: number | null
   image: string | null
+  /** The AI assistant that logged it; empty when the user did. */
+  added_by?: string | null
 }
 
 export interface GroupCache {

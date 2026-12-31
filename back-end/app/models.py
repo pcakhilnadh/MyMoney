@@ -91,7 +91,8 @@ class UserMealLog(Base):
     meal: Mapped[str] = mapped_column(String(20))
     food_id: Mapped[str] = mapped_column(String)
     food_name: Mapped[str] = mapped_column(String)
-    weight_g: Mapped[float] = mapped_column(Numeric(12, 3))
+    # Unknown for some meals an AI assistant logged.
+    weight_g: Mapped[float | None] = mapped_column(Numeric(12, 3))
     calories: Mapped[float | None] = mapped_column(Numeric(12, 3))
     protein: Mapped[float | None] = mapped_column(Numeric(12, 3))
     carbs: Mapped[float | None] = mapped_column(Numeric(12, 3))
@@ -101,6 +102,8 @@ class UserMealLog(Base):
     carbs_100g: Mapped[float | None] = mapped_column(Numeric)
     fat_100g: Mapped[float | None] = mapped_column(Numeric)
     image: Mapped[str | None] = mapped_column(Text)
+    # The AI assistant that logged it; empty when the user did.
+    added_by: Mapped[str | None] = mapped_column(String)
     status: Mapped[str] = mapped_column(String, default="active")
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

@@ -6,6 +6,8 @@ import type { MealLog } from '@/db/types'
 export class FoodDB extends Dexie {
   meal_logs!: EntityTable<MealLog, 'id'>
   food_settings!: EntityTable<FoodSetting, 'key'>
+  /** Meals from an AI assistant that were shown on this device; see assistantMeals.ts. */
+  seen_meals!: EntityTable<{ id: string }, 'id'>
 
   constructor(name = 'myfood') {
     super(name)
@@ -13,6 +15,7 @@ export class FoodDB extends Dexie {
       meal_logs: 'id, entry_date, meal, food_id, status, sync_state, [entry_date+meal]',
       food_settings: 'key',
     })
+    this.version(2).stores({ seen_meals: 'id' })
   }
 }
 
