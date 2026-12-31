@@ -1,7 +1,8 @@
-import type { MouseEvent, ReactNode } from 'react'
-import { PiggyBank, Plus } from 'lucide-react'
+import type { MouseEvent } from 'react'
+import { PiggyBank } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { BudgetSplitBar } from '@/components/BudgetSplitBar'
+import { SpendingTiles } from '@/components/SpendingTiles'
 import { SplitBar } from '@/components/SplitBar'
 import { categoryColor, OTHER_COLOR } from '@/lib/category-icon'
 import type { CurrencyCode } from '@/lib/currency'
@@ -10,15 +11,6 @@ import type { MonthSpending } from '@/lib/month-spending'
 
 const BAR_CATEGORIES = 4
 const NAMED_CATEGORIES = 3
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="truncate text-[12.5px] text-muted-foreground">{label}</dt>
-      <dd className="money truncate text-[15px] font-medium">{children}</dd>
-    </div>
-  )
-}
 
 /**
  * The top of Home. With a budget it answers first: what is left, or how far over. Without one it
@@ -38,7 +30,7 @@ export function SpendingOverview({
   daysInMonth: number
 }) {
   const navigate = useNavigate()
-  const { categories, spent, today, budget, safeToday } = data
+  const { categories, spent, budget } = data
   const money = (minor: number) => formatShortMinor(minor, currency)
   const over = budget !== null && spent > budget
   const empty = budget === null && spent === 0
@@ -52,14 +44,14 @@ export function SpendingOverview({
   const rest = categories.slice(BAR_CATEGORIES).reduce((sum, item) => sum + item.value, 0)
   if (rest > 0) parts.push({ name: 'Other categories', value: rest, color: OTHER_COLOR })
 
-  let question = 'Left to spend'
+  let question = 'Safe to spend'
   if (over) question = 'Over budget by'
   else if (empty) question = 'Nothing spent yet'
   else if (budget === null) question = 'Spent this month'
 
-  const open = (to: string) => (event: MouseEvent) => {
+  const setBudget = (event: MouseEvent) => {
     event.stopPropagation()
-    navigate(to)
+    navigate('/money/budgets/edit?total=1')
   }
 
   return (
@@ -124,28 +116,7 @@ export function SpendingOverview({
         </>
       )}
 
-      {!empty && (
-        <dl className="mt-5 grid grid-cols-[auto_auto_minmax(0,auto)] justify-between gap-3">
-          <Fact label="Spent today">{today > 0 ? money(today) : 'Nothing yet'}</Fact>
-          {budget === null ? (
-            <Fact label="A day, on average">{money(Math.round(spent / dayOfMonth))}</Fact>
-          ) : (
-            <Fact label="Safe today">{over ? 'Nothing left' : money(safeToday ?? 0)}</Fact>
-          )}
-          <Fact label="Most went to">{categories[0]?.name ?? '–'}</Fact>
-        </dl>
-      )}
-
-      {empty && (
-        <button
-          type="button"
-          onClick={open('/money/expenses/new')}
-          className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-primary text-[15px] font-semibold text-[#07101f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-        >
-          <Plus size={19} aria-hidden="true" />
-          Add your first expense
-        </button>
-      )}
+      <SpendingTiles data={data} currency={currency} />
 
       {budget === null && (
         <div className="mt-5 flex items-center gap-3 rounded-[16px] bg-[#0a101e]/45 p-3 pl-3.5">
@@ -153,13 +124,13 @@ export function SpendingOverview({
           <div className="min-w-0 flex-1">
             <p className="text-[14.5px] font-semibold">No budget yet</p>
             <p className="text-[13px] leading-snug text-muted-foreground">
-              Set a budget to see what is left to spend each day.
+              Set a budget to see what is safe to spend each day.
             </p>
           </div>
           <button
             type="button"
-            onClick={open('/money/budgets/edit?total=1')}
-            className={`h-11 shrink-0 rounded-[12px] px-4 text-[14.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${empty ? 'bg-white/10' : 'bg-primary text-[#07101f]'}`}
+            onClick={setBudget}
+            className="h-11 shrink-0 rounded-[12px] px-4 text-[14.5px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white bg-primary text-[#07101f]"
           >
             Set budget
           </button>

@@ -1012,22 +1012,6 @@ main[data-moves='bouncing'] {
       inset 0 1px 0 rgba(255, 255, 255, 0.07),
       0 16px 36px -24px rgba(0, 0, 0, 0.9);
   }
-  /* Hero card: glossy violet gradient with a sheen. */
-  @keyframes spending-overview-enter {
-    from {
-      opacity: 0;
-      transform: translateY(8px) scale(0.985);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .spending-overview {
-      animation: spending-overview-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-    }
-  }
   .gloss {
     background: linear-gradient(
       180deg,
@@ -1569,6 +1553,143 @@ main[data-moves='bouncing'] {
   .page-top {
     position: sticky;
     top: var(--top-bar-height);
+  }
+}
+/* Home's two tiles, components/SpendingTiles.tsx: orange is money going out, green is less than
+   last month, grey is only there to compare with. */
+.spend-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 11px 13px 10px;
+  border-radius: 16px;
+  text-align: left;
+  background: rgba(10, 16, 30, 0.42);
+  transition: transform 150ms;
+}
+button.spend-tile:active {
+  transform: scale(0.98);
+}
+.spend-tile:focus-visible {
+  outline: 2px solid var(--soft);
+  outline-offset: 2px;
+}
+.spend-tile svg {
+  flex-shrink: 0;
+}
+.spend-tile-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.spend-tile-value {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 1px;
+  font-size: clamp(16px, 4.7vw, 19px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.spend-week {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 44px;
+  margin-top: 9px;
+}
+.spend-week > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.spend-week i {
+  margin-bottom: 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--foreground) 36%, transparent);
+  transform-origin: bottom;
+}
+.spend-week i[data-empty] {
+  opacity: 0.55;
+}
+.spend-week i[data-ahead] {
+  opacity: 0.25;
+}
+.spend-week [data-today] {
+  font-weight: 650;
+  color: var(--money-out);
+}
+.spend-week [data-today] i {
+  opacity: 1;
+  background: var(--money-out);
+}
+.spend-months {
+  display: grid;
+  gap: 5px;
+  margin-top: 11px;
+}
+.spend-months > span {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+.spend-months i {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--foreground) 32%, transparent);
+  transform-origin: left;
+}
+.spend-months > :last-child i {
+  background: currentColor;
+}
+/* Once, in reading order: the budget, the tiles, then their charts. */
+@media (prefers-reduced-motion: no-preference) {
+  .spending-overview .split-bar > * {
+    transform-origin: left;
+    animation: grow-wide 620ms cubic-bezier(0.2, 0.8, 0.2, 1) 80ms backwards;
+  }
+  .spending-overview .split-bar > :nth-child(n + 2) {
+    animation-duration: 320ms;
+    animation-delay: 600ms;
+  }
+  .spend-tile {
+    animation: tile-enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(260ms + 90ms * var(--i))
+      backwards;
+  }
+  .spend-week i {
+    animation: grow-tall 380ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(420ms + 45ms * var(--i))
+      backwards;
+  }
+  .spend-months i {
+    animation: grow-wide 520ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(520ms + 160ms * var(--i))
+      backwards;
+  }
+}
+@keyframes tile-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes grow-tall {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-wide {
+  from {
+    transform: scaleX(0);
   }
 }
 /* No z-index: the sheets and dialogs opened from inside it must cover the bars. */

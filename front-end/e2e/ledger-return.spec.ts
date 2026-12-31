@@ -156,7 +156,7 @@ test('Home asks for a monthly budget until one is set', async ({ page }) => {
   await page.getByRole('button', { name: 'Save monthly budget' }).click()
   // Saving comes back to Home, which now shows what is left.
   await expect(page).toHaveURL(/\/money\/home$/)
-  await expect(overview).toContainText('Left to spend')
+  await expect(overview).toContainText('Safe to spend')
   await expect(overview).toContainText('₹45K budget')
   await expect(overview.getByRole('button', { name: 'Set budget' })).toHaveCount(0)
 })

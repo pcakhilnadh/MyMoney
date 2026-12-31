@@ -10,7 +10,7 @@ export function SplitBar({
   className?: string
 }) {
   return (
-    <div role="img" aria-label={label} className={`flex gap-[3px] ${className}`}>
+    <div role="img" aria-label={label} className={`split-bar flex gap-[3px] ${className}`}>
       {parts
         .filter((part) => part.value > 0)
         .map((part) => (

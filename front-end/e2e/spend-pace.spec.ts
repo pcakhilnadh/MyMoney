@@ -84,6 +84,19 @@ async function openMonth(page: Page) {
   return page.getByRole('slider', { name: 'Spending so far, by day of the month' })
 }
 
+test('Home shows today in its week, and tapping it opens the ledger', async ({ page }) => {
+  await openMonth(page)
+  const today = page.getByRole('button', { name: 'Spent today: ₹1.9K. Open the ledger' })
+  // Wednesday 30 December, in a week from Sunday to Saturday.
+  await expect(today).toContainText('SMTWTFS')
+  await expect(today.locator('.spend-week [data-today]')).toHaveText('W')
+  await expect(today.locator('[data-ahead]')).toHaveCount(3)
+  // Nothing was spent last month, so there is nothing to compare with.
+  await expect(page.getByRole('group', { name: /^Compared with last month/ })).toHaveCount(0)
+  await today.click()
+  await expect(page).toHaveURL(/\/money\/transactions$/)
+})
+
 test('the pace line keeps climbing after the limit is passed', async ({ page }) => {
   const chart = await openMonth(page)
   await expect(page.getByText('You · ₹15.10K over budget')).toBeVisible()

@@ -65,14 +65,15 @@ export default function Home() {
   const [pagesBack, setPagesBack] = useState(0)
   const chart = useMonthlyChart(pagesBack)
   const period = spendingPeriod()
-  // Every card above the chart is about this month: read just this month from the index.
+  // The cards above the chart are about this month; only the top also looks at the last one.
   const [year, monthNo] = period.month.split('-').map(Number)
   const loadedTxs = useLiveQuery(
-    () => transactionsRepo.listByDateRange(`${period.month}-01`, monthStart(year, monthNo, 1)),
+    () =>
+      transactionsRepo.listByDateRange(monthStart(year, monthNo, -1), monthStart(year, monthNo, 1)),
     [period.month],
   )
   const loadedBudgets = useLiveQuery(() => budgetsRepo.list(), [])
-  const txs = loadedTxs ?? []
+  const txs = (loadedTxs ?? []).filter((t) => txDay(t.transaction_date).startsWith(period.month))
   const budgets = loadedBudgets ?? []
   const cats = useLiveQuery(() => db.categories.toArray(), []) ?? []
   const now = new Date()
@@ -90,18 +91,10 @@ export default function Home() {
   const month =
     loadedTxs &&
     loadedBudgets &&
-    computeMonthSpending({
-      txs,
-      cats,
-      month: period.month,
-      today: period.today,
-      dayOfMonth,
-      daysInMonth,
-      budget: budgetMinor,
-    })
+    computeMonthSpending({ txs: loadedTxs, cats, now, budget: budgetMinor })
 
   // Pace needs a budget to compare against and something spent this month.
-  const hasTxThisMonth = txs.some((t) => txDay(t.transaction_date).startsWith(period.month))
+  const hasTxThisMonth = txs.length > 0
 
   const budgetRows = topBudgetRows({ txs, cats, budgets, month: period.month, limit: 5 })
   // Without any budget every row would only ask for one, as the top of the page already does.
