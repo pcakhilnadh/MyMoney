@@ -244,6 +244,7 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **Log meals through your AI assistant:** tell it what you ate or send it a photo, and the foods and calories go
     straight into My Food, marked **Added by AI**, with a notification.
   - **Delete a food** from the diary.
+  - **Connected AI assistants** are kept on the device, so your profile shows them at once and offline.
   - **Add a missing food:** when a search in My Food doesn't find it, add it to the shared catalogue with its
     name, category and food type. Nutrition is optional, and calories left empty are calculated from protein,
     carbs and fat.

@@ -1,38 +1,50 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { Sparkles } from 'lucide-react'
 import { api } from '@/auth/api'
 import { useAuth } from '@/auth/AuthContext'
 import { ConnectionCard, ConnectionNote, ConnectionSection } from '@/components/Connections'
+import { db, type Assistant } from '@/db/db'
 import { endOnServer, moment } from '@/lib/connections'
-import { useApi } from '@/groups/hooks'
-
-interface Connection {
-  id: string
-  name: string
-  connected_at: string
-  last_used_at: string
-}
 
 const KEY = ['assistants']
 
-/** The AI assistants the user has connected, each with a way to disconnect it. */
+/**
+ * The AI assistants the user has connected, each with a way to disconnect it. Shown from this
+ * device at once, and offline, while the server's list replaces it.
+ */
 export function ConnectedAssistants() {
   const { token } = useAuth()
   const queries = useQueryClient()
-  const { data, isLoading } = useApi<Connection[]>(KEY, '/assistants')
+  const { isLoading } = useQuery({
+    queryKey: KEY,
+    queryFn: async ({ signal }) => {
+      const items = await api<Assistant[]>('/assistants', token ?? '', { signal })
+      signal.throwIfAborted()
+      await db.assistants.put({ key: 'list', items })
+      return items
+    },
+    enabled: !!token,
+  })
+  const stored = useLiveQuery(async () => (await db.assistants.get('list')) ?? null, [])
+  const data = stored?.items
 
   async function disconnect(id: string) {
     await endOnServer(api(`/assistants/${id}`, token ?? '', { method: 'DELETE' }))
     // A list still on its way could bring it back.
     await queries.cancelQueries({ queryKey: KEY })
-    queries.setQueryData<Connection[]>(KEY, (all) => all?.filter((item) => item.id !== id))
+    await db.assistants.update('list', (list) => {
+      list.items = list.items.filter((item) => item.id !== id)
+    })
   }
 
   return (
     <ConnectionSection title="Connected AI assistants" count={data?.length}>
       {!data && (
         <ConnectionNote>
-          {isLoading ? 'Loading…' : 'Connect to the internet to see your assistants.'}
+          {isLoading || stored === undefined
+            ? 'Loading…'
+            : 'Connect to the internet to see your assistants.'}
         </ConnectionNote>
       )}
       {data?.length === 0 && <ConnectionNote>No assistant is connected.</ConnectionNote>}

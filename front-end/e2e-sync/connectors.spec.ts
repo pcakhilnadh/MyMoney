@@ -37,6 +37,12 @@ test('the profile lists connected assistants and disconnects them', async ({ pag
   await disconnect.scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath('personal.png') })
 
+  // Kept on the device, so it is there without the server too.
+  await page.route('**/v1/assistants', (route) => route.abort())
+  await page.goto('/personal')
+  await expect(disconnect).toBeVisible()
+  await page.unroute('**/v1/assistants')
+
   // Losing the connection to our server must not look like it worked.
   await page.route('**/v1/assistants/*', (route) => route.abort())
   await disconnect.click()
@@ -51,6 +57,9 @@ test('the profile lists connected assistants and disconnects them', async ({ pag
 
   await disconnect.click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Disconnect' }).click()
+  await expect(page.getByText('No assistant is connected.')).toBeVisible()
+  await page.route('**/v1/assistants', (route) => route.abort())
+  await page.goto('/personal')
   await expect(page.getByText('No assistant is connected.')).toBeVisible()
   const left = await page.request.get(`${API}/v1/assistants`, { headers })
   expect(await left.json()).toEqual([])
