@@ -57,7 +57,7 @@ export const QUESTIONS: { question: string; answer: string }[] = [
   {
     question: 'Can an AI assistant change my data on its own?',
     answer:
-      'No. Everything it wants to add, change or delete waits in Review until you confirm it.',
+      'No. Everything it wants to add or change waits in Review until you confirm it. It can’t delete anything: only you can, in the app.',
   },
 ]
 
@@ -197,10 +197,9 @@ export const EXAMPLES: { title: string; questions: string[] }[] = [
     questions: [
       'Add 250 for lunch today, paid from my bank account.',
       'Change yesterday’s taxi to 180.',
-      'Delete the duplicate electricity bill.',
     ],
   },
 ]
 
 export const PRIVACY =
-  'Your assistant can see your account names, categories, personal transactions and budgets. What it reads goes to the company that runs it. Nothing in MyTracker changes until you confirm it, and you can disconnect at any time on your Personal page.'
+  'Your assistant can see your account names, categories, personal transactions and budgets. What it reads goes to the company that runs it. Nothing in MyTracker changes until you confirm it, and you can disconnect at any time in your profile.'

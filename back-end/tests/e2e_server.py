@@ -26,7 +26,13 @@ from app import auth, entitlements, suggestions  # noqa: E402
 from app.assistant.connections import GRANTS  # noqa: E402
 from app.db import Base, engine, get_db  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import AssistantConnection, AssistantSignIn, Profile  # noqa: E402
+from app.models import (  # noqa: E402
+    AssistantConnection,
+    AssistantSignIn,
+    Profile,
+    Transaction,
+    TransactionSuggestion,
+)
 
 
 def fake_verify(token: str) -> auth.GoogleIdentity:
@@ -53,7 +59,18 @@ def suggest(
             db, user, "Claude", uuid.UUID(body["transaction_id"]), body["values"]
         )
     else:
-        suggestions.suggest_delete(db, user, "Claude", uuid.UUID(body["transaction_id"]))
+        # From before deleting was left to the app alone; it can still be answered.
+        tx = db.get(Transaction, uuid.UUID(body["transaction_id"]))
+        db.add(
+            TransactionSuggestion(
+                user_id=user.id,
+                source="Claude",
+                action="delete",
+                transaction_id=tx.id,
+                base_version=tx.version,
+            )
+        )
+        db.commit()
 
 
 @app.post("/api/test/assistant")

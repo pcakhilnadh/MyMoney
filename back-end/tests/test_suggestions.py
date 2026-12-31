@@ -63,6 +63,20 @@ class Books:
     def add(self, external_ref=None, **changes):
         return self.call(suggestions.suggest_add, self.values(**changes), external_ref)
 
+    def delete_from_before(self, tx_id):
+        """Assistants could once suggest a delete, and some may still wait for an answer."""
+        with self.client.session_factory() as db:
+            suggestion = TransactionSuggestion(
+                user_id=self.user_id,
+                source="Claude",
+                action="delete",
+                transaction_id=tx_id,
+                base_version=db.get(Transaction, tx_id).version,
+            )
+            db.add(suggestion)
+            db.commit()
+            return suggestion.id
+
     def record(self, **changes):
         """A transaction already in the books."""
         with self.client.session_factory() as db:
@@ -202,7 +216,7 @@ def test_a_suggested_edit_can_be_corrected_but_a_delete_cannot(books):
     assert books.client.patch(url, json={"title": "Supper"}, headers=H("alice")).status_code == 200
     assert books.answer(edit, "confirm").status_code == 204
     assert books.tx(tx_id).title == "Supper"
-    url = f"{URL}/{books.call(suggestions.suggest_delete, tx_id)}"
+    url = f"{URL}/{books.delete_from_before(tx_id)}"
     assert books.client.patch(url, json={"title": "Supper"}, headers=H("alice")).status_code == 422
 
 
@@ -224,7 +238,7 @@ def test_an_edit_shows_both_sides_and_applies_when_confirmed(books):
 
 def test_a_delete_applies_when_confirmed_and_can_still_be_recovered(books):
     tx_id = books.record()
-    suggestion = books.call(suggestions.suggest_delete, tx_id)
+    suggestion = books.delete_from_before(tx_id)
     assert books.waiting()[0]["current"]["title"] == "Lunch"
     assert books.tx(tx_id).status == "active"
     assert books.answer(suggestion, "confirm").status_code == 204
@@ -239,7 +253,7 @@ def test_a_later_change_is_never_overwritten(books, action):
     if action == "edit":
         suggestion = books.call(suggestions.suggest_edit, tx_id, {"title": "Dinner"})
     else:
-        suggestion = books.call(suggestions.suggest_delete, tx_id)
+        suggestion = books.delete_from_before(tx_id)
     with books.client.session_factory() as db:
         tx = db.get(Transaction, tx_id)
         tx.title, tx.version = "Changed on the phone", 2
@@ -254,8 +268,8 @@ def test_a_later_change_is_never_overwritten(books, action):
 def test_only_the_latest_idea_for_a_transaction_waits(books):
     tx_id = books.record()
     books.call(suggestions.suggest_edit, tx_id, {"title": "Dinner"})
-    books.call(suggestions.suggest_delete, tx_id)
-    assert [item["action"] for item in books.waiting()] == ["delete"]
+    books.call(suggestions.suggest_edit, tx_id, {"title": "Supper"})
+    assert [item["proposed"]["title"] for item in books.waiting()] == ["Supper"]
 
 
 def test_a_likely_duplicate_is_pointed_out(books):
@@ -338,7 +352,6 @@ def test_edits_need_a_real_change_to_an_own_personal_transaction(books):
     assert refused(suggestions.suggest_edit, tx_id, {"owner_user_id": uuid.uuid4()}) == 422
     assert refused(suggestions.suggest_edit, uuid.uuid4(), {"title": "Dinner"}) == 404
     assert refused(suggestions.suggest_edit, group_tx, {"title": "Dinner"}) == 422
-    assert refused(suggestions.suggest_delete, group_tx) == 422
 
 
 def test_the_list_has_a_limit(books, monkeypatch):

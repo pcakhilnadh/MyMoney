@@ -77,7 +77,6 @@ https://mytracker.akhilnadhpc.in/api/mcp
 | `get_budget` | Budget, spent and left for a day, month or year, in total and by category |
 | `suggest_transaction` | Suggests an expense, income, refund or transfer |
 | `suggest_transaction_change` | Suggests changing a transaction |
-| `suggest_transaction_deletion` | Suggests deleting a transaction |
 | `list_waiting_suggestions` | What still waits for the user's review |
 
 Two saved prompts, **Daily email check** and **Sweep my email now**, appear in assistants that support MCP prompts.
@@ -87,8 +86,9 @@ Assistants are told to read email only after the user says yes.
 
 - Suggestions wait in **Review** and count only once the user confirms them. A transaction an assistant added is then
   marked **Added by AI**, with the assistant's name.
+- Assistants cannot delete anything; that is done in the app.
 - Assistants cannot see group expenses, My Food or MyPlate.
-- **Personal → Connected AI assistants** lists them, and **Disconnect** ends access at once.
+- **Your profile → Connected AI assistants** lists them, and **Disconnect** ends access at once.
 - The server uses no AI model of its own for this. What an assistant reads goes to the company that runs it.
 
 ## How it works
@@ -246,6 +246,7 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **One top bar for all apps**, in the colour of the app in use: tap the app's name to switch, the picture
     for your profile, or the bell for notifications. **MyTracker** leads home. It stays
     in place while you scroll.
+  - **AI assistants can no longer suggest deleting a transaction.** Delete it in the app instead.
   - **My Food and My Plate are open to everyone**, on the free plan too. Run `uv run alembic upgrade head` to
     apply it to an existing database.
   - **Your profile opens in the bar** from any screen, with sync, AI assistants, sessions and FAQ in one

@@ -108,8 +108,8 @@ MyTracker profile</dd>"""
 <p class="quiet">Your payment account names, categories, personal transactions and budgets. What it
 reads goes to the company that runs it.</p></div>
 <div><h2>It can suggest</h2>
-<p class="quiet">Adding, changing or deleting transactions. Nothing changes until you confirm it in
-the app.</p></div>
+<p class="quiet">Adding or changing transactions. Nothing changes until you confirm it in the app.
+It can’t delete anything.</p></div>
 <div><h2>It can’t see</h2>
 <p class="quiet">Group expenses, food, meals or your Google password.</p></div>
 </section>
@@ -132,7 +132,7 @@ the app.</p></div>
 {google}
 </dl>
 </details>
-<footer class="quiet">{before}Disconnect at any time on your Personal page.<br>
+<footer class="quiet">{before}Disconnect at any time in your profile.<br>
 <a href="{escape(app_url)}/privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a>
 </footer>
 </main>

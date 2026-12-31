@@ -1,7 +1,8 @@
 """Transactions an AI assistant suggests, held until the user confirms or dismisses them.
 
-A suggestion never touches the user's records: adds, edits and deletes all wait here, outside
-every total and budget, and only `confirm` applies one. Everything is checked by the same rules
+A suggestion never touches the user's records: adds and edits wait here, outside every total and
+budget, and only `confirm` applies one. Deletes can no longer be suggested, only made in the app;
+those suggested before can still be answered. Everything is checked by the same rules
 as a transaction added in the app, when it is suggested and again when it is confirmed.
 """
 
@@ -153,24 +154,6 @@ def suggest_edit(
             transaction_id=tx.id,
             base_version=tx.version,
             proposed=proposed,
-        ),
-    )
-
-
-def suggest_delete(
-    db: Session, user: Profile, source: str, transaction_id: uuid.UUID
-) -> TransactionSuggestion:
-    tx = _own_transaction(db, user, transaction_id)
-    _replace_earlier(db, user, tx.id)
-    return _save(
-        db,
-        user,
-        TransactionSuggestion(
-            user_id=user.id,
-            source=source,
-            action="delete",
-            transaction_id=tx.id,
-            base_version=tx.version,
         ),
     )
 

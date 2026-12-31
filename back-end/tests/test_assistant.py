@@ -612,7 +612,6 @@ def test_tools_say_whether_they_only_read(connected):
     assert {t["name"] for t in tools} - reads == {
         "suggest_transaction",
         "suggest_transaction_change",
-        "suggest_transaction_deletion",
     }
 
 
@@ -704,21 +703,25 @@ def test_suggestion_waits_for_review_and_changes_nothing(connected, books, clien
     assert connected.get("list_waiting_suggestions")["suggestions"][0]["title"] == "Lunch"
 
 
-def test_change_and_deletion_wait_too(connected, books, client):
+def test_a_change_waits_too_and_nothing_can_be_deleted(connected, books, client):
     lunch, spare = str(books.record()), str(books.record(title="Spare"))
     connected.get(
         "suggest_transaction_change", transaction_id=lunch, timezone_name=IST, amount=300
     )
-    connected.get("suggest_transaction_deletion", transaction_id=spare)
+    assert "Unknown tool" in connected.refused(
+        "suggest_transaction_deletion", transaction_id=spare
+    )
     with client.session_factory() as db:
         assert {t.amount_minor for t in db.scalars(select(Transaction))} == {25_000}
-        assert {s.action for s in db.scalars(select(TransactionSuggestion))} == {"edit", "delete"}
+        assert {s.action for s in db.scalars(select(TransactionSuggestion))} == {"edit"}
 
 
 def test_cannot_touch_what_is_not_theirs(assistant, books):
     lunch = str(books.record())
     assistant.sign_in("bob")
-    assistant.refused("suggest_transaction_deletion", transaction_id=lunch)
+    assert "Transaction not found" in assistant.refused(
+        "suggest_transaction_change", transaction_id=lunch, timezone_name=IST, amount=1
+    )
     assistant.refused(
         "suggest_transaction",
         transaction_type="expense",
@@ -738,7 +741,10 @@ def test_unclear_requests_get_a_message_not_a_crash(connected, books):
         "list_transactions", start_date="2020-01-01", end_date="2026-12-31", timezone_name=IST
     )
     assert "Unknown transaction" in connected.refused(
-        "suggest_transaction_deletion", transaction_id="the lunch one"
+        "suggest_transaction_change",
+        transaction_id="the lunch one",
+        timezone_name=IST,
+        amount=1,
     )
 
 

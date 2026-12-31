@@ -31,12 +31,14 @@ MAX_ROWS = 500
 
 INSTRUCTIONS = """\
 MyTracker is the user's personal money tracker. You can read their transactions and budgets, and
-suggest transactions to add, change or delete.
+suggest transactions to add or change.
 
 - When the user has just connected MyTracker, or asks what it can do, call get_started and show
   them its message. Read their email or schedule a task only after they say yes.
 - Suggestions are not applied. The user confirms or dismisses each one in the app under Review.
-  Say so after suggesting; never say something was added, changed or deleted.
+  Say so after suggesting; never say something was added or changed.
+- You cannot delete a transaction or suggest deleting one. If the user wants that, such as for a
+  duplicate, say which transaction it is and that they can delete it in the app.
 - Use only the account and category ids from list_accounts_and_categories. Never invent one. If
   you are unsure which fits, ask the user.
 - Before suggesting transactions from emails or messages, call list_transactions for the same
@@ -353,17 +355,6 @@ def suggest_transaction_change(
         return _answer(suggestion.id)
 
 
-def suggest_transaction_deletion(
-    transaction_id: Annotated[str, Field(description="An id from list_transactions")],
-) -> dict:
-    """Suggest deleting a transaction, such as a duplicate. The user confirms it in the app."""
-    with caller() as (db, user, assistant):
-        suggestion = suggestions.suggest_delete(
-            db, user, assistant, _id(transaction_id, "transaction")
-        )
-        return _answer(suggestion.id)
-
-
 def list_waiting_suggestions() -> dict:
     """What is still waiting for the user's review in the app."""
     with caller() as (db, user, _):
@@ -392,6 +383,5 @@ def register(server: FastMCP) -> None:
         (list_waiting_suggestions, "List suggestions waiting for review", reads),
         (suggest_transaction, "Suggest a transaction", suggests),
         (suggest_transaction_change, "Suggest a change", suggests),
-        (suggest_transaction_deletion, "Suggest a deletion", suggests),
     ):
         server.tool(function, title=title, annotations={"title": title, **hints})

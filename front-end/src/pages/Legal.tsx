@@ -129,8 +129,9 @@ export function PrivacyPolicy() {
             Food or My Plate.
           </li>
           <li>
-            <strong className="text-foreground">What it can do</strong>: suggest adding, changing or
-            deleting a transaction. Nothing changes until you confirm it in the app.
+            <strong className="text-foreground">What it can do</strong>: suggest adding or changing
+            a transaction. Nothing changes until you confirm it in the app. It cannot delete
+            anything.
           </li>
           <li>
             <strong className="text-foreground">Where the data goes</strong>: what the assistant
@@ -139,9 +140,8 @@ export function PrivacyPolicy() {
             training. We do not control this and cannot delete it for you.
           </li>
           <li>
-            <strong className="text-foreground">Stopping</strong>: disconnect it on your Personal
-            page at any time. It loses access at once. What it already suggested stays for you to
-            review.
+            <strong className="text-foreground">Stopping</strong>: disconnect it in your profile at
+            any time. It loses access at once. What it already suggested stays for you to review.
           </li>
         </ul>
       </Section>
