@@ -20,12 +20,15 @@ from fastmcp.server.auth import AccessToken
 from fastmcp.server.auth.oauth_proxy.models import (
     DEFAULT_AUTH_CODE_EXPIRY_SECONDS,
     ClientCode,
+    JTIMapping,
     ProxyDCRClient,
 )
 from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp.server.auth.redirect_validation import build_client_redirect
 from fastmcp.utilities.ui import create_secure_html_response
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
+from mcp.server.auth.provider import RefreshToken, TokenError
+from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 
@@ -40,7 +43,7 @@ from app.assistant.own_sign_in import (
 )
 from app.assistant.storage import DatabaseStore
 from app.assistant import tools, welcome
-from app.auth import REFRESH_COOKIE, GoogleIdentity
+from app.auth import REFRESH_COOKIE, REFRESH_TOKEN_SECONDS, GoogleIdentity
 from app.config import Settings
 
 MOUNT = "/api"
@@ -52,6 +55,9 @@ SCOPES = [
 ]
 
 
+# As long as the app's own sign-in. A long life is safe because every call checks that the
+# connection still stands, so disconnecting ends it at once.
+ACCESS_SECONDS = REFRESH_TOKEN_SECONDS
 # How long a checked token is remembered: checking takes many reads, and a chat makes many calls.
 REMEMBER_SECONDS = 300
 REMEMBER_AT_MOST = 1000
@@ -158,6 +164,52 @@ class AssistantSignInProvider(GoogleProvider):
         self._clear_consent_binding_cookie(response, txn_id)
         return response
 
+    async def exchange_refresh_token(
+        self,
+        client: OAuthClientInformationFull,
+        refresh_token: RefreshToken,
+        scopes: list[str],
+    ) -> OAuthToken:
+        """Renews access and, like the app's own sign-in, leaves the refresh token as it is.
+
+        The library replaces it each time. An assistant that renews several times at once, or
+        never gets the answer, is then left with one that no longer works and has to be connected
+        again. Google's own token, where there is one, is renewed when it is next needed.
+        """
+        try:
+            payload = self.jwt_issuer.verify_token(
+                refresh_token.token, expected_token_use="refresh"
+            )
+        except Exception as error:
+            raise TokenError("invalid_grant", "Invalid refresh token") from error
+        mapping = await self._jti_mapping_store.get(key=payload["jti"])
+        grant_id = mapping.upstream_token_id if mapping else None
+        if (
+            grant_id is None
+            or await self._upstream_token_store.get(key=grant_id) is None
+            or await self._ended_grant_store.get(key=grant_id) is not None
+        ):
+            raise TokenError("invalid_grant", "The connection has ended")
+        jti = secrets.token_urlsafe(32)
+        await self._jti_mapping_store.put(
+            key=jti,
+            value=JTIMapping(jti=jti, upstream_token_id=grant_id, created_at=time.time()),
+            ttl=ACCESS_SECONDS,
+        )
+        return OAuthToken(
+            access_token=self.jwt_issuer.issue_access_token(
+                client_id=client.client_id,
+                scopes=scopes,
+                jti=jti,
+                expires_in=ACCESS_SECONDS,
+                upstream_claims=payload.get("upstream_claims"),
+            ),
+            token_type="Bearer",
+            expires_in=ACCESS_SECONDS,
+            refresh_token=refresh_token.token,
+            scope=" ".join(scopes),
+        )
+
     async def _check(self, token: str) -> tuple[str, AccessToken] | None:
         """The sign-in a token belongs to and whose it is, or None if it is not valid."""
         key = hashlib.sha256(token.encode()).hexdigest()
@@ -211,6 +263,7 @@ def sign_in(settings: Settings) -> AssistantSignInProvider:
         redirect_path=f"{PATH}/auth/callback",
         required_scopes=SCOPES,
         jwt_signing_key=settings.mcp_signing_key,
+        fastmcp_access_token_expiry_seconds=ACCESS_SECONDS,
         # Offline access with consent is what makes Google return a refresh
         # token, so the connection can renew itself after the hour is up.
         extra_authorize_params={

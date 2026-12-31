@@ -257,6 +257,8 @@ The browser tests use fake sign-ins against a test-only server; they never touch
     stack above the menu, shown as **2 Notifications**. Tap it to spread them out.
   - **Welcome after connecting:** the assistant introduces MyTracker and offers to look for transactions in
     your email, daily or once, asking first.
+  - AI assistants **stay connected**: access lasts 30 days and renews itself, so daily tasks no longer need
+    you to sign in again. Disconnecting still works at once.
   - The public **MCP page** is easier to find in searches and for AI assistants, and answers common questions.
   - **Export a budget report** asks for a monthly budget and one allocated category first, with buttons to set
     them up.

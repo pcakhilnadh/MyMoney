@@ -7,7 +7,9 @@ import importlib
 import json
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
+from threading import Barrier
 from urllib.parse import parse_qs, urlparse
 
 import anyio
@@ -19,6 +21,8 @@ from fastapi.testclient import TestClient
 from fastmcp.server.auth import AccessToken
 from fastmcp.server.auth.oauth_proxy import OAuthProxy
 from sqlalchemy import create_engine, event, inspect, select
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app import db as database
 from app.assistant import own_sign_in
@@ -186,6 +190,16 @@ class Assistant:
             fields["account"] = account[1]
         return self.web.post(
             "/api/consent", data={**fields, **changes}, follow_redirects=False
+        )
+
+    def renew(self, client_id=None, refresh=None):
+        return self.web.post(
+            "/api/token",
+            data={
+                "grant_type": "refresh_token",
+                "refresh_token": refresh or self.refresh,
+                "client_id": client_id or self.first_client,
+            },
         )
 
     def send(self, method, params=None, token=None):
@@ -490,6 +504,73 @@ def test_connected_assistants_are_listed_until_disconnected(connected, client):
     assert connected.send("tools/list").status_code == 200
     listed = client.get("/api/v1/assistants", headers=H("alice")).json()
     assert [c["name"] for c in listed] == ["ChatGPT"]
+
+
+def test_renewing_twice_or_late_never_ends_a_connection(connected, client, monkeypatch):
+    connected.send("tools/list")
+    answers = [connected.renew() for _ in range(3)]
+    assert [a.status_code for a in answers] == [200] * 3
+    tokens = [a.json() for a in answers]
+    assert {t["refresh_token"] for t in tokens} == {connected.refresh}
+    # An answer that got lost: the same renewal again, days later.
+    real = time.time
+    with monkeypatch.context() as later:
+        later.setattr(time, "time", lambda: real() + 40 * 24 * 3600)
+        assert connected.send("tools/list").status_code == 401  # access itself does end
+        late = connected.renew()
+        assert late.status_code == 200, late.text
+        assert connected.send("tools/list", token=late.json()["access_token"]).status_code == 200
+
+    # Disconnecting still ends all of them at once, and only its own assistant can renew.
+    other = connected.register("Other")
+    assert connected.renew(client_id=other).status_code in (400, 401)
+    [listed] = client.get("/api/v1/assistants", headers=H("alice")).json()
+    client.delete(f"/api/v1/assistants/{listed['id']}", headers=H("alice"))
+    for token in tokens:
+        assert connected.send("tools/list", token=token["access_token"]).status_code == 401
+    assert connected.renew().status_code in (400, 401)
+
+
+def test_several_renewals_at_the_same_moment_all_work(assistant, monkeypatch, tmp_path):
+    # Its own file: the shared in-memory database takes one thread at a time.
+    engine = create_engine(f"sqlite:///{tmp_path / 'at-once.db'}", poolclass=NullPool)
+    database.Base.metadata.create_all(engine)
+    monkeypatch.setattr(database, "AssistantSession", sessionmaker(engine, autoflush=False))
+    assistant.sign_in(name="Muse")
+    ready = Barrier(3)
+
+    def renew(_):
+        ready.wait()
+        return assistant.renew()
+
+    with ThreadPoolExecutor(3) as pool:
+        answers = list(pool.map(renew, range(3)))
+    assert [a.status_code for a in answers] == [200] * 3
+    for answer in answers:
+        token = answer.json()["access_token"]
+        assert assistant.send("tools/list", token=token).status_code == 200
+
+
+def test_access_outlasts_googles_hour(connected, monkeypatch):
+    connected.send("tools/list")
+    verify = connected.provider._token_validator.google.verify_token
+    renewed = []
+
+    async def refresh(self, *, refresh_token, **_):
+        renewed.append(refresh_token)
+        return {"access_token": "google-alice", "expires_in": 3600, "scope": " ".join(SCOPES)}
+
+    async def expired_until_renewed(token):
+        return await verify(token) if renewed else None
+
+    monkeypatch.setattr(FakeGoogle, "refresh_token", refresh, raising=False)
+    monkeypatch.setattr(
+        connected.provider._token_validator.google, "verify_token", expired_until_renewed
+    )
+    real = time.time
+    monkeypatch.setattr(time, "time", lambda: real() + 7 * 3600)
+    assert connected.send("tools/list").status_code == 200
+    assert renewed == ["google-refresh-alice"]
 
 
 def test_a_renewal_under_way_cannot_undo_a_disconnect(connected, client):
