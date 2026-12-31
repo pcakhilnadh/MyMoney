@@ -315,6 +315,151 @@
   --top-bar-height: 68px;
   --bottom-bar-height: calc(64px + env(safe-area-inset-bottom, 0px));
 }
+/* ─── Pulling a page past its end: see PullToRefresh.tsx ─── */
+/* The browser's own pull would reload the app. */
+:root:has([data-pull]) {
+  overscroll-behavior-y: none;
+}
+[data-pull] {
+  --pull: 0px;
+  --pulled: 0;
+  --spring: 520ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+.pull-content {
+  transition: transform var(--spring);
+}
+/* The feedback form is pinned to the screen, which a transform on the page would undo. */
+.pull-content:has(form.personal-fixed-action) {
+  position: relative;
+  top: var(--pull);
+  transform: none !important;
+  transition: top var(--spring);
+}
+main[data-following] .pull-content,
+[data-following] .pull-message {
+  transition: none;
+}
+/* Lies in the gap that opens between the top bar and the content. */
+.pull-message {
+  position: fixed;
+  top: var(--top-bar-height);
+  transform: translate(-50%, calc(var(--pull) / 2 - 50% + 4px))
+    scale(calc(0.8 + var(--pulled) * 0.2));
+  left: 50%;
+  z-index: 11;
+  pointer-events: none;
+  opacity: min(1, var(--pulled) * 1.8);
+  transition:
+    transform var(--spring),
+    opacity 0.25s;
+}
+.pull-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #ffffff;
+  background: color-mix(in srgb, var(--primary) 16%, #12141d);
+  box-shadow: 0 10px 24px -12px #000000d9;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.pull-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--primary);
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+.pull-icon > * {
+  grid-area: 1 / 1;
+}
+.pull-icon > svg:not(.pull-ring) {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pull-ring {
+  width: 28px;
+  height: 28px;
+  transform: rotate(-90deg);
+}
+.pull-ring circle {
+  fill: none;
+  stroke-width: 2.5;
+}
+.pull-ring-track {
+  stroke: color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.pull-ring-fill {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--pulled));
+}
+/* Past the limit: the arrow turns around and the pill lights up. */
+[data-pull='ready'] .pull-pill,
+[data-pull='done'] .pull-pill {
+  border-color: var(--primary);
+  box-shadow:
+    0 10px 24px -12px #000000d9,
+    0 0 22px -4px color-mix(in srgb, var(--primary) 75%, transparent);
+}
+[data-pull='ready'] .pull-pill {
+  animation: pull-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+[data-pull='ready'] .pull-icon,
+[data-pull='done'] .pull-icon {
+  color: #0b1020;
+  background: var(--primary);
+}
+[data-pull='ready'] .lucide-arrow-down {
+  transform: rotate(180deg);
+}
+[data-pull='refreshing'] .pull-ring {
+  animation: pull-turn 0.8s linear infinite;
+}
+[data-pull='refreshing'] .pull-ring-fill {
+  stroke-dashoffset: 0.7;
+}
+[data-pull='done'] .lucide-check {
+  animation: pull-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes pull-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+@keyframes pull-pop {
+  from {
+    transform: scale(0.86);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main[data-pull] .pull-content,
+  .pull-message,
+  .pull-icon > svg:not(.pull-ring) {
+    transition: none;
+  }
+  [data-pull] .pull-pill,
+  [data-pull] .lucide-check {
+    animation: none;
+  }
+  [data-pull='refreshing'] .pull-ring {
+    animation-duration: 2.4s;
+  }
+}
 /* My Food's home has a lighter green of its own, but not the bar below it. */
 .bottom-nav[data-bar='food'] {
   --primary: #39c98a;

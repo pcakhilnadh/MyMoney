@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
@@ -201,7 +202,8 @@ export function LiveShoppingPill() {
   const stop = usePlateMutation((ids: string[]) => api.setShopping(ids, false))
   if (live.length === 0 || pathname.startsWith('/plate/cart')) return null
 
-  return (
+  // Outside the page, which moves when it is pulled to refresh.
+  return createPortal(
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+var(--update-space,0rem)+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md justify-center px-4">
       <div
         role="status"
@@ -234,6 +236,7 @@ export function LiveShoppingPill() {
           )}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

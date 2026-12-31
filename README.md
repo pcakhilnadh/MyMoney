@@ -244,6 +244,8 @@ The browser tests use fake sign-ins against a test-only server; they never touch
   - **Log meals through your AI assistant:** tell it what you ate or send it a photo, and the foods and calories go
     straight into My Food, marked **Added by AI**, with a notification.
   - **Delete a food** from the diary.
+  - **Pull to refresh:** every page stretches like a rubber band at its top and bottom. At the top, pull past the
+    limit and let go to sync; the page itself doesn't reload.
   - **Review** adds every suggestion at once with **Add all**, or one from the list with its tick. Possible
     duplicates and outdated ones wait for you to look. The ledger's bar for it is one line.
   - **Connected AI assistants** are kept on the device, so your profile shows them at once and offline.

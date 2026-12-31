@@ -5,6 +5,7 @@ import { NotificationsProvider } from '@/notifications/NotificationsProvider'
 import { PlateProvider } from '@/plate/PlateProvider'
 import { APPS, lastApp } from './apps'
 import { BottomBar } from './BottomBar'
+import { PullToRefresh } from './PullToRefresh'
 import { PublicTopBar, TopBar } from './TopBar'
 
 /**
@@ -27,13 +28,14 @@ export default function PublicLayout() {
       ) : (
         <PublicTopBar />
       )}
-      <main
+      <PullToRefresh
+        refreshes={signedIn}
         className={`min-h-[calc(100vh-var(--top-bar-height))] px-5 pt-2 ${
           signedIn ? 'app-connected-surface pb-[calc(8rem+1.25rem)]' : 'pb-16'
         }`}
       >
         <Outlet />
-      </main>
+      </PullToRefresh>
       {signedIn && (app === 'plate' ? <PlateProvider>{bottom}</PlateProvider> : bottom)}
     </div>
   )
