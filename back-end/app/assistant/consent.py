@@ -25,7 +25,7 @@ LOGO = """<svg viewBox="0 0 512 512" width="56" height="56" role="img" aria-labe
 STYLE = """
 *{box-sizing:border-box;margin:0}
 body{min-height:100vh;display:flex;justify-content:center;align-items:center;padding:24px 20px;
- background:#0a0a0f;color:#f4f4f8;font:15px/1.55 Inter,system-ui,sans-serif}
+ background:#0a0a0f;color:#f4f4f8;font:15px/1.55 Geist,system-ui,sans-serif}
 main{width:100%;max-width:420px}
 header{text-align:center;margin-bottom:20px}
 h1{margin-top:14px;font-size:24px;line-height:1.25;letter-spacing:-.02em;overflow-wrap:anywhere}
@@ -40,7 +40,7 @@ h2{font-size:15px;margin-bottom:2px}
 .account p{min-width:0;overflow-wrap:anywhere}
 .account a{flex-shrink:0}
 .buttons{display:flex;gap:12px;margin-top:18px}
-button{flex:1;padding:14px;border-radius:999px;font:600 16px Inter,system-ui,sans-serif;
+button{flex:1;padding:14px;border-radius:999px;font:600 16px Geist,system-ui,sans-serif;
  cursor:pointer}
 .allow{border:0;color:#08101f;background:linear-gradient(180deg,#76a8ff,#4b8bff)}
 .deny{color:#f4f4f8;background:#15151c;border:1px solid rgba(255,255,255,.16)}
