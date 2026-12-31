@@ -64,10 +64,11 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   // The ledger's card sits between the month's totals and the list, and nothing counts yet.
   await page.goto('/money/home')
   await expect(page.getByRole('button', { name: 'Notifications, 1 waiting' })).toBeVisible()
-  const reminder = page.getByRole('link', { name: /3 suggestions to review/ })
+  const reminder = page.getByRole('link', { name: '3 AI Suggestions' })
   await expect(reminder).toHaveCount(0)
   await page.getByRole('link', { name: 'Ledger' }).click()
-  await expect(reminder).toContainText('From Claude. Not counted until you confirm.')
+  // One line, still tall enough to tap.
+  await expect.poll(async () => (await reminder.boundingBox())?.height).toBe(44)
   const top = async (item: typeof reminder) => (await item.boundingBox())!.y
   expect(await top(reminder)).toBeGreaterThan(
     await top(page.getByRole('group', { name: 'Monthly transaction summary' })),
@@ -165,7 +166,7 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page.getByText('Changed on the phone')).toBeVisible()
   await page.getByRole('link', { name: 'Ledger' }).click()
-  await page.getByRole('link', { name: /1 suggestion to review/ }).click()
+  await page.getByRole('link', { name: '1 AI Suggestion' }).click()
   await remove.click()
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
   await expect(page.getByText('This transaction has changed since')).toBeVisible()
