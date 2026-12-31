@@ -219,9 +219,9 @@ export default function Personal() {
 
       <section className="space-y-2.5">
         <div className="px-1">
-          <SectionTitle>MCP Connector</SectionTitle>
+          <SectionTitle>FAQ</SectionTitle>
         </div>
-        <Card className="cyber-panel p-0">
+        <Card className="cyber-panel divide-y divide-border/60 p-0">
           <Link to="/mcp" className="flex items-center gap-3 px-4 py-3">
             <Plug size={18} className="shrink-0 text-primary" aria-hidden="true" />
             <span className="min-w-0 flex-1">
@@ -231,14 +231,6 @@ export default function Personal() {
               </span>
             </span>
           </Link>
-        </Card>
-      </section>
-
-      <section className="space-y-2.5">
-        <div className="px-1">
-          <SectionTitle>Privacy</SectionTitle>
-        </div>
-        <Card className="cyber-panel divide-y divide-border/60 p-0">
           <Link to="/privacy" className="flex items-center gap-3 px-4 py-3">
             <ShieldCheck size={18} className="shrink-0 text-primary" aria-hidden="true" />
             <span className="flex-1 font-medium">Privacy policy</span>

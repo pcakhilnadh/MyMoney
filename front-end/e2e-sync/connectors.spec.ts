@@ -19,8 +19,10 @@ test('the Personal page lists connected assistants and disconnects them', async 
     'Connected AI assistants',
     'Active sessions',
     'Testimony & feedback',
-    'MCP Connector',
-    'Privacy',
+    'FAQ',
+    'Connect an AI assistant',
+    'Privacy policy',
+    'Delete my account',
   ]
   const tops = await Promise.all(
     titles.map(async (title) => (await page.getByText(title, { exact: true }).boundingBox())!.y),
