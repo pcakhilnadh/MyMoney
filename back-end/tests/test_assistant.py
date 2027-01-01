@@ -608,6 +608,7 @@ def test_tools_say_whether_they_only_read(connected):
         "list_transactions",
         "get_budget",
         "list_waiting_suggestions",
+        "list_notifications",
     }
     assert {t["name"] for t in tools} - reads == {
         "suggest_transaction",
@@ -806,6 +807,20 @@ def test_a_meal_goes_straight_into_the_diary_with_the_assistants_name(connected,
     assert meals(client, "bob") == {}
     # Money still waits for the user.
     assert connected.get("list_waiting_suggestions")["suggestions"] == []
+
+
+def test_reads_what_waits_in_the_bell(connected, books, assistant):
+    def titles():
+        found = assistant.get("list_notifications", timezone_name=IST)["notifications"]
+        return [item["title"] for item in found if item["app"] == "My Money"]
+
+    assert titles() == ["Set your monthly budget"]
+    books.add()
+    assert titles() == ["1 new transaction", "Set your monthly budget"]
+    first = connected.get("list_notifications", timezone_name=IST)["notifications"][0]
+    assert first["text"] == "Detected by Claude"
+    assert first["open_in_app"].endswith("/money/review")
+    assert "Unknown time zone" in connected.refused("list_notifications", timezone_name="Nowhere")
 
 
 def test_a_repeated_call_logs_a_meal_once(connected, books, client):

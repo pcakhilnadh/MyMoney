@@ -34,6 +34,7 @@ export const PAGE = {
     'Built-in remote MCP server with OAuth sign-in',
     'Ask an AI assistant about your spending and budget',
     'AI assistants suggest transactions, and you confirm each one',
+    'AI assistants can remind you of payments due and what else waits in the app',
     'Log meals with calories by telling your AI assistant or sending it a photo',
     'Works offline',
   ],
@@ -203,6 +204,13 @@ export const EXAMPLES: { title: string; questions: string[] }[] = [
     questions: ['I had two eggs and toast for breakfast. Log it.', 'Log this photo as my lunch.'],
   },
   {
+    title: 'Reminders',
+    questions: [
+      'Is anything waiting for me in MyTracker?',
+      'Every evening, remind me of what is waiting in MyTracker.',
+    ],
+  },
+  {
     title: 'Suggestions for Review',
     questions: [
       'Add 250 for lunch today, paid from my bank account.',
@@ -212,4 +220,4 @@ export const EXAMPLES: { title: string; questions: string[] }[] = [
 ]
 
 export const PRIVACY =
-  'Your assistant can see your account names, categories, personal transactions and budgets. What it reads goes to the company that runs it. No transaction changes until you confirm it. Meals you tell it about go straight into your food diary. You can disconnect at any time in your profile.'
+  'Your assistant can see your account names, categories, personal transactions, budgets and notifications, such as payments due and invitations. What it reads goes to the company that runs it. No transaction changes until you confirm it. Meals you tell it about go straight into your food diary. You can disconnect at any time in your profile.'

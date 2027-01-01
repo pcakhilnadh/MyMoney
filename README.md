@@ -79,6 +79,7 @@ https://mytracker.akhilnadhpc.in/api/mcp
 | `suggest_transaction` | Suggests an expense, income, refund or transfer |
 | `suggest_transaction_change` | Suggests changing a transaction |
 | `list_waiting_suggestions` | What still waits for the user's review |
+| `list_notifications` | What waits in the app's bell, to remind the user of: suggestions, payments due within a week, invitations, a budget that isn't set up, and evening reminders. Read-only |
 | `log_meal` | Logs a meal of one or more foods to the food diary, at once. Each food needs a name and calories, which the assistant works out; weight, protein, carbs and fat are optional. It takes no photos: the assistant reads those itself |
 
 Two saved prompts, **Daily email check** and **Sweep my email now**, appear in assistants that support MCP prompts.
@@ -90,7 +91,8 @@ Assistants are told to read email only after the user says yes.
   marked **Added by AI**, with the assistant's name.
 - Assistants cannot delete anything; that is done in the app.
 - Meals go straight into the diary, marked **Added by AI** with the assistant's name, and the bell tells the user.
-- Assistants cannot see group expenses, My Food or MyPlate.
+- Assistants cannot see group expenses, or anything in My Food or MyPlate beyond what the bell says, such as an
+  invitation or a streak about to end.
 - **Your profile → Connected AI assistants** lists them, and **Disconnect** ends access at once.
 - The server uses no AI model of its own for this. What an assistant reads goes to the company that runs it.
 
@@ -123,6 +125,7 @@ front-end/            React + TypeScript + Vite PWA
 back-end/             FastAPI
   app/versions.py     API versions
   app/assistant/      MCP server for AI assistants: sign-in, tools, connections
+  app/notifications.py  what waits in the bell, for AI assistants to remind of
   app/suggestions.py  what assistants suggest, held until the user confirms
   app/memberships.py  joining a group or kitchen: email invites and join codes
   app/routers_*.py    routes per app; app/sync.py for money/food sync

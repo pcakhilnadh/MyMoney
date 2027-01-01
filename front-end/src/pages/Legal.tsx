@@ -119,9 +119,11 @@ export function PrivacyPolicy() {
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
             <strong className="text-foreground">What it can see</strong>: the names and types of
-            your payment accounts, your categories, your personal transactions, your budgets and the
-            suggestions waiting for your review. It cannot see group expenses, or anything in My
-            Food or My Plate.
+            your payment accounts, your categories, your personal transactions, your budgets, the
+            suggestions waiting for your review, and your notifications from every app. Those can
+            name an account with a payment due and its amount, a group or kitchen you are invited
+            to, the length of your food streak, and how much prep is left for tomorrow. It cannot
+            see group expenses, your meals, or anything else in My Food or My Plate.
           </li>
           <li>
             <strong className="text-foreground">What it can do</strong>: suggest adding or changing

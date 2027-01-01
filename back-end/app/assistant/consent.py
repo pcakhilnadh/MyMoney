@@ -105,8 +105,9 @@ MyTracker profile</dd>"""
 </header>
 <section class="card">
 <div><h2>It can see</h2>
-<p class="quiet">Your payment account names, categories, personal transactions and budgets. What it
-reads goes to the company that runs it.</p></div>
+<p class="quiet">Your payment account names, categories, personal transactions, budgets and
+notifications, such as payments due, invitations and reminders. What it reads goes to the company
+that runs it.</p></div>
 <div><h2>It can suggest</h2>
 <p class="quiet">Adding or changing transactions. Nothing changes until you confirm it in the app.
 It can’t delete anything.</p></div>
@@ -114,7 +115,8 @@ It can’t delete anything.</p></div>
 <p class="quiet">Meals you tell it about. They go straight into your food diary, marked as added by
 AI.</p></div>
 <div><h2>It can’t see</h2>
-<p class="quiet">Group expenses, your food diary, meal plans or your Google password.</p></div>
+<p class="quiet">Group expenses, the meals in your food diary, your meal plans or your Google
+password.</p></div>
 </section>
 {account}
 <form method="POST" action="consent">
