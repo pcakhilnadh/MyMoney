@@ -77,7 +77,6 @@ export function RecentLedger() {
                   <span
                     className={`money shrink-0 text-[15px] font-semibold ${transaction.transaction_type === 'expense' ? (transaction.amount_minor >= BIG_AMOUNT_MINOR ? 'text-white' : '') : kind.color}`}
                   >
-                    {kind.prefix}
                     {formatMinor(transaction.amount_minor, currency)}
                   </span>
                 </button>

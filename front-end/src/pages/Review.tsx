@@ -174,7 +174,7 @@ function Row({
 }) {
   const navigate = useNavigate()
   const { title, amount_minor, transaction_type } = shown(suggestion)
-  const { label, Icon, color, surface, prefix } = TYPE_STYLE[transaction_type]
+  const { label, Icon, color, surface } = TYPE_STYLE[transaction_type]
   const { text, warn } = about(suggestion, currency)
   const amount = formatMinor(amount_minor, currency)
   const ready = isReady(suggestion)
@@ -203,10 +203,7 @@ function Row({
             <span className="min-w-0 truncate">{text}</span>
           </span>
         </span>
-        <span className={`money shrink-0 text-sm font-semibold ${color}`}>
-          {prefix}
-          {amount}
-        </span>
+        <span className={`money shrink-0 text-sm font-semibold ${color}`}>{amount}</span>
         {!ready && (
           <span
             aria-hidden="true"

@@ -17,28 +17,24 @@ export const TYPE_STYLE = {
     Icon: ArrowUpRight,
     color: 'text-money-out',
     surface: 'bg-money-out/10',
-    prefix: '−',
   },
   income: {
     label: 'Income',
     Icon: ArrowDownLeft,
     color: 'text-positive',
     surface: 'bg-positive/10',
-    prefix: '+',
   },
   refund: {
     label: 'Refund',
     Icon: CornerUpLeft,
     color: 'text-positive',
     surface: 'bg-positive/10',
-    prefix: '+',
   },
   transfer: {
     label: 'Transfer',
     Icon: ArrowLeftRight,
     color: 'text-money-moved',
     surface: 'bg-money-moved/10',
-    prefix: '',
   },
 } as const
 
@@ -146,7 +142,6 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                     <span
                       className={`money shrink-0 text-[15px] font-semibold ${transaction.transaction_type === 'expense' ? (transaction.amount_minor >= BIG_AMOUNT_MINOR ? 'text-white' : '') : kind.color}`}
                     >
-                      {kind.prefix}
                       {formatMinor(transaction.amount_minor, currency)}
                     </span>
                   </button>

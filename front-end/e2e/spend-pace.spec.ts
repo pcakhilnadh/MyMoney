@@ -133,10 +133,12 @@ test('the icons of the ledger are coloured by the kind of transaction', async ({
       ['Income: Day 28', back],
       ['Refund: Day 25', back],
       ['Transfer: Day 22', moved],
-    ])
-      await expect(
-        page.getByRole('button', { name: new RegExp(`^${name}`) }).locator('.page-tile'),
-      ).toHaveCSS('color', color)
+    ]) {
+      const row = page.getByRole('button', { name: new RegExp(`^${name}`) })
+      await expect(row.locator('.page-tile')).toHaveCSS('color', color)
+      // The colours say which way it went, so the amount has no sign.
+      await expect(row.locator('.money')).toHaveText(/^₹/)
+    }
   }
 })
 
