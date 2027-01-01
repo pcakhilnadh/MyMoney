@@ -230,6 +230,19 @@ class TransactionsRepository extends Repository<Transaction> {
     return transactions.flat().sort(newestTransactionFirst)
   }
 
+  async hasAny(): Promise<boolean> {
+    const statuses = ['active', 'archived'] as const
+    const found = await Promise.all(
+      statuses.map((status) =>
+        db.transactions
+          .where('[status+transaction_date]')
+          .between([status, Dexie.minKey], [status, Dexie.maxKey])
+          .first(),
+      ),
+    )
+    return found.some(Boolean)
+  }
+
   async hasByDateBefore(date: string): Promise<boolean> {
     const statuses = ['active', 'archived'] as const
     const older = await Promise.all(

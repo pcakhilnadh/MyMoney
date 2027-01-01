@@ -157,7 +157,9 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await expect(spendingOverview).toContainText('Nothing spent yet')
   await expect(spendingOverview).toContainText('No budget yet')
   await expect(spendingOverview.locator('.rounded-2xl')).toHaveCount(0)
-  await expect(page.getByRole('group', { name: 'Last 6 months spending by month' })).toBeVisible()
+  // Nothing logged, so no empty chart.
+  await expect(page.getByText('No transactions yet')).toBeVisible()
+  await expect(page.getByText('Last 6 months')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('link', { name: 'Home' })).toHaveCSS('color', 'rgb(75, 139, 255)')
   await expect(page.getByRole('navigation').locator('svg').first()).toHaveCSS(

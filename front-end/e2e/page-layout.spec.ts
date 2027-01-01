@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { fakeSignIn, grantFullAccess } from './helpers'
+import { previousMonth, seedLedger } from './ledger'
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 })
@@ -38,13 +39,22 @@ test('every titled screen has the same bar, and home screens have none', async (
 
 test('the top of a home stays while the content slides over it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 600 })
+  // With something logged, so that My Money's home is long enough to scroll.
+  await page.goto('/money/home')
+  await expect(page.getByText('No transactions yet')).toBeVisible()
+  await seedLedger(page, previousMonth(), 6)
   for (const path of ['/money/home', '/food/home']) {
     await page.goto(path)
     const [top, sheet] = [page.locator('main .page-top'), page.locator('main .page-sheet')]
     await expect(top.locator('section')).toBeVisible()
     const before = (await sheet.boundingBox())!.y
-    await page.evaluate(() => window.scrollTo(0, 120))
-    await expect.poll(async () => (await sheet.boundingBox())!.y).toBeCloseTo(before - 120, 0)
+    await expect
+      .poll(async () => {
+        // Again until the page is long enough: its cards may still be loading.
+        await page.evaluate(() => window.scrollTo(0, 120))
+        return (await sheet.boundingBox())!.y
+      })
+      .toBeCloseTo(before - 120, 0)
     expect((await top.boundingBox())!.y).toBeCloseTo(68, 0)
     // What the sheet covers can't be seen or tapped.
     const covered = await sheet.evaluate((el) => {

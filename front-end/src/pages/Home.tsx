@@ -93,6 +93,9 @@ export default function Home() {
     loadedBudgets &&
     computeMonthSpending({ txs: loadedTxs, cats, now, budget: budgetMinor })
 
+  // A new user's chart would only be empty.
+  const hasTransactions = useLiveQuery(() => transactionsRepo.hasAny(), []) ?? false
+
   // Pace needs a budget to compare against and something spent this month.
   const hasTxThisMonth = txs.length > 0
 
@@ -130,19 +133,21 @@ export default function Home() {
 
       {hasBudgets && <BudgetsCard rows={budgetRows} currency={currency} />}
 
-      <BarChartCard
-        key={chart.key}
-        title={pagesBack === 0 ? 'Last 6 months' : 'Monthly spending'}
-        data={chart.data}
-        budget={budgetMinor === null ? null : budgetMinor / 100}
-        paging={{
-          label: chart.label,
-          canPrev: chart.hasOlder,
-          canNext: pagesBack > 0,
-          onPrev: () => setPagesBack((n) => n + 1),
-          onNext: () => setPagesBack((n) => Math.max(n - 1, 0)),
-        }}
-      />
+      {hasTransactions && (
+        <BarChartCard
+          key={chart.key}
+          title={pagesBack === 0 ? 'Last 6 months' : 'Monthly spending'}
+          data={chart.data}
+          budget={budgetMinor === null ? null : budgetMinor / 100}
+          paging={{
+            label: chart.label,
+            canPrev: chart.hasOlder,
+            canNext: pagesBack > 0,
+            onPrev: () => setPagesBack((n) => n + 1),
+            onNext: () => setPagesBack((n) => Math.max(n - 1, 0)),
+          }}
+        />
+      )}
       <RecentLedger />
     </HomePage>
   )
