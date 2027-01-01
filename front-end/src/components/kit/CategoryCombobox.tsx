@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { Check, ChevronDown, Keyboard, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { showList } from './show-list'
@@ -10,8 +10,8 @@ type Row = { kind: 'option'; name: string } | { kind: 'create'; name: string }
 /**
  * Searchable category dropdown. Starts empty, filters as you type, and (when `onCreate` is given)
  * offers to add the typed name as a new category so nobody is stuck with an empty list.
- * With `listFirst`, phones open the list without the keyboard. A button in the corner brings it up,
- * and is there whenever the keyboard isn't.
+ * With `listFirst`, phones open the list without the keyboard. A button floating above the
+ * bottom bar brings it up, and is there whenever the keyboard isn't.
  */
 export function CategoryCombobox({
   value,
@@ -38,6 +38,8 @@ export function CategoryCombobox({
   const inputRef = useRef<HTMLInputElement>(null)
   const activeRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const keyboardRef = useRef<HTMLButtonElement>(null)
+  const [root, setRoot] = useState<HTMLDivElement | null>(null)
   // `query` is null while the user is not editing; the input then shows the selected value.
   const [query, setQuery] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -157,9 +159,8 @@ export function CategoryCombobox({
 
   function handleBlur(event: React.FocusEvent<HTMLDivElement>) {
     if (moving.current) return
-    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) {
-      return
-    }
+    const next = event.relatedTarget
+    if (next && (event.currentTarget.contains(next) || next === keyboardRef.current)) return
     // Typing a full name and tabbing away still selects it.
     if (exactMatch && exactMatch !== value) onChange(exactMatch)
     const unmatchedText = !!text && !exactMatch
@@ -168,7 +169,7 @@ export function CategoryCombobox({
   }
 
   return (
-    <div className="relative" onBlur={handleBlur}>
+    <div ref={setRoot} className="relative" onBlur={handleBlur}>
       <div className="relative">
         <input
           ref={inputRef}
@@ -297,22 +298,29 @@ export function CategoryCombobox({
               </p>
             )}
           </div>
-          {phone && !keyboardShown && (
-            <button
-              type="button"
-              aria-label="Type with the keyboard"
-              className="menu-keyboard"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={(event) => {
-                event.preventDefault()
-                showKeyboard()
-              }}
-            >
-              <Keyboard aria-hidden="true" size={20} />
-            </button>
-          )}
         </div>
       )}
+      {open &&
+        phone &&
+        !keyboardShown &&
+        root &&
+        // Outside the page, which moves when it is pulled to refresh.
+        createPortal(
+          <button
+            ref={keyboardRef}
+            type="button"
+            aria-label="Type with the keyboard"
+            className="keyboard-button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={(event) => {
+              event.preventDefault()
+              showKeyboard()
+            }}
+          >
+            <Keyboard aria-hidden="true" size={24} />
+          </button>,
+          root.closest<HTMLElement>('dialog, [data-app]') ?? document.body,
+        )}
     </div>
   )
 }

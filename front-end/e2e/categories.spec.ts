@@ -223,6 +223,14 @@ test.describe('on a phone', () => {
     await expect(options.first()).toBeVisible()
     await expect(category).toHaveAttribute('inputmode', 'none')
     await expect(button).toBeInViewport({ ratio: 1 })
+    // In the corner of the screen, just above the bottom bar.
+    const box = (await button.boundingBox())!
+    const bar = (await page.getByRole('navigation', { name: 'My Money navigation' }).boundingBox())!
+    expect(390 - box.x - box.width).toBeCloseTo(16, 0)
+    expect(bar.y - box.y - box.height).toBeCloseTo(16, 0)
+    // On top of the list, even where the two meet.
+    await category.evaluate((input) => input.scrollIntoView({ block: 'center' }))
+    await button.tap({ trial: true })
     // Picking needs no keyboard.
     await options.filter({ hasText: 'Housing' }).tap()
     await expect(category).toHaveValue('Housing')
