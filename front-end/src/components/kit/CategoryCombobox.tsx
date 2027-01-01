@@ -1,13 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Plus, X } from 'lucide-react'
+import { flushSync } from 'react-dom'
+import { Check, ChevronDown, Keyboard, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { showList } from './show-list'
+import { useKeyboardShown } from './useKeyboardShown'
 
 type Row = { kind: 'option'; name: string } | { kind: 'create'; name: string }
 
 /**
  * Searchable category dropdown. Starts empty, filters as you type, and (when `onCreate` is given)
  * offers to add the typed name as a new category so nobody is stuck with an empty list.
+ * With `listFirst`, phones open the list without the keyboard. A button in the corner brings it up,
+ * and is there whenever the keyboard isn't.
  */
 export function CategoryCombobox({
   value,
@@ -16,6 +20,7 @@ export function CategoryCombobox({
   onCreate,
   placeholder = 'Search or choose a category',
   invalid = false,
+  listFirst = false,
   onBlur,
   'aria-label': ariaLabel = 'Category',
 }: {
@@ -25,18 +30,32 @@ export function CategoryCombobox({
   onCreate?: (name: string) => Promise<string>
   placeholder?: string
   invalid?: boolean
+  listFirst?: boolean
   onBlur?: (unmatchedText: boolean) => void
   'aria-label'?: string
 }) {
   const listId = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const activeRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   // `query` is null while the user is not editing; the input then shows the selected value.
   const [query, setQuery] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+  const [touch] = useState(() => !!window.matchMedia?.('(pointer: coarse)').matches)
+  const phone = touch && listFirst
+  const [keyboard, setKeyboard] = useState(false) // Asked for.
+  const keyboardShown = useKeyboardShown(phone && open)
+  const [wasShown, setWasShown] = useState(false)
+  if (wasShown !== keyboardShown) {
+    setWasShown(keyboardShown)
+    // Put away with the phone's own key: back to the list.
+    if (!keyboardShown) setKeyboard(false)
+  }
+  // Set while the focus is moved here on purpose, which is not the user leaving the field.
+  const moving = useRef(false)
 
   const text = (query ?? '').trim().replace(/\s+/g, ' ')
   const needle = text.toLowerCase()
@@ -49,13 +68,37 @@ export function CategoryCombobox({
     ...(canCreate ? [{ kind: 'create', name: text } as Row] : []),
   ]
 
+  // Again when it grows: on a first visit the categories are still coming in.
+  const choosing = open && query === null && !keyboard
+  useEffect(() => {
+    if (choosing) showList(listRef.current)
+  }, [choosing, rows.length])
+
   useEffect(() => {
     activeRef.current?.scrollIntoView?.({ block: 'nearest' })
   }, [activeIndex])
 
+  function moveFocus(move: (input: HTMLInputElement) => void) {
+    moving.current = true
+    if (inputRef.current) move(inputRef.current)
+    moving.current = false
+  }
+
+  function showKeyboard() {
+    // Phones decide on the keyboard when a field gets the focus, and only within the tap.
+    flushSync(() => setKeyboard(true))
+    moveFocus((input) => {
+      input.blur()
+      input.focus({ preventScroll: true })
+      // To the top, as the keyboard covers the lower half.
+      input.scrollIntoView({ block: 'start' })
+    })
+  }
+
   function reset() {
     setQuery(null)
     setOpen(false)
+    setKeyboard(false)
     setActiveIndex(-1)
     setCreateError(null)
   }
@@ -63,6 +106,8 @@ export function CategoryCombobox({
   function choose(name: string) {
     onChange(name)
     reset()
+    // Puts the keyboard away.
+    if (phone) moveFocus((input) => input.blur())
   }
 
   async function create(name: string) {
@@ -111,6 +156,7 @@ export function CategoryCombobox({
   }
 
   function handleBlur(event: React.FocusEvent<HTMLDivElement>) {
+    if (moving.current) return
     if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) {
       return
     }
@@ -134,6 +180,7 @@ export function CategoryCombobox({
           aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
           aria-invalid={invalid || undefined}
           autoComplete="off"
+          inputMode={phone && !keyboard ? 'none' : undefined}
           enterKeyHint="done"
           placeholder={placeholder}
           value={query ?? value ?? ''}
@@ -147,11 +194,12 @@ export function CategoryCombobox({
             event.currentTarget.select()
           }}
           onClick={() => {
-            if (open) reset()
-            else setOpen(true)
+            // Once typing, a tap only moves the cursor.
+            if (!open) setOpen(true)
+            else if (!keyboard) reset()
           }}
           onKeyDown={handleKeyDown}
-          className="field pr-12"
+          className="field scroll-mt-24 pr-12"
         />
         {value && query === null ? (
           <button
@@ -187,66 +235,81 @@ export function CategoryCombobox({
         )}
       </div>
       {open && (
-        <div
-          id={listId}
-          role="listbox"
-          aria-label={`${ariaLabel} suggestions`}
-          ref={showList}
-          className="menu menu-list absolute top-full z-50"
-        >
-          {rows.map((row, index) => {
-            const active = activeIndex === index
-            return (
-              <div
-                key={`${row.kind}:${row.name}`}
-                id={`${listId}-${index}`}
-                ref={active ? activeRef : undefined}
-                role="option"
-                aria-selected={row.kind === 'option' && row.name === value}
-                aria-label={row.kind === 'create' ? `Add category ${row.name}` : undefined}
-                className={cn('menu-row', row.kind === 'create' && 'text-primary')}
-                data-highlighted={active || undefined}
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseMove={() => setActiveIndex(index)}
-                onClick={(event) => {
-                  // Stops the surrounding <label> from re-clicking the input and reopening the menu.
-                  event.preventDefault()
-                  pick(row)
-                }}
-              >
-                {row.kind === 'create' ? (
-                  <>
-                    <Plus aria-hidden="true" size={16} />
-                    <span className="truncate">
-                      {creating ? 'Adding…' : `Add “${row.name}” as a new category`}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span className="truncate">{row.name}</span>
-                    {row.name === value && (
-                      <span className="menu-check">
-                        <Check aria-hidden="true" size={16} />
+        <div ref={listRef} className="menu absolute top-full z-50">
+          <div
+            id={listId}
+            role="listbox"
+            aria-label={`${ariaLabel} suggestions`}
+            className="menu-list"
+          >
+            {rows.map((row, index) => {
+              const active = activeIndex === index
+              return (
+                <div
+                  key={`${row.kind}:${row.name}`}
+                  id={`${listId}-${index}`}
+                  ref={active ? activeRef : undefined}
+                  role="option"
+                  aria-selected={row.kind === 'option' && row.name === value}
+                  aria-label={row.kind === 'create' ? `Add category ${row.name}` : undefined}
+                  className={cn('menu-row', row.kind === 'create' && 'text-primary')}
+                  data-highlighted={active || undefined}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onMouseMove={() => setActiveIndex(index)}
+                  onClick={(event) => {
+                    // Stops the surrounding <label> from re-clicking the input and reopening the menu.
+                    event.preventDefault()
+                    pick(row)
+                  }}
+                >
+                  {row.kind === 'create' ? (
+                    <>
+                      <Plus aria-hidden="true" size={16} />
+                      <span className="truncate">
+                        {creating ? 'Adding…' : `Add “${row.name}” as a new category`}
                       </span>
-                    )}
-                  </>
-                )}
-              </div>
-            )
-          })}
-          {rows.length === 0 && (
-            <p className="px-3 py-2 text-sm text-muted-foreground">
-              {sorted.length === 0
-                ? onCreate
-                  ? 'No categories yet. Type a name to add your first one.'
-                  : 'No categories available.'
-                : 'No matching category.'}
-            </p>
-          )}
-          {createError && (
-            <p role="alert" className="px-3 py-2 text-sm text-destructive">
-              {createError}
-            </p>
+                    </>
+                  ) : (
+                    <>
+                      <span className="truncate">{row.name}</span>
+                      {row.name === value && (
+                        <span className="menu-check">
+                          <Check aria-hidden="true" size={16} />
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+              )
+            })}
+            {rows.length === 0 && (
+              <p className="px-3 py-2 text-sm text-muted-foreground">
+                {sorted.length === 0
+                  ? onCreate
+                    ? 'No categories yet. Type a name to add your first one.'
+                    : 'No categories available.'
+                  : 'No matching category.'}
+              </p>
+            )}
+            {createError && (
+              <p role="alert" className="px-3 py-2 text-sm text-destructive">
+                {createError}
+              </p>
+            )}
+          </div>
+          {phone && !keyboardShown && (
+            <button
+              type="button"
+              aria-label="Type with the keyboard"
+              className="menu-keyboard"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={(event) => {
+                event.preventDefault()
+                showKeyboard()
+              }}
+            >
+              <Keyboard aria-hidden="true" size={20} />
+            </button>
           )}
         </div>
       )}

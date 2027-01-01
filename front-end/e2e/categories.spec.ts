@@ -206,3 +206,70 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
   await page.goto('/money/transactions')
   await expect(page.getByText('Test category expense')).toHaveCount(0)
 })
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } })
+
+  test('the category list opens without the keyboard, which has a button', async ({ page }) => {
+    await page.route('**/auth/refresh', (route) => route.abort())
+    await page.route('**/auth/login', (route) => route.abort())
+    await fakeSignIn(page)
+    await page.goto('/money/expenses/new')
+    const category = page.getByRole('combobox', { name: 'Category', exact: true })
+    const options = page.getByRole('option')
+    const button = page.getByRole('button', { name: 'Type with the keyboard' })
+
+    await category.tap()
+    await expect(options.first()).toBeVisible()
+    await expect(category).toHaveAttribute('inputmode', 'none')
+    await expect(button).toBeInViewport({ ratio: 1 })
+    // Picking needs no keyboard.
+    await options.filter({ hasText: 'Housing' }).tap()
+    await expect(category).toHaveValue('Housing')
+    await expect(category).not.toBeFocused()
+    await expect(options).toHaveCount(0)
+
+    // The button lets the keyboard in, and the list stays, now filtered by what is typed.
+    await category.tap()
+    await button.tap()
+    await expect(category).toBeFocused()
+    await expect(category).not.toHaveAttribute('inputmode')
+    // A shorter screen is what a page sees of a keyboard. The button is there when it is not.
+    await page.setViewportSize({ width: 390, height: 480 })
+    await expect(button).toHaveCount(0)
+    await expect(options.first()).toBeInViewport()
+    await page.keyboard.type('shop')
+    await expect(options.first()).toHaveText('Shopping')
+    // The field is clear of the bars and leaves room for the list above the keyboard.
+    const top = (await category.boundingBox())!.y
+    expect(top).toBeGreaterThan(100)
+    expect(top).toBeLessThan(240)
+    await category.tap()
+    await expect(options.first()).toBeVisible()
+    // Put away with the phone's own key, and called back.
+    await page.setViewportSize({ width: 390, height: 800 })
+    await expect(button).toBeVisible()
+    await expect(options.first()).toHaveText('Shopping')
+    await button.tap()
+    await page.setViewportSize({ width: 390, height: 480 })
+    await expect(button).toHaveCount(0)
+    await options.first().tap()
+    await page.setViewportSize({ width: 390, height: 800 })
+    await expect(category).toHaveValue('Shopping')
+    await expect(category).not.toBeFocused()
+    await expect(page.getByText('Choose a category from the list')).toHaveCount(0)
+
+    // Next time it is a list again.
+    await category.tap()
+    await expect(category).toHaveAttribute('inputmode', 'none')
+    await expect(button).toBeVisible()
+
+    // Only for transactions: elsewhere the field is typed in as usual.
+    await page.goto('/money/budgets/edit')
+    const budgetCategory = page.getByRole('combobox', { name: 'Category', exact: true })
+    await budgetCategory.tap()
+    await expect(options.first()).toBeVisible()
+    await expect(budgetCategory).not.toHaveAttribute('inputmode')
+    await expect(button).toHaveCount(0)
+  })
+})

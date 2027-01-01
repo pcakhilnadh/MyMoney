@@ -569,6 +569,7 @@ export function TransactionEditor({
       }
     >
       <CategoryCombobox
+        listFirst
         aria-label={categoryLabel}
         value={selectedCategory?.name ?? null}
         onChange={(nextCategory) => {
