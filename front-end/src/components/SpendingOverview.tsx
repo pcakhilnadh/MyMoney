@@ -35,8 +35,7 @@ export function SpendingOverview({
   const over = budget !== null && spent > budget
   const empty = budget === null && spent === 0
   const daysLeft = daysInMonth - dayOfMonth + 1
-  // No monthly budget yet: set one first. With a budget, go straight to allocating it.
-  const path = budget === null ? '/money/budgets' : '/money/budgets/allocate'
+  const openBudgets = () => navigate('/money/budgets')
 
   const parts = categories
     .slice(0, BAR_CATEGORIES)
@@ -60,11 +59,11 @@ export function SpendingOverview({
       aria-label="Spending overview"
       role="link"
       tabIndex={0}
-      onClick={() => navigate(path)}
+      onClick={openBudgets}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault()
-          navigate(path)
+          openBudgets()
         }
       }}
     >

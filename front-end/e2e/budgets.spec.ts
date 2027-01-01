@@ -116,6 +116,13 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await expect(page.getByRole('button', { name: 'Allocate', exact: true })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('overview.png'), fullPage: true })
 
+  // With a budget set, the top of Home opens Budgets.
+  await page.goto('/money/home')
+  const headline = page.getByRole('link', { name: 'Spending overview' })
+  await expect(headline).toContainText('Safe to spend')
+  await headline.getByText('Safe to spend').click()
+  await expect(page).toHaveURL(/\/money\/budgets$/)
+
   // Insights wait until a category has a budget, and lead to setting one.
   await expect(page.getByText('to see your insights')).toBeVisible()
   await expect(page.getByText('No-spend days')).toHaveCount(0)
