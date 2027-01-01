@@ -99,7 +99,7 @@ export default function Home() {
   // Pace needs a budget to compare against and something spent this month.
   const hasTxThisMonth = txs.length > 0
 
-  const budgetRows = topBudgetRows({ txs, cats, budgets, month: period.month, limit: 5 })
+  const budgetRows = topBudgetRows({ txs, cats, budgets, month: period.month, limit: 4 })
   // Without any budget every row would only ask for one, as the top of the page already does.
   const hasBudgets = budgetMinor !== null || budgetRows.some((row) => row.ratio !== null)
 

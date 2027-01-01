@@ -3,7 +3,7 @@ import { fakeSignIn } from './helpers'
 
 const CATEGORIES = ['Bills & Utilities', 'Transportation', 'Shopping', 'Food & Dining', 'Health']
 
-test('with a monthly budget, the Budgets card lists every category that has none', async ({
+test('with a monthly budget, the Budgets card shows the four biggest categories that have none', async ({
   page,
 }) => {
   await page.route('**/auth/refresh', (route) => route.abort())
@@ -101,11 +101,15 @@ test('with a monthly budget, the Budgets card lists every category that has none
   // Written behind the app's back, so reload to read it.
   await page.reload()
   const card = page.getByRole('link', { name: 'Open budget breakdown' })
-  for (const name of CATEGORIES)
+  const shown = CATEGORIES.slice(0, 4)
+  for (const name of shown)
     await expect(card.getByRole('group', { name: `${name} (test), no budget` })).toBeVisible()
   // Most spent first.
   const order = await card
     .getByRole('group')
     .evaluateAll((rows) => rows.map((row) => row.getAttribute('aria-label')))
-  expect(order).toEqual(CATEGORIES.map((name) => `${name} (test), no budget`))
+  expect(order).toEqual(shown.map((name) => `${name} (test), no budget`))
+
+  await card.getByRole('link', { name: 'View all' }).click()
+  await expect(page).toHaveURL(/\/money\/budgets$/)
 })

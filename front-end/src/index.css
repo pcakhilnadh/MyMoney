@@ -2180,6 +2180,110 @@ button.spend-tile:active {
     transition: none;
   }
 }
+/* Home's budgets, components/BudgetsCard.tsx. */
+.tanks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.tank {
+  --tone: var(--primary);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden;
+  min-height: 104px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #0c111c;
+}
+.tank[data-tone='near'] {
+  --tone: #c9a45f;
+}
+.tank[data-tone='over'] {
+  --tone: #d9797f;
+}
+.tank:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+/* Deepens the liquid towards the bottom, and the glass around it. */
+.tank::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, transparent 25%, rgba(9, 13, 22, 0.62));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.13);
+}
+/* Full stops a little short of the top, so its surface still shows. */
+.tank-liquid {
+  position: absolute;
+  inset: 8px 0 0;
+  z-index: -2;
+  transform: translateY(102%);
+  transition: transform 1300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* Over budget fills it: the surface is out of sight above the top. */
+.tank[data-tone='over'] .tank-liquid {
+  top: -12px;
+}
+.tanks[data-seen] .tank-liquid {
+  transform: translateY(calc((1 - var(--level)) * 100%));
+}
+.tank-liquid > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 100%;
+  fill: var(--tone);
+  opacity: 0.5;
+  animation: tank-wave 7s linear infinite paused;
+}
+.tank-liquid > svg + svg {
+  opacity: 0.3;
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+.tanks[data-moving] svg {
+  animation-play-state: running;
+}
+@keyframes tank-wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.tank-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #dfe6f5;
+}
+.tank-figure {
+  /* Steps down on a narrow phone, so the figure stays on one line. */
+  font-size: clamp(15px, 4.7vw, 18px);
+  font-weight: 650;
+  color: #fff;
+}
+.tank :is(.tank-name, .tank-figure) {
+  text-shadow: 0 1px 3px rgba(5, 8, 15, 0.65);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tank-liquid {
+    transition: none;
+  }
+  .tank-liquid > svg {
+    animation: none;
+  }
+}
 /* A row in a list that lies straight on the sheet. */
 .page-row {
   display: flex;
