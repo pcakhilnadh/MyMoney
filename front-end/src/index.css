@@ -2189,7 +2189,8 @@ button.spend-tile:active {
   gap: 10px;
 }
 .tank {
-  --tone: var(--primary);
+  /* The colours of the monthly chart's past bars, below. */
+  --tone: color-mix(in srgb, var(--primary) 40%, #111725);
   position: relative;
   isolation: isolate;
   display: flex;
@@ -2203,22 +2204,24 @@ button.spend-tile:active {
   background: #0c111c;
 }
 .tank[data-tone='near'] {
-  --tone: #c9a45f;
+  --tone: color-mix(in srgb, #c9a45f 40%, #111725);
 }
 .tank[data-tone='over'] {
-  --tone: #d9797f;
+  --tone: color-mix(in srgb, #d9797f 40%, #111725);
 }
 .tank:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
-/* Deepens the liquid towards the bottom, and the glass around it. */
+/* The glass: light along its top, and a sheen falling across the liquid. */
 .tank::after {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(180deg, transparent 25%, rgba(9, 13, 22, 0.62));
+  background:
+    radial-gradient(120% 70% at 20% 0%, rgba(255, 255, 255, 0.13), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 45%, rgba(5, 8, 15, 0.34));
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
     inset 0 1.5px 0 rgba(255, 255, 255, 0.13);
@@ -2245,11 +2248,11 @@ button.spend-tile:active {
   width: 200%;
   height: 100%;
   fill: var(--tone);
-  opacity: 0.5;
   animation: tank-wave 7s linear infinite paused;
 }
 .tank-liquid > svg + svg {
-  opacity: 0.3;
+  z-index: -1;
+  opacity: 0.4;
   animation-duration: 11s;
   animation-direction: reverse;
 }
@@ -2267,7 +2270,8 @@ button.spend-tile:active {
   gap: 8px;
   font-size: 13px;
   line-height: 1.35;
-  color: #dfe6f5;
+  font-weight: 500;
+  color: #fff;
 }
 .tank-figure {
   /* Steps down on a narrow phone, so the figure stays on one line. */
