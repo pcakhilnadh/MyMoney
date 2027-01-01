@@ -97,6 +97,49 @@ test('Home shows today in its week, and tapping it opens the ledger', async ({ p
   await expect(page).toHaveURL(/\/money\/transactions$/)
 })
 
+test('the icons of the ledger are coloured by the kind of transaction', async ({ page }) => {
+  await openMonth(page)
+  // The same spends, three of them turned into the other kinds.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const opening = indexedDB.open('exptracker-1')
+        opening.onerror = () => reject(opening.error)
+        opening.onsuccess = () => {
+          const change = opening.result.transaction('transactions', 'readwrite')
+          const rows = change.objectStore('transactions')
+          for (const [id, transaction_type] of [
+            ['pace-28', 'income'],
+            ['pace-25', 'refund'],
+            ['pace-22', 'transfer'],
+          ]) {
+            const row = rows.get(id)
+            row.onsuccess = () => rows.put({ ...row.result, transaction_type })
+          }
+          change.onerror = () => reject(change.error)
+          change.oncomplete = () => {
+            opening.result.close()
+            resolve()
+          }
+        }
+      }),
+  )
+  await page.reload()
+  const [out, back, moved] = ['rgb(255, 181, 112)', 'rgb(74, 227, 181)', 'rgb(185, 164, 255)']
+  for (const path of ['/money/home', '/money/transactions']) {
+    await page.goto(path)
+    for (const [name, color] of [
+      ['Expense: Day 30', out],
+      ['Income: Day 28', back],
+      ['Refund: Day 25', back],
+      ['Transfer: Day 22', moved],
+    ])
+      await expect(
+        page.getByRole('button', { name: new RegExp(`^${name}`) }).locator('.page-tile'),
+      ).toHaveCSS('color', color)
+  }
+})
+
 test('the ledger keeps its place while switching months and filters', async ({ page }) => {
   await openMonth(page)
   await page.setViewportSize({ width: 360, height: 780 })

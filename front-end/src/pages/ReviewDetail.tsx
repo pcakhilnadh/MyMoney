@@ -1,4 +1,3 @@
-import { TYPE_STYLE } from '@/components/TransactionList'
 import { Page } from '@/components/Page'
 import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
@@ -23,20 +22,12 @@ export default function ReviewDetail() {
   const { suggestionId } = useParams()
   const data = useSuggestions()
   const suggestion = data?.find((item) => item.id === suggestionId)
-  const transaction = suggestion && asTransaction(suggestion)
+  if (suggestion) return <SuggestionView key={suggestion.id} suggestion={suggestion} />
   return (
-    <Page
-      title={transaction?.title ?? 'Suggestion'}
-      subtitle={transaction && TYPE_STYLE[transaction.transaction_type].label}
-      back="/money/review"
-    >
-      {suggestion ? (
-        <SuggestionView key={suggestion.id} suggestion={suggestion} />
-      ) : (
-        <p className="text-muted-foreground">
-          {data ? 'This suggestion was already answered.' : 'Loading…'}
-        </p>
-      )}
+    <Page title="Suggestion" back="/money/review">
+      <p className="text-muted-foreground">
+        {data ? 'This suggestion was already answered.' : 'Loading…'}
+      </p>
     </Page>
   )
 }
@@ -64,11 +55,11 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
   return (
     <TransactionView
       transaction={asTransaction(suggestion)}
-      canEditTitle
+      back="/money/review"
       editLabel="Edit"
       onSave={(values) => reviseSuggestion(id, values)}
       // Nothing to correct in a delete, or once the transaction itself has moved on.
-      readOnly={(action === 'delete' || outdated) && <></>}
+      editable={action !== 'delete' && !outdated}
       notice={
         <div className="space-y-2">
           <Note icon={<Sparkles size={16} />} tone="bg-primary/10 text-primary">
@@ -106,40 +97,37 @@ function SuggestionView({ suggestion }: { suggestion: Suggestion }) {
           )}
         </div>
       }
-      actions={(editing) =>
-        !editing && (
-          // Stays above the bottom bar, so answering never needs a scroll.
-          <div className="review-answers">
-            {failure && (
-              <p role="alert" className="text-sm text-destructive">
-                {failure}
-              </p>
-            )}
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                className="flex-1"
-                disabled={busy}
-                onClick={() => void answer(() => dismissSuggestion(id))}
-              >
-                <X size={17} aria-hidden="true" />
-                Dismiss
-              </Button>
-              {!outdated && (
-                <Button
-                  className="flex-1"
-                  disabled={busy}
-                  onClick={() => void answer(() => confirmSuggestion(suggestion, currency))}
-                >
-                  <Check size={17} strokeWidth={2.6} aria-hidden="true" />
-                  Confirm
-                </Button>
-              )}
-            </div>
-          </div>
-        )
-      }
-    />
+    >
+      {/* Stays above the bottom bar, so answering never needs a scroll. */}
+      <div className="page-answers">
+        {failure && (
+          <p role="alert" className="text-sm text-destructive">
+            {failure}
+          </p>
+        )}
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="flex-1"
+            disabled={busy}
+            onClick={() => void answer(() => dismissSuggestion(id))}
+          >
+            <X size={17} aria-hidden="true" />
+            Dismiss
+          </Button>
+          {!outdated && (
+            <Button
+              className="flex-1"
+              disabled={busy}
+              onClick={() => void answer(() => confirmSuggestion(suggestion, currency))}
+            >
+              <Check size={17} strokeWidth={2.6} aria-hidden="true" />
+              Confirm
+            </Button>
+          )}
+        </div>
+      </div>
+    </TransactionView>
   )
 }
 

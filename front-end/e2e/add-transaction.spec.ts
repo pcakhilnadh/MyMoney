@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
-import { chooseCategory, fakeSignIn } from './helpers'
+import { chooseCategory, chooseOption, fakeSignIn } from './helpers'
 import { isolatedBrowser } from './isolation'
 
 // Fake camera device so the bill-capture flow can run headlessly.
@@ -199,7 +199,11 @@ test('the account selector toggles across its whole trigger', async ({ page }) =
         month: 'long',
         year: 'numeric',
       }),
-      value: `${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, '0')}-15`,
+      value: selected.toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
     }
   })
   await page.getByRole('button', { name: 'Date', exact: true }).click()
@@ -209,7 +213,7 @@ test('the account selector toggles across its whole trigger', async ({ page }) =
   await page.getByRole('button', { name: 'Previous month' }).click()
   await page.getByRole('button', { name: /Expense: Date picker test/ }).click()
   await page.getByRole('button', { name: 'Edit transaction' }).click()
-  await expect(page.getByLabel('Date')).toHaveValue(date.value)
+  await expect(page.getByRole('button', { name: 'Date', exact: true })).toContainText(date.value)
 })
 
 test.describe('bill capture', () => {
@@ -750,4 +754,111 @@ test('the kinds of transaction go under the title when scrolled', async ({ page 
       return top?.closest('.page-bar') !== null && !el.contains(top)
     })
   await expect.poll(covered).toBe(true)
+})
+
+test('editing keeps a closed account and a hidden category, and picks none by itself', async ({
+  page,
+}) => {
+  await page.goto('/money/home')
+  await expect(page.getByRole('link', { name: 'Spending overview' })).toBeVisible()
+  await page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((item) => item.name!)
+    const name = names.find((item) => item.startsWith('exptracker-') && item.includes('add-txn'))!
+    const now = new Date().toISOString()
+    const row = {
+      version: 1,
+      status: 'active',
+      sync_state: 'synced',
+      created_at: now,
+      updated_at: now,
+    }
+    const account = { ...row, account_type: 'bank', currency: 'INR', opening_balance: 0 }
+    const spend = {
+      ...row,
+      context: 'personal',
+      transaction_type: 'expense',
+      amount_minor: 5000,
+      currency: 'INR',
+      transaction_date: now,
+      transfer_to_account_id: null,
+      group_id: null,
+      merchant: null,
+      long_description: null,
+      notes: null,
+      is_shared: false,
+      split_method: null,
+    }
+    await new Promise<void>((resolve, reject) => {
+      const opening = indexedDB.open(name)
+      opening.onerror = () => reject(opening.error)
+      opening.onsuccess = () => {
+        const change = opening.result.transaction(
+          ['accounts', 'categories', 'transactions'],
+          'readwrite',
+        )
+        const accounts = change.objectStore('accounts')
+        accounts.put({ ...account, id: 'old', name: 'Old bank', status: 'inactive' })
+        accounts.put({ ...account, id: 'new', name: 'New bank', is_default: true })
+        change.objectStore('categories').put({
+          ...row,
+          id: 'pets',
+          name: 'Pets',
+          icon: 'tag',
+          color: null,
+          transaction_type: 'expense',
+          is_system: false,
+          is_hidden: true,
+        })
+        const spends = change.objectStore('transactions')
+        spends.put({ ...spend, id: 'vet', title: 'Vet', account_id: 'old', category_id: 'pets' })
+        spends.put({ ...spend, id: 'bare', title: 'Bare', account_id: null, category_id: null })
+        change.onerror = () => reject(change.error)
+        change.oncomplete = () => {
+          opening.result.close()
+          resolve()
+        }
+      }
+    })
+  })
+
+  // Every field is where it was, so editing starts where the eye already is.
+  await page.setViewportSize({ width: 390, height: 844 })
+  const fields = () =>
+    page.locator('.page-sheet .field').evaluateAll((all) =>
+      all.slice(0, 8).map((el, i) => {
+        const { x, y, height } = el.getBoundingClientRect()
+        // The description grows, and nothing comes after it.
+        return [x, y, i === 7 ? 0 : height].map(Math.round)
+      }),
+    )
+  await page.goto('/money/transactions/vet')
+  await expect(page.getByText('Old bank')).toBeVisible()
+  const before = await fields()
+  expect(before).toHaveLength(8)
+  await page.getByRole('button', { name: 'Edit transaction' }).click()
+  await expect(page.getByLabel('Paid from')).toContainText('Old bank')
+  expect(await fields()).toEqual(before)
+
+  const category = page.getByRole('combobox', { name: 'Category', exact: true })
+  const save = page.getByRole('button', { name: 'Save changes' })
+  await page.goto('/money/transactions/vet')
+  await page.getByRole('button', { name: 'Edit transaction' }).click()
+  await expect(page.getByLabel('Paid from')).toContainText('Old bank (inactive)')
+  await expect(category).toHaveValue('Pets')
+  await page.getByLabel('Title').fill('Vet visit')
+  await save.click()
+  await expect(page.getByRole('heading', { name: 'Expense', exact: true })).toBeVisible()
+  await expect(page.getByText('Vet visit')).toBeVisible()
+  await expect(page.getByText('Old bank')).toBeVisible()
+  await expect(page.getByText('Pets', { exact: true })).toBeVisible()
+
+  await page.goto('/money/transactions/bare')
+  await page.getByRole('button', { name: 'Edit transaction' }).click()
+  await expect(page.getByText('Still needed: Account')).toBeVisible()
+  await expect(save).toBeDisabled()
+  await chooseOption(page, 'Paid from', 'New bank')
+  await save.click()
+  await expect(page.getByRole('heading', { name: 'Expense', exact: true })).toBeVisible()
+  await expect(page.getByText('New bank')).toBeVisible()
+  await expect(page.getByText('Uncategorised')).toBeVisible()
 })

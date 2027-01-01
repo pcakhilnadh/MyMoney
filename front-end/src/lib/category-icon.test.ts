@@ -27,9 +27,4 @@ describe('categoryColor', () => {
     expect(new Set(colors).size).toBe(colors.length)
     expect(categoryColor('Miscellaneous')).toBe(OTHER_COLOR)
   })
-
-  it('shows money in and money moved by kind, not by category', () => {
-    expect(categoryColor('Rental Income', 'income')).toBe('var(--positive)')
-    expect(categoryColor('Savings & Investments', 'transfer')).toBe('var(--money-moved)')
-  })
 })

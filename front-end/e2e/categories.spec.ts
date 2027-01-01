@@ -130,7 +130,8 @@ test('category types, hiding, and expense-only budgets', async ({ page }) => {
   )
   await expect(page.getByRole('img', { name: /Test category spending by month/ })).toBeVisible()
   await page.getByRole('button', { name: /Expense: Test category expense/ }).click()
-  await expect(page.getByRole('heading', { name: 'Test category expense' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Expense', exact: true })).toBeVisible()
+  await expect(page.getByText('Test category expense')).toBeVisible()
   await page.getByRole('link', { name: 'Back to Category' }).click()
   await expect(page.getByRole('heading', { name: 'Test category', level: 1 })).toBeVisible()
 

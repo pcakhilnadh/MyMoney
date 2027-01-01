@@ -104,10 +104,11 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await expect(page.getByRole('button', { name: 'Confirm' })).toHaveCount(0)
   await page.getByLabel('Title').fill('Metro card top-up')
   await page.getByLabel('Amount').fill('250')
-  await page.getByRole('button', { name: 'Transportation', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Category', exact: true }).click()
+  await page.getByRole('option', { name: 'Transportation', exact: true }).click()
   await page.screenshot({ path: test.info().outputPath('review-3.png'), fullPage: true })
   await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(page.getByRole('heading', { name: 'Metro card top-up' })).toBeVisible()
+  await expect(page.getByText('Metro card top-up', { exact: true })).toBeVisible()
   await expect(page.getByText('Transportation', { exact: true })).toBeVisible()
   expect(await server.list('transactions')).toHaveLength(1) // saved on the suggestion only
   await page.getByRole('button', { name: 'Confirm' }).click()
@@ -151,7 +152,7 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   await expect(tag).toBeVisible()
   await page.getByRole('link', { name: 'Ledger' }).click()
   await page.getByRole('button', { name: /Expense: Team lunch at Cafe/ }).click()
-  await expect(page.getByRole('heading', { name: 'Team lunch at Cafe' })).toBeVisible()
+  await expect(page.getByText('Team lunch at Cafe', { exact: true })).toBeVisible()
   await expect(tag).toHaveCount(0)
   await page.getByRole('link', { name: 'Ledger' }).click()
 

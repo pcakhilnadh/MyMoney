@@ -22,8 +22,8 @@ import {
 import type { TransactionType } from '@/db/types'
 
 /**
- * Each category's icon and its one colour, the same on every screen. The first match wins. Covers
- * the default categories and names people commonly add.
+ * Each category's icon, and its one colour in every chart. The first match wins. Covers the
+ * default categories and names people commonly add.
  */
 const LOOKS: [RegExp, LucideIcon, string][] = [
   [/food|dining|grocer|restaurant/i, Utensils, '#e8854f'],
@@ -52,8 +52,7 @@ export function categoryIcon(name: string | undefined, type: TransactionType): L
 /** For what has no colour of its own. */
 export const OTHER_COLOR = '#8790ad'
 
-export function categoryColor(name: string | undefined, type: TransactionType = 'expense'): string {
-  if (type === 'transfer') return 'var(--money-moved)'
-  if (type === 'income' || type === 'refund') return 'var(--positive)'
+/** Tells categories apart in the charts. In the ledger, colour tells the type: TYPE_STYLE. */
+export function categoryColor(name: string | undefined): string {
   return LOOKS.find(([pattern]) => pattern.test(name ?? ''))?.[2] ?? OTHER_COLOR
 }

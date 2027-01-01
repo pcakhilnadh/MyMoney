@@ -1,11 +1,10 @@
-import type { CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CornerUpLeft } from 'lucide-react'
 import { db } from '@/db/db'
 import type { Transaction } from '@/db/types'
 import { formatCompactMinor, formatMinor } from '@/lib/money'
-import { categoryColor, categoryIcon } from '@/lib/category-icon'
+import { categoryIcon } from '@/lib/category-icon'
 import { txDay } from '@/lib/transaction-time'
 import { useCurrency } from '@/money/CurrencyContext'
 
@@ -133,15 +132,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
                     onClick={() => navigate(`/money/transactions/${transaction.id}`)}
                     className="page-row"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="page-tile"
-                      style={
-                        {
-                          '--tile': categoryColor(category, transaction.transaction_type),
-                        } as CSSProperties
-                      }
-                    >
+                    <span aria-hidden="true" className={`page-tile ${kind.color}`}>
                       <CategoryIcon size={19} strokeWidth={1.9} />
                     </span>
                     <span className="min-w-0 flex-1">

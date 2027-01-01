@@ -889,7 +889,7 @@ main[data-moves='bouncing'] {
 .review-answer:disabled {
   opacity: 0.6;
 }
-.review-answers {
+.page-answers {
   position: sticky;
   bottom: var(--bottom-bar-height);
   z-index: 10;
@@ -1695,6 +1695,17 @@ main[data-moves='bouncing'] {
 .page-key:hover {
   background: rgba(255, 255, 255, 0.13);
 }
+/* The value of a form field, before it is edited. */
+.field-still,
+.field-still:hover {
+  border-color: transparent;
+  background: rgb(255 255 255 / 0.035);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.page-key[data-tone='danger'] {
+  color: #ff8f9a;
+}
 .page-key:active,
 .page-main:active {
   transform: scale(0.94);
@@ -1909,8 +1920,7 @@ button.spend-tile:active {
   width: 40px;
   height: 40px;
   border-radius: 13px;
-  color: var(--tile, var(--soft));
-  background: color-mix(in srgb, var(--tile, var(--primary)) 17%, transparent);
+  background: color-mix(in srgb, currentColor 17%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .page-key,

@@ -1,11 +1,10 @@
-import type { CSSProperties } from 'react'
 import { txDay } from '@/lib/transaction-time'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { BIG_AMOUNT_MINOR, TYPE_STYLE } from '@/components/TransactionList'
 import { db } from '@/db/db'
 import { transactionsRepo } from '@/db/repos'
-import { categoryColor, categoryIcon } from '@/lib/category-icon'
+import { categoryIcon } from '@/lib/category-icon'
 import { formatMinor } from '@/lib/money'
 import { useCurrency } from '@/money/CurrencyContext'
 
@@ -62,15 +61,7 @@ export function RecentLedger() {
                   onClick={() => navigate('/money/transactions', { state: { from: pathname } })}
                   className="page-row"
                 >
-                  <span
-                    aria-hidden="true"
-                    className="page-tile"
-                    style={
-                      {
-                        '--tile': categoryColor(category, transaction.transaction_type),
-                      } as CSSProperties
-                    }
-                  >
+                  <span aria-hidden="true" className={`page-tile ${kind.color}`}>
                     <CategoryIcon size={19} strokeWidth={1.9} />
                   </span>
                   <span className="min-w-0 flex-1">
