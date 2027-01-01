@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Clock } from 'lucide-react'
 import { SegmentedControl } from '@/components/SegmentedControl'
 import { ThumbWheel } from '@/components/kit/ThumbWheel'
 import { cn } from '@/lib/utils'
@@ -17,7 +18,7 @@ function stepTime(time: ClockTime, field: TimeField, steps: number): ClockTime {
 }
 
 /**
- * The shared time control: a clock display joined to a thumbwheel, the height of an input. Tap the hour or minute to
+ * The shared time control: a clock display joined to a thumbwheel, set like the date field. Tap the hour or minute to
  * pick it, then turn the wheel to change it. AM/PM is a toggle beside it. Used for new and edited
  * transactions.
  */
@@ -44,14 +45,15 @@ export function TransactionTimePicker({
   return (
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
       <div className="field flex h-[52px] min-w-[150px] flex-1 select-none" style={{ padding: 0 }}>
-        <div className="flex min-w-0 flex-1 items-center justify-center pl-2">
+        <div className="flex min-w-0 flex-1 items-center pl-4">
+          <Clock aria-hidden="true" size={18} className="shrink-0 text-muted-foreground" />
           <DisplayField
             label="Hour"
             text={String(value.hour)}
             selected={field === 'hour'}
             onSelect={() => setField('hour')}
           />
-          <span aria-hidden="true" className="-mt-1 w-3 text-center text-[27px] leading-none">
+          <span aria-hidden="true" className="-mx-1 -mt-0.5">
             :
           </span>
           <DisplayField
@@ -71,10 +73,10 @@ export function TransactionTimePicker({
           valueText={field === 'hour' ? String(value.hour) : pad2(value.minute)}
           onStep={(steps) => change(stepTime(latest.current, field, steps))}
           className="flex w-12 shrink-0 cursor-ns-resize items-center justify-center rounded-[15px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          drumClassName="block h-[34px] w-[22px]"
+          drumClassName="block h-[28px] w-[20px]"
         />
       </div>
-      <div className="w-28 shrink-0">
+      <div className="w-28 shrink-0 [&>div]:h-[52px]">
         <SegmentedControl
           label="AM or PM"
           options={['AM', 'PM']}
@@ -103,13 +105,17 @@ function DisplayField({
       aria-label={`${label} ${text}`}
       aria-pressed={selected}
       onClick={onSelect}
-      className={cn(
-        'relative h-[34px] w-[38px] rounded-[5px] text-center text-[28px] leading-[34px] tracking-tight tabular-nums focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-        selected &&
-          'bg-white/12 after:absolute after:inset-y-0.5 after:-right-px after:w-px after:bg-white/45',
-      )}
+      // The full height to tap; only the figures are marked.
+      className="group flex h-full items-center px-0.5 text-base tabular-nums focus-visible:outline-none"
     >
-      {text}
+      <span
+        className={cn(
+          'rounded-[5px] px-1.5 py-1 leading-6 group-focus-visible:ring-2 group-focus-visible:ring-ring',
+          selected && 'bg-white/12',
+        )}
+      >
+        {text}
+      </span>
     </button>
   )
 }
