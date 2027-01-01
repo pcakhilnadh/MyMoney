@@ -164,6 +164,8 @@ export default function Transactions() {
             <p role="status" className="py-1">
               <b className="font-semibold text-foreground">{listed.length} found</b>{' '}
               {everywhere ? 'in all months' : `in ${monthLabel}`}
+              {/* The box covers the filter. */}
+              {filter !== 'All' && ` · ${filter}`}
               {foundSpend > 0 && ` · ${formatMinor(foundSpend, currency)} spent`}
             </p>
             {(everywhere || elsewhere > 0) && (

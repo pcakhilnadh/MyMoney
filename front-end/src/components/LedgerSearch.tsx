@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Search, X } from 'lucide-react'
 
-/** The key that opens the search box, which unfolds under the row the key is in. */
+/** The key that opens the search box, which grows out of it over the row the key is in. */
 export function LedgerSearch({
   query,
   onChange,
@@ -31,59 +31,53 @@ export function LedgerSearch({
     onChange(text)
   }
   function close() {
-    setAsked(false)
-    onChange('')
+    // The key can take the focus only once the row is back.
+    flushSync(() => {
+      setAsked(false)
+      onChange('')
+    })
     key.current?.focus({ preventScroll: true })
   }
 
   return (
     <div role="search">
-      {row(
-        <button
-          ref={key}
-          type="button"
-          aria-label={open ? 'Close search' : 'Search transactions'}
-          aria-expanded={open}
-          onClick={open ? close : start}
-          className="ledger-key ledger-search-key"
-        >
-          <Search aria-hidden="true" size={15} />
-        </button>,
-      )}
-      <div className="ledger-search" data-open={open || undefined} inert={!open}>
-        <div>
-          <div className="ledger-search-box">
-            <Search aria-hidden="true" size={18} />
-            <input
-              ref={input}
-              value={query}
-              maxLength={120}
-              placeholder="Search by title or amount"
-              aria-label="Title or amount"
-              autoComplete="off"
-              enterKeyHint="search"
-              onChange={(event) => type(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') close()
-                // The list is already there; the keyboard is in its way.
-                if (event.key === 'Enter') event.currentTarget.blur()
-              }}
-            />
+      <div className="ledger-search" data-open={open || undefined}>
+        <div className="ledger-search-row" inert={open}>
+          {row(
             <button
+              ref={key}
               type="button"
-              aria-label={query ? 'Clear search' : 'Close search box'}
-              onClick={() => {
-                if (!query) return close()
-                type('')
-                input.current?.focus({ preventScroll: true })
-              }}
+              aria-label="Search transactions"
+              onClick={start}
+              className="ledger-key ledger-search-key"
             >
-              <X aria-hidden="true" size={18} />
-            </button>
-          </div>
-          {children}
+              <Search aria-hidden="true" size={15} />
+            </button>,
+          )}
+        </div>
+        <div className="ledger-search-box" inert={!open}>
+          <Search aria-hidden="true" size={16} />
+          <input
+            ref={input}
+            value={query}
+            maxLength={120}
+            placeholder="Search by title or amount"
+            aria-label="Title or amount"
+            autoComplete="off"
+            enterKeyHint="search"
+            onChange={(event) => type(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') close()
+              // The list is already there; the keyboard is in its way.
+              if (event.key === 'Enter') event.currentTarget.blur()
+            }}
+          />
+          <button type="button" aria-label="Close search" onClick={close}>
+            <X aria-hidden="true" size={18} />
+          </button>
         </div>
       </div>
+      {children}
     </div>
   )
 }
