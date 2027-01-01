@@ -123,7 +123,6 @@ export function MealPortionCard({
       </div>
       <Select
         aria-label={`Unit for ${portion.food.name}`}
-        alignItemWithTrigger={false}
         value={portion.unit}
         className="mt-2 min-h-11 py-0 font-medium normal-case"
         options={Object.entries(units).map(([value, unit]) => ({ value, label: unit.label }))}

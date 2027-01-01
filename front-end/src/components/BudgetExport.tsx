@@ -5,7 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { apiFile } from '@/auth/api'
 import { PdfPreview } from '@/components/PdfPreview'
-import { Button } from '@/components/kit'
+import { Button, Select } from '@/components/kit'
 import { BottomSheet } from '@/components/kit/BottomSheet'
 import { budgetsRepo, transactionsRepo } from '@/db/repos'
 import { categoryBudgets, findTotalBudget } from '@/lib/budget'
@@ -238,19 +238,21 @@ function ExportSheet({ onClose }: { onClose: () => void }) {
           {option(
             'year',
             'Calendar year',
-            <select
+            <Select
               aria-label="Year"
-              value={year}
-              onChange={(event) => {
-                setYear(Number(event.target.value))
+              value={String(year)}
+              disabled={busy}
+              onValueChange={(value) => {
+                setYear(Number(value))
                 setPeriod('year')
               }}
-              className="rounded-lg border border-white/15 bg-[#0d1220] px-2 py-1.5 text-sm focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            >
-              {Array.from({ length: thisYear - firstYear + 1 }, (_, i) => thisYear - i).map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-            </select>,
+              compact
+              className="w-28"
+              options={Array.from({ length: thisYear - firstYear + 1 }, (_, i) => {
+                const y = String(thisYear - i)
+                return { value: y, label: y }
+              })}
+            />,
           )}
           {option('month', 'This month')}
           {option('quarter', 'Last 3 months')}

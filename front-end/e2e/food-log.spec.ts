@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { fakeSignIn, readMealLogs } from './helpers'
 import { isolatedBrowser } from './isolation'
 
@@ -233,7 +233,8 @@ test('save meal persists the selected portion and opens the diary', async ({ pag
   const saveButton = page.getByRole('button', { name: 'Save meal · 1 item' })
   await expect(saveButton).toBeVisible()
   await page.getByLabel('Meal date').fill('2026-10-23')
-  await page.getByLabel('Meal', { exact: true }).selectOption('lunch')
+  await page.getByLabel('Meal', { exact: true }).click()
+  await page.getByRole('option', { name: 'Lunch', exact: true }).click()
   await page.getByRole('spinbutton', { name: 'Amount for Egg' }).fill('50.0004')
   await saveButton.click()
   await expect(page.getByRole('heading', { name: 'Diary' })).toBeVisible()
@@ -646,15 +647,22 @@ test('a food that search cannot find is added with what the catalogue requires',
   await page.screenshot({ path: info.outputPath('form.png') })
 
   // Nothing is chosen for them, and nothing is sent until all three are there.
-  const category = form.getByLabel('Category')
-  const type = form.getByLabel('Food type')
-  await expect(category).toHaveValue('')
-  await expect(type).toHaveValue('')
+  const category = form.getByRole('combobox', { name: 'Category' })
+  const type = form.getByRole('combobox', { name: 'Food type' })
+  const choose = async (field: Locator, option: string) => {
+    await field.click()
+    await expect(form.getByRole('option', { name: option, exact: true })).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`${option}.png`) })
+    await form.getByRole('option', { name: option, exact: true }).click()
+    await expect(field).toContainText(option)
+  }
+  await expect(category).toContainText('Choose a category')
+  await expect(type).toContainText('Choose a food type')
   online = true
   await save.click()
-  await category.selectOption('grain')
+  await choose(category, 'grain')
   await save.click()
-  await type.selectOption('processed')
+  await choose(type, 'Processed')
   await form.getByLabel('Food name', { exact: true }).fill('   ')
   await save.click()
   await expect(form.getByRole('alert')).toHaveText('Enter a food name.')
@@ -695,8 +703,8 @@ test('a food that search cannot find is added with what the catalogue requires',
   // Calories that were typed are kept as they are.
   await search('Puttu')
   await page.getByRole('button', { name: 'Add new food' }).click()
-  await category.selectOption('grain')
-  await type.selectOption('processed')
+  await choose(category, 'grain')
+  await choose(type, 'Processed')
   for (const name of ['Protein (g)', 'Carbs (g)', 'Fat (g)']) await form.getByLabel(`${name} per 100 g`).fill('10')
   await calories.fill('150')
   await save.click()

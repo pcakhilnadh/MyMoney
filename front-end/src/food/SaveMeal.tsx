@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Button } from '@/components/kit'
+import { Button, Select } from '@/components/kit'
 import { mealLogsRepo } from '@/db/repos'
 import { dateKey, meals, type Meal } from './diary'
 import { units, type Portion } from './portions'
@@ -109,18 +109,16 @@ export function SaveMeal({ portions }: { portions: Portion[] }) {
       </label>
       <label className="block text-sm">
         Meal
-        <select
+        <Select
           aria-label="Meal"
           value={meal}
-          onChange={(event) => setMeal(event.target.value as Meal)}
-          className="field mt-1 w-full"
-        >
-          {meals.map((item) => (
-            <option key={item} value={item}>
-              {item[0].toUpperCase() + item.slice(1)}
-            </option>
-          ))}
-        </select>
+          onValueChange={(value) => setMeal(value as Meal)}
+          className="mt-1"
+          options={meals.map((item) => ({
+            value: item,
+            label: item[0].toUpperCase() + item.slice(1),
+          }))}
+        />
       </label>
       {portions.map(
         (portion, index) =>

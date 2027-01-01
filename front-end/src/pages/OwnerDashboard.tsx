@@ -2,7 +2,7 @@ import { Page } from '@/components/Page'
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { useDialog } from '@/components/DialogProvider'
-import { Card, SectionTitle } from '@/components/kit'
+import { Card, SectionTitle, Select } from '@/components/kit'
 import { useAction, useApi } from '@/groups/hooks'
 import {
   FEATURE_LABEL,
@@ -110,19 +110,15 @@ export default function OwnerDashboard() {
                   Owner
                 </span>
               ) : (
-                <select
+                <Select
                   aria-label={`Role for ${m.email}`}
                   value={m.role}
                   disabled={setRole.isPending}
-                  onChange={(e) => void changeRole(m, e.target.value as AppRole)}
-                  className="shrink-0 rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold"
-                >
-                  {ASSIGNABLE.map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABEL[r]}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(value) => void changeRole(m, value as AppRole)}
+                  compact
+                  className="w-32 shrink-0"
+                  options={ASSIGNABLE.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+                />
               )}
             </div>
           ))}

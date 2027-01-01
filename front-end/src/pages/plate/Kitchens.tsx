@@ -155,7 +155,7 @@ function ReminderSetting() {
             value={settings.reminder_time}
             onChange={(time) => update.mutate({ reminder_time: time })}
             options={REMINDER_TIMES.map((time) => ({ value: time, label: formatTime(time) }))}
-            className="pl-select-sm w-[7.5rem]"
+            className="pl-select-sm w-[8.5rem]"
           />
         </div>
       )}

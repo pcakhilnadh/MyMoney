@@ -432,7 +432,7 @@ export function PlateSelect({
 }: {
   value: string
   onChange: (value: string) => void
-  options: readonly { value: string; label: ReactNode }[]
+  options: readonly { value: string; label: string }[]
   label: string
   className?: string
 }) {

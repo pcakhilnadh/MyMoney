@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
@@ -6,13 +6,8 @@ import { cn } from '@/lib/utils'
 import { currencySymbol } from '@/lib/currency'
 import { formatCompactMinor, formatMinor, normalizeMoneyInput, toMinor } from '@/lib/money'
 import { useCurrency } from '@/money/CurrencyContext'
-import {
-  Select as SelectRoot,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { PlainSelect, SearchSelect, type SelectListProps } from '@/components/ui/select'
+import { showList } from './show-list'
 
 export { Button } from '@/components/ui/button'
 export { MetalActionButton, MetalBadge, MetalCard } from './MetalCard'
@@ -72,57 +67,31 @@ export function Input({ className = '', ...p }: React.InputHTMLAttributes<HTMLIn
   return <input className={cn('field', className)} {...p} />
 }
 
-export function Select({
-  options,
-  value,
-  onValueChange,
-  placeholder,
-  disabled = false,
-  required = false,
-  className,
-  alignItemWithTrigger = true,
-  container,
-  contentClassName,
-  'aria-label': ariaLabel,
-}: {
-  options: readonly { value: string; label: ReactNode; disabled?: boolean }[]
-  value: string
-  onValueChange: (value: string) => void
-  placeholder?: string
-  disabled?: boolean
-  required?: boolean
-  className?: string
-  alignItemWithTrigger?: boolean
-  /** Open the list inside this element (e.g. a themed sheet) instead of the page body. */
-  container?: HTMLElement | null
-  contentClassName?: string
-  'aria-label'?: string
-}) {
-  const items = options.map((option) => ({ value: option.value, label: option.label }))
+/** With more choices than this, the list can be searched. */
+const SEARCH_ABOVE = 5
 
+/** The app's dropdown. `compact` is for one inside a row. */
+export function Select({
+  compact = false,
+  className,
+  contentClassName,
+  container,
+  ...props
+}: Omit<SelectListProps, 'triggerRef'> & { compact?: boolean }) {
+  // Inside its app the list has that app's colours, and is above a dialog rather than behind it.
+  const [home, setHome] = useState<HTMLElement | null>(null)
+  const findHome = useCallback((trigger: HTMLElement | null) => {
+    if (trigger) setHome(trigger.closest<HTMLElement>('dialog, [data-app]'))
+  }, [])
+  const List = props.options.length > SEARCH_ABOVE ? SearchSelect : PlainSelect
   return (
-    <SelectRoot
-      items={items}
-      value={value || null}
-      onValueChange={(next) => onValueChange(next ?? '')}
-      disabled={disabled}
-      required={required}
-    >
-      <SelectTrigger className={className} aria-label={ariaLabel}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent
-        alignItemWithTrigger={alignItemWithTrigger}
-        container={container}
-        className={contentClassName}
-      >
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </SelectRoot>
+    <List
+      {...props}
+      container={container ?? home}
+      triggerRef={findHome}
+      className={cn(compact && 'min-h-11 px-3 py-1 text-sm', className)}
+      contentClassName={cn(compact && 'menu-compact', contentClassName)}
+    />
   )
 }
 
@@ -217,14 +186,15 @@ export function AutocompleteInput({
             inputRef.current?.focus()
           }}
         >
-          <ChevronDown aria-hidden="true" size={18} />
+          <ChevronDown aria-hidden="true" size={18} className="menu-arrow" />
         </button>
       </div>
       {open && (
         <div
           id={listId}
           role="listbox"
-          className="surface field-menu absolute top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto rounded-2xl p-1.5 text-popover-foreground"
+          ref={showList}
+          className="menu menu-list absolute top-full z-50"
         >
           {filteredSuggestions.length > 0 ? (
             filteredSuggestions.map((suggestion, index) => (
@@ -233,10 +203,8 @@ export function AutocompleteInput({
                 id={`${listId}-option-${index}`}
                 role="option"
                 aria-selected={value === suggestion}
-                className={cn(
-                  'flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-foreground',
-                  activeIndex === index ? 'bg-primary/15' : 'hover:bg-primary/10',
-                )}
+                className="menu-row"
+                data-highlighted={activeIndex === index || undefined}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => {
                   onChange(suggestion)
@@ -246,7 +214,9 @@ export function AutocompleteInput({
               >
                 {suggestion}
                 {value === suggestion && (
-                  <Check aria-hidden="true" className="ml-auto text-primary" size={16} />
+                  <span className="menu-check">
+                    <Check aria-hidden="true" size={16} />
+                  </span>
                 )}
               </div>
             ))

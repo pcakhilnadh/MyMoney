@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { api } from '@/auth/api'
-import { Button } from '@/components/kit'
+import { Button, Select } from '@/components/kit'
 import { caloriesFrom, categories, type Category, type FoodType, type Match } from './catalog'
 import { encodeImage } from './image'
 
-const fieldClass = 'field w-full rounded-xl px-3 py-2'
+const fieldClass = 'field px-3 py-2'
 
 const nutritionFields = [
   ['calories_100g', 'Calories'],
@@ -153,36 +153,30 @@ export function CreateFood({
         </label>
         <label className="block space-y-1 text-sm">
           Category <Required />
-          <select
+          <Select
+            aria-label="Category"
             className={fieldClass}
             value={category}
-            onChange={(e) => setCategory(e.target.value as Category)}
+            onValueChange={(value) => setCategory(value as Category)}
+            placeholder="Choose a category"
+            options={categories.map((value) => ({ value, label: value.replace('_', ' ') }))}
             required
-          >
-            <option value="" disabled>
-              Choose a category
-            </option>
-            {categories.map((value) => (
-              <option key={value} value={value}>
-                {value.replace('_', ' ')}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         <label className="block space-y-1 text-sm">
           Food type <Required />
-          <select
+          <Select
+            aria-label="Food type"
             className={fieldClass}
             value={foodType}
-            onChange={(e) => setFoodType(e.target.value as FoodType)}
+            onValueChange={(value) => setFoodType(value as FoodType)}
+            placeholder="Choose a food type"
+            options={[
+              { value: 'raw', label: 'Raw' },
+              { value: 'processed', label: 'Processed' },
+            ]}
             required
-          >
-            <option value="" disabled>
-              Choose a food type
-            </option>
-            <option value="raw">Raw</option>
-            <option value="processed">Processed</option>
-          </select>
+          />
         </label>
         <p className="border-t border-border pt-4 text-xs text-muted-foreground">
           The rest is optional. Leave calories empty to have them calculated from protein, carbs and

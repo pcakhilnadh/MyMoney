@@ -15,6 +15,31 @@ test('currency and transaction fields use the shared themed dropdowns', async ({
   await page.goto('/money/settings/currency')
   await page.getByLabel('Preferred currency').click()
   await expect(page.getByRole('option', { name: /USD/ })).toBeVisible()
+  // Square, touching its field, and inside the app so it has the app's colours.
+  const list = page.locator('[data-app="money"] .menu')
+  await expect(list).toHaveCSS('border-radius', '0px')
+  const field = page.getByRole('combobox', { name: 'Preferred currency' })
+  await expect(field).toHaveCSS('border-radius', '0px')
+  await expect
+    .poll(async () => {
+      const [above, below] = [(await field.boundingBox())!, (await list.boundingBox())!]
+      const row = (await page.getByRole('option').first().boundingBox())!
+      return [
+        below.x - above.x,
+        below.width - above.width,
+        below.y - above.y - above.height,
+        row.height - above.height,
+      ].map((gap) => Math.abs(Math.round(gap)))
+    })
+    .toEqual([0, 0, 0, 0])
+  // More than five choices can be searched, and choosing one closes the list.
+  await page.getByPlaceholder('Search').fill('euro')
+  await expect(page.getByRole('option')).toHaveText([/Euro/])
+  await page.getByPlaceholder('Search').fill('zzz')
+  await expect(page.getByText('No match')).toBeVisible()
+  await page.getByPlaceholder('Search').fill('dollar')
+  await page.getByRole('option', { name: /US Dollar/ }).click()
+  await expect(list).toBeHidden()
 
   await page.goto('/money/expenses/new')
   const merchant = page.getByLabel('Merchant')

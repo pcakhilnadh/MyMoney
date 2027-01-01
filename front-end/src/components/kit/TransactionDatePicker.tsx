@@ -1,3 +1,4 @@
+import { showList } from './show-list'
 import { useEffect, useId, useRef, useState } from 'react'
 import {
   CalendarDays,
@@ -92,13 +93,14 @@ export function TransactionDatePicker({
             : 'Select a date'}
           <span className="sr-only">, required</span>
         </span>
-        <ChevronDown aria-hidden="true" size={18} className={open ? 'rotate-180' : ''} />
+        <ChevronDown aria-hidden="true" size={18} className="menu-arrow" />
       </button>
       {open && (
         <div
           role="dialog"
           aria-label="Choose date"
-          className="surface field-menu absolute top-full z-50 mt-1.5 w-full max-w-80 rounded-2xl p-3"
+          ref={showList}
+          className="menu absolute top-full z-50 p-3"
         >
           <div className="flex items-center justify-between">
             <button

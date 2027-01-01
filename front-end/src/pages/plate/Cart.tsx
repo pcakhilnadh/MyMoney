@@ -115,7 +115,7 @@ export default function PlateCart() {
               { value: 'auto', label: 'Auto' },
               ...AISLES.map((a) => ({ value: a, label: a })),
             ]}
-            className="w-[6.75rem] shrink-0 text-sm"
+            className="w-[9.75rem] shrink-0"
           />
           <button
             type="submit"

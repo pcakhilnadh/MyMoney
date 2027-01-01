@@ -680,11 +680,9 @@ export function TransactionEditor({
               <Field label="From account" required>
                 <Select
                   aria-label="From account"
-                  alignItemWithTrigger={false}
                   value={accountId}
                   onValueChange={setAccountId}
                   placeholder="Select an account…"
-                  className="text-base"
                   options={activeAccounts
                     .filter(
                       (account) =>
@@ -698,11 +696,9 @@ export function TransactionEditor({
               <Field label="To account" required>
                 <Select
                   aria-label="To account"
-                  alignItemWithTrigger={false}
                   value={transferToAccountId}
                   onValueChange={setTransferToAccountId}
                   placeholder="Select an account…"
-                  className="text-base"
                   options={activeAccounts
                     .filter((account) => transferRequirement !== 'both' || account.id !== accountId)
                     .map(accountOption)}
@@ -719,12 +715,10 @@ export function TransactionEditor({
         <Field label={accountLabel(transactionType)} required>
           {transactionAccounts.length > 0 ? (
             <Select
-              alignItemWithTrigger={false}
               aria-label={accountLabel(transactionType)}
               value={accountId}
               onValueChange={setAccountId}
               placeholder="Select an account…"
-              className="text-base"
               options={transactionAccounts.map(accountOption)}
             />
           ) : (

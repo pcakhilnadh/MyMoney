@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, ChevronDown, Plus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { showList } from './show-list'
 
 type Row = { kind: 'option'; name: string } | { kind: 'create'; name: string }
 
@@ -181,14 +182,7 @@ export function CategoryCombobox({
               inputRef.current?.focus()
             }}
           >
-            <ChevronDown
-              aria-hidden="true"
-              size={18}
-              className={cn(
-                'transition-transform motion-reduce:transition-none',
-                open && 'rotate-180',
-              )}
-            />
+            <ChevronDown aria-hidden="true" size={18} className="menu-arrow" />
           </button>
         )}
       </div>
@@ -197,7 +191,8 @@ export function CategoryCombobox({
           id={listId}
           role="listbox"
           aria-label={`${ariaLabel} suggestions`}
-          className="surface field-menu absolute top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto rounded-2xl p-1.5 text-popover-foreground"
+          ref={showList}
+          className="menu menu-list absolute top-full z-50"
         >
           {rows.map((row, index) => {
             const active = activeIndex === index
@@ -209,11 +204,8 @@ export function CategoryCombobox({
                 role="option"
                 aria-selected={row.kind === 'option' && row.name === value}
                 aria-label={row.kind === 'create' ? `Add category ${row.name}` : undefined}
-                className={cn(
-                  'flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm text-foreground',
-                  active ? 'bg-primary/15' : 'hover:bg-primary/10',
-                  row.kind === 'create' && 'text-primary',
-                )}
+                className={cn('menu-row', row.kind === 'create' && 'text-primary')}
+                data-highlighted={active || undefined}
                 onMouseDown={(event) => event.preventDefault()}
                 onMouseMove={() => setActiveIndex(index)}
                 onClick={(event) => {
@@ -233,7 +225,9 @@ export function CategoryCombobox({
                   <>
                     <span className="truncate">{row.name}</span>
                     {row.name === value && (
-                      <Check aria-hidden="true" className="ml-auto text-primary" size={16} />
+                      <span className="menu-check">
+                        <Check aria-hidden="true" size={16} />
+                      </span>
                     )}
                   </>
                 )}
