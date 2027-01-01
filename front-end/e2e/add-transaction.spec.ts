@@ -6,7 +6,11 @@ import { isolatedBrowser } from './isolation'
 test.use({
   permissions: ['camera'],
   launchOptions: {
-    args: [...isolatedBrowser.args,'--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    args: [
+      ...isolatedBrowser.args,
+      '--use-fake-device-for-media-stream',
+      '--use-fake-ui-for-media-stream',
+    ],
   },
 })
 
@@ -210,14 +214,18 @@ test('the account selector toggles across its whole trigger', async ({ page }) =
 
 test.describe('bill capture', () => {
   for (const mirrored of [true, false]) {
-    test(`camera capture and submitted image match the ${mirrored ? 'mirrored' : 'unmirrored'} preview`, async ({ page }) => {
-      await page.route('**/auth/refresh', (route) => route.fulfill({
-        json: {
-          access_token: 'test-access-token',
-          token_type: 'bearer',
-          user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
-        },
-      }))
+    test(`camera capture and submitted image match the ${mirrored ? 'mirrored' : 'unmirrored'} preview`, async ({
+      page,
+    }) => {
+      await page.route('**/auth/refresh', (route) =>
+        route.fulfill({
+          json: {
+            access_token: 'test-access-token',
+            token_type: 'bearer',
+            user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
+          },
+        }),
+      )
       await page.addInitScript(() => {
         const canvas = document.createElement('canvas')
         canvas.width = 640
@@ -257,9 +265,11 @@ test.describe('bill capture', () => {
         canvas.height = image.naturalHeight
         const context = canvas.getContext('2d')!
         context.drawImage(image, 0, 0)
-        const sample = (x: number) => Array.from(context.getImageData(
-          Math.floor(canvas.width * x), Math.floor(canvas.height / 2), 1, 1,
-        ).data)
+        const sample = (x: number) =>
+          Array.from(
+            context.getImageData(Math.floor(canvas.width * x), Math.floor(canvas.height / 2), 1, 1)
+              .data,
+          )
         const response = await fetch(image.src)
         const data = await response.blob()
         const encoded = await new Promise<string>((resolve, reject) => {
@@ -278,24 +288,31 @@ test.describe('bill capture', () => {
     })
   }
 
-  test('captures a photo and fills the form after AI analysis', async ({
-    page,
-  }) => {
-    await page.route('**/auth/refresh', (route) => route.fulfill({
-      json: {
-        access_token: 'test-access-token',
-        token_type: 'bearer',
-        user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
-      },
-    }))
+  test('captures a photo and fills the form after AI analysis', async ({ page }) => {
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        json: {
+          access_token: 'test-access-token',
+          token_type: 'bearer',
+          user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
+        },
+      }),
+    )
     let requestBody: { images: { data: string }[]; categories: string[] } | undefined
     await page.route('**/money/ai/expense', async (route) => {
       requestBody = route.request().postDataJSON()
-      await route.fulfill({ json: {
-        is_bill: true, title: 'Lunch', total_amount: '123.45', bill_date: '2026-11-08',
-        merchant_name: 'Cafe', summary: 'Meal and drink', category: 'AI test category',
-        items: [],
-      } })
+      await route.fulfill({
+        json: {
+          is_bill: true,
+          title: 'Lunch',
+          total_amount: '123.45',
+          bill_date: '2026-11-08',
+          merchant_name: 'Cafe',
+          summary: 'Meal and drink',
+          category: 'AI test category',
+          items: [],
+        },
+      })
     })
     await page.goto('/money/expenses/new')
     const category = page.getByRole('combobox', { name: 'Category', exact: true })
@@ -326,10 +343,7 @@ test.describe('bill capture', () => {
     await expect(preview.getByRole('heading', { name: 'Preview the Photo' })).toBeVisible()
     await expect(preview.getByRole('img', { name: 'Captured bill' })).toBeVisible()
     await expect(preview.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0)
-    await expect(preview.getByRole('img', { name: 'Captured bill' })).toHaveCSS(
-      'transform',
-      'none',
-    )
+    await expect(preview.getByRole('img', { name: 'Captured bill' })).toHaveCSS('transform', 'none')
     expect(await preview.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(
       true,
     )
@@ -341,7 +355,10 @@ test.describe('bill capture', () => {
     await expect(page.getByLabel('Title')).toHaveValue('Lunch')
     await expect(page.getByLabel('Amount')).toHaveValue('123.45')
     await page.getByRole('button', { name: 'Date', exact: true }).click()
-    await expect(page.getByRole('button', { name: /Sunday, November 8, 2026/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: /Sunday, November 8, 2026/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await page.getByRole('button', { name: 'Date', exact: true }).click()
     await expect(page.getByLabel('Merchant')).toHaveValue('Cafe')
     await expect(page.getByLabel('Long Description')).toHaveValue('Meal and drink')
@@ -349,14 +366,18 @@ test.describe('bill capture', () => {
     await expect(category).toHaveValue('AI test category')
   })
 
-  test('sends multiple uploaded images and reports a non-bill without changing the form', async ({ page }) => {
-    await page.route('**/auth/refresh', (route) => route.fulfill({
-      json: {
-        access_token: 'test-access-token',
-        token_type: 'bearer',
-        user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
-      },
-    }))
+  test('sends multiple uploaded images and reports a non-bill without changing the form', async ({
+    page,
+  }) => {
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        json: {
+          access_token: 'test-access-token',
+          token_type: 'bearer',
+          user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
+        },
+      }),
+    )
     let imageCount = 0
     await page.route('**/money/ai/expense', async (route) => {
       imageCount = route.request().postDataJSON().images.length
@@ -365,10 +386,9 @@ test.describe('bill capture', () => {
     await page.goto('/money/expenses/new')
     await page.getByLabel('Title').fill('Existing title')
     await page.getByRole('button', { name: 'Scan a bill' }).click()
-    await page.getByLabel('Upload a bill photo').setInputFiles([
-      'public\\icon-192.png',
-      'public\\icon-512.png',
-    ])
+    await page
+      .getByLabel('Upload a bill photo')
+      .setInputFiles(['public\\icon-192.png', 'public\\icon-512.png'])
     const preview = page.getByRole('dialog', { name: 'Review bill photo' })
     await preview.getByRole('button', { name: 'Analyse with AI' }).click()
     await expect(preview.getByRole('alert')).toHaveText('This image is not a valid bill.')
@@ -382,17 +402,23 @@ test.describe('bill capture', () => {
     await expect(page.getByLabel('Title')).toHaveValue('Existing title')
   })
 
-  test('shows a scanning animation and counts down until the analysis timeout', async ({ page }) => {
-    await page.route('**/auth/refresh', (route) => route.fulfill({
-      json: {
-        access_token: 'test-access-token',
-        token_type: 'bearer',
-        user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
-      },
-    }))
+  test('shows a scanning animation and counts down until the analysis timeout', async ({
+    page,
+  }) => {
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        json: {
+          access_token: 'test-access-token',
+          token_type: 'bearer',
+          user: { sub: 'add-txn-user', email: 'addtxn@gmail.com', name: 'Add Txn User' },
+        },
+      }),
+    )
     let releaseRequest: (() => void) | undefined
     await page.route('**/money/ai/expense', async (route) => {
-      await new Promise<void>((resolve) => { releaseRequest = resolve })
+      await new Promise<void>((resolve) => {
+        releaseRequest = resolve
+      })
       await route.fulfill({ json: { is_bill: true, title: 'Late result' } }).catch(() => {})
     })
     await page.goto('/money/expenses/new')
@@ -410,11 +436,15 @@ test.describe('bill capture', () => {
     await expect(preview.getByRole('status')).toContainText('time limit, not analysis progress')
     await expect(preview.getByText('Analysing your bill · 180s')).toBeVisible()
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    expect(await preview.locator('.bill-scan-overlay').evaluate(
-      (element) => getComputedStyle(element, '::after').animationName,
-    )).toBe('none')
+    expect(
+      await preview
+        .locator('.bill-scan-overlay')
+        .evaluate((element) => getComputedStyle(element, '::after').animationName),
+    ).toBe('none')
     await page.setViewportSize({ width: 640, height: 360 })
-    expect(await preview.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(true)
+    expect(await preview.evaluate((element) => element.scrollHeight <= element.clientHeight)).toBe(
+      true,
+    )
     const buttonBounds = await preview.getByRole('button', { name: 'Analysing…' }).boundingBox()
     expect(buttonBounds!.y + buttonBounds!.height).toBeLessThanOrEqual(360)
     await expect.poll(() => releaseRequest !== undefined).toBe(true)
@@ -428,7 +458,11 @@ test.describe('bill capture', () => {
       return {
         width,
         height,
-        radius: Math.min(parseFloat(getComputedStyle(button).borderTopLeftRadius), width / 2, height / 2),
+        radius: Math.min(
+          parseFloat(getComputedStyle(button).borderTopLeftRadius),
+          width / 2,
+          height / 2,
+        ),
         outlineWidth: Number(rect.getAttribute('width')),
         outlineHeight: Number(rect.getAttribute('height')),
         outlineRadius: Number(rect.getAttribute('rx')),
@@ -488,7 +522,9 @@ test.describe('bill capture', () => {
       const preview = page.getByRole('dialog', { name: 'Review bill photo' })
       const image = preview.getByRole('img')
       await expect(image).toBeVisible()
-      await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBe(expectedCapture.width)
+      await expect
+        .poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth))
+        .toBe(expectedCapture.width)
       const dimensions = await image.evaluate((element) => {
         const image = element as HTMLImageElement
         return {
@@ -517,32 +553,43 @@ test.describe('bill capture', () => {
       const horizontalFit = await preview.evaluate((dialog) => {
         const dialogBounds = dialog.getBoundingClientRect()
         const buttons = Array.from(dialog.querySelectorAll('button'))
-        return buttons.every((button) => {
-          const bounds = button.getBoundingClientRect()
-          const range = document.createRange()
-          range.selectNodeContents(button)
-          const content = range.getBoundingClientRect()
-          return bounds.left >= dialogBounds.left && bounds.right <= dialogBounds.right
-            && content.left >= bounds.left && content.right <= bounds.right
-        }) && dialog.scrollWidth <= dialog.clientWidth
+        return (
+          buttons.every((button) => {
+            const bounds = button.getBoundingClientRect()
+            const range = document.createRange()
+            range.selectNodeContents(button)
+            const content = range.getBoundingClientRect()
+            return (
+              bounds.left >= dialogBounds.left &&
+              bounds.right <= dialogBounds.right &&
+              content.left >= bounds.left &&
+              content.right <= bounds.right
+            )
+          }) && dialog.scrollWidth <= dialog.clientWidth
+        )
       })
       expect(horizontalFit).toBe(true)
     })
   }
 
-  test('shows complete uploaded photos without black letterboxing, including after resizing', async ({ page }) => {
+  test('shows complete uploaded photos without black letterboxing, including after resizing', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/money/expenses/new')
     const makePhoto = async (width: number, height: number) => {
-      const data = await page.evaluate(({ width, height }) => {
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const context = canvas.getContext('2d')!
-        context.fillStyle = '#e84949'
-        context.fillRect(0, 0, width, height)
-        return canvas.toDataURL('image/png').split(',')[1]
-      }, { width, height })
+      const data = await page.evaluate(
+        ({ width, height }) => {
+          const canvas = document.createElement('canvas')
+          canvas.width = width
+          canvas.height = height
+          const context = canvas.getContext('2d')!
+          context.fillStyle = '#e84949'
+          context.fillRect(0, 0, width, height)
+          return canvas.toDataURL('image/png').split(',')[1]
+        },
+        { width, height },
+      )
       return Buffer.from(data, 'base64')
     }
     const landscape = await makePhoto(800, 400)
@@ -553,7 +600,10 @@ test.describe('bill capture', () => {
       { name: 'portrait.png', mimeType: 'image/png', buffer: portrait },
     ])
     const preview = page.getByRole('dialog', { name: 'Review bill photo' })
-    for (const viewport of [{ width: 320, height: 568 }, { width: 640, height: 360 }]) {
+    for (const viewport of [
+      { width: 320, height: 568 },
+      { width: 640, height: 360 },
+    ]) {
       await page.setViewportSize(viewport)
       for (const image of await preview.getByRole('img').all()) {
         await expect(image).toBeVisible()
@@ -566,22 +616,30 @@ test.describe('bill capture', () => {
             height,
             naturalWidth: image.naturalWidth,
             naturalHeight: image.naturalHeight,
-            background: getComputedStyle(image.parentElement!.parentElement!.parentElement!).backgroundColor,
+            background: getComputedStyle(image.parentElement!.parentElement!.parentElement!)
+              .backgroundColor,
           }
         })
         expect(result.width).toBeGreaterThan(0)
         expect(result.height).toBeGreaterThan(0)
-        expect(result.width / result.height).toBeCloseTo(result.naturalWidth / result.naturalHeight, 1)
+        expect(result.width / result.height).toBeCloseTo(
+          result.naturalWidth / result.naturalHeight,
+          1,
+        )
         expect(result.background).not.toBe('rgb(0, 0, 0)')
       }
     }
   })
 
-  test('keeps analysis controls within a narrow screen while busy and after an error', async ({ page }) => {
+  test('keeps analysis controls within a narrow screen while busy and after an error', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 320, height: 568 })
     let releaseRequest: (() => void) | undefined
     await page.route('**/money/ai/expense', async (route) => {
-      await new Promise<void>((resolve) => { releaseRequest = resolve })
+      await new Promise<void>((resolve) => {
+        releaseRequest = resolve
+      })
       await route.fulfill({ status: 502, json: { detail: 'AI provider unavailable' } })
     })
     await page.goto('/money/expenses/new')
@@ -592,13 +650,19 @@ test.describe('bill capture', () => {
     const busyButton = preview.getByRole('button', { name: 'Analysing…' })
     await expect(busyButton).toBeDisabled()
     await expect.poll(() => releaseRequest !== undefined).toBe(true)
-    const fits = async () => preview.evaluate((dialog) => {
-      const bounds = dialog.getBoundingClientRect()
-      return dialog.scrollWidth <= dialog.clientWidth && Array.from(dialog.querySelectorAll('button')).every((button) => {
-        const box = button.getBoundingClientRect()
-        return box.left >= bounds.left && box.right <= bounds.right && box.bottom <= bounds.bottom
+    const fits = async () =>
+      preview.evaluate((dialog) => {
+        const bounds = dialog.getBoundingClientRect()
+        return (
+          dialog.scrollWidth <= dialog.clientWidth &&
+          Array.from(dialog.querySelectorAll('button')).every((button) => {
+            const box = button.getBoundingClientRect()
+            return (
+              box.left >= bounds.left && box.right <= bounds.right && box.bottom <= bounds.bottom
+            )
+          })
+        )
       })
-    })
     expect(await fits()).toBe(true)
     releaseRequest!()
     await expect(preview.getByRole('alert')).toHaveText('AI provider unavailable')
@@ -665,4 +729,25 @@ test('a transaction records an editable 12-hour time, shown on details and used 
   await editTime.getByRole('button', { name: 'PM', exact: true }).click()
   await page.getByRole('button', { name: /^Save/ }).click()
   await expect(page.getByText('10:05 PM')).toBeVisible()
+})
+
+test('the kinds of transaction go under the title when scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
+  await fakeSignIn(page)
+  await page.goto('/money/expenses/new')
+  const kind = page.getByRole('button', { name: 'Income', exact: true })
+  await expect(kind).toBeVisible()
+  const title = (await page.locator('.page-bar-row').boundingBox())!
+  const from = (await kind.boundingBox())!
+  // Brings the switch right behind the title.
+  await page.evaluate((by) => window.scrollTo(0, by), from.y - title.y - 8)
+  const covered = () =>
+    kind.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      const top = document.elementFromPoint(x + width / 2, y + height / 2)
+      return top?.closest('.page-bar') !== null && !el.contains(top)
+    })
+  await expect.poll(covered).toBe(true)
 })

@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({
     <div
       role={tabs ? 'tablist' : 'group'}
       aria-label={label}
-      className="relative flex rounded-2xl bg-[#0a0e1a] p-1 shadow-[inset_2px_2px_6px_rgba(0,0,0,0.65),inset_-1px_-1px_3px_rgba(255,255,255,0.05)]"
+      className="relative isolate flex rounded-2xl bg-[#0a0e1a] p-1 shadow-[inset_2px_2px_6px_rgba(0,0,0,0.65),inset_-1px_-1px_3px_rgba(255,255,255,0.05)]"
     >
       <span
         aria-hidden="true"
