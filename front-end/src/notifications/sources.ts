@@ -1,14 +1,24 @@
 /** What each app has to tell. All of it is read from this device, so it works offline. */
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChefHat, CreditCard, Flame, Sparkles, UserPlus, Users } from 'lucide-react'
+import {
+  ChartPie,
+  ChefHat,
+  CreditCard,
+  Flame,
+  PiggyBank,
+  Sparkles,
+  UserPlus,
+  Users,
+} from 'lucide-react'
 import { useLocation } from 'react-router-dom'
-import { accountsRepo, duePaymentsRepo, transactionsRepo } from '@/db/repos'
+import { accountsRepo, budgetsRepo, duePaymentsRepo, transactionsRepo } from '@/db/repos'
 import { assistantMeals } from '@/food/assistantMeals'
 import { foodDb } from '@/food/db'
 import { dateKey, streaks } from '@/food/diary'
 import { useInvitations } from '@/groups/hooks'
 import { dueAlerts, hasDueDate } from '@/lib/accounts'
+import { missingBudgetStep } from '@/lib/budget'
 import { formatMinor } from '@/lib/money'
 import { useCurrency } from '@/money/CurrencyContext'
 import { addDays, todayKey } from '@/plate/dates'
@@ -18,6 +28,7 @@ import { plateDb } from '@/plate/store'
 import { announcement } from '@/review/announce'
 import { checkForSuggestions } from '@/review/api'
 import { unansweredSuggestions } from '@/review/store'
+import { useSync } from '@/sync/SyncProvider'
 import type { AppNotification } from './context'
 
 const counted = (count: number, thing: string) => `${count} ${thing}${count === 1 ? '' : 's'}`
@@ -32,7 +43,26 @@ export function useNow(): Date {
   return now
 }
 
-/** Suggestions from AI assistants, payments due within a week, and invitations to groups. */
+/** The steps to a working budget, one at a time. Each stays until it is done. */
+const BUDGET_STEPS = {
+  total: {
+    id: 'set-budget',
+    Icon: PiggyBank,
+    title: 'Set your monthly budget',
+    text: 'See what is safe to spend each day',
+    to: '/money/budgets/edit?total=1',
+  },
+  allocation: {
+    id: 'allocate-budget',
+    Icon: ChartPie,
+    title: 'Allocate your budget',
+    text: 'Give at least one category its share',
+    to: '/money/budgets/allocate',
+  },
+} as const
+
+/** Suggestions from AI assistants, payments due within a week, invitations to groups, and a budget
+ * that isn't set up yet. */
 export function useMoneyNotifications(now: Date): AppNotification[] {
   const { currency } = useCurrency()
   const { pathname } = useLocation()
@@ -48,6 +78,13 @@ export function useMoneyNotifications(now: Date): AppNotification[] {
       const [payments, txs] = await Promise.all([duePaymentsRepo.list(), transactionsRepo.list()])
       return dueAlerts(accounts, payments, txs, new Date())
     }, [day]) ?? []
+
+  // Before the first sync a new phone is empty, also for someone who has a budget.
+  const synced = !!useSync().apps.find(({ name }) => name === 'money')?.lastSyncedAt
+  const budgetStep = useLiveQuery(
+    async () => (synced ? missingBudgetStep(await budgetsRepo.list()) : null),
+    [synced],
+  )
 
   useEffect(checkForSuggestions, [pathname])
 
@@ -76,6 +113,7 @@ export function useMoneyNotifications(now: Date): AppNotification[] {
       text: 'You’re invited to this group',
       to: '/money/groups',
     })
+  if (budgetStep) found.push({ ...BUDGET_STEPS[budgetStep], app: 'money' })
   return found
 }
 

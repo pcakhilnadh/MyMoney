@@ -9,6 +9,7 @@ import {
   overAllocationAfter,
   totalAllocated,
   totalBudgetError,
+  missingBudgetStep,
 } from './budget'
 import { budget } from './budget.fixture'
 
@@ -101,5 +102,16 @@ describe('allocation plan', () => {
     const none = allocationPlan(all.slice(1), [...cats])
     expect(none.total).toBeNull()
     expect(none.rows[0].share).toBe(0)
+  })
+})
+
+describe('missingBudgetStep', () => {
+  const total = budget('total', 5_000_00, null, TOTAL_BUDGET_NAME)
+  const food = budget('food', 1_000_00, 'food', 'Food & Dining')
+  it('asks for the monthly budget first, then for one allocation', () => {
+    expect(missingBudgetStep([])).toBe('total')
+    expect(missingBudgetStep([food])).toBe('total')
+    expect(missingBudgetStep([total])).toBe('allocation')
+    expect(missingBudgetStep([total, food])).toBe(null)
   })
 })

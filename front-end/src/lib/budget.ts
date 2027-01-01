@@ -22,6 +22,12 @@ export function categoryBudgets(budgets: Budget[]): Budget[] {
   return budgets.filter((budget) => !isTotalBudget(budget))
 }
 
+/** What someone still has to set up: a monthly budget first, then its share for one category. */
+export function missingBudgetStep(budgets: Budget[]): 'total' | 'allocation' | null {
+  if (!findTotalBudget(budgets)) return 'total'
+  return categoryBudgets(budgets).length === 0 ? 'allocation' : null
+}
+
 /** The category's monthly budget, matching older rows by name when they lack an id. */
 export function findBudgetFor(
   budgets: Budget[],

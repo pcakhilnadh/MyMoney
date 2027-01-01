@@ -62,8 +62,9 @@ test('assistant suggestions wait for review, then reach the books or disappear',
   })
 
   // The ledger's card sits between the month's totals and the list, and nothing counts yet.
+  // The bell also asks for a budget, which this person never sets.
   await page.goto('/money/home')
-  await expect(page.getByRole('button', { name: 'Notifications, 1 waiting' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Notifications, 2 waiting' })).toBeVisible()
   const reminder = page.getByRole('link', { name: '3 AI Suggestions' })
   await expect(reminder).toHaveCount(0)
   await page.getByRole('link', { name: 'Ledger' }).click()
@@ -221,10 +222,11 @@ test('the bell lists suggestions until they are answered', async ({ page }) => {
   const bell = page.getByRole('button', { name: /^Notifications/ })
   const panel = page.getByRole('group', { name: 'Notifications' })
   await page.goto('/money/budgets')
-  await expect(bell).toHaveText('')
+  // A new user is asked to set a budget; the suggestions come on top.
+  await expect(bell).toHaveText('1')
   for (const title of ['Dinner', 'Taxi', 'Coffee']) await suggest(title)
   await page.reload()
-  await expect(bell).toHaveText('1')
+  await expect(bell).toHaveText('2')
   // Only the app itself speaks up in a toast.
   await expect(page.getByRole('status')).toHaveCount(0)
 
@@ -237,14 +239,14 @@ test('the bell lists suggestions until they are answered', async ({ page }) => {
   await panel.getByRole('link', { name: /3 new transactions/ }).click()
   await expect(page).toHaveURL(/\/money\/review$/)
   await expect(panel).toHaveCount(0)
-  await expect(bell).toHaveText('1')
+  await expect(bell).toHaveText('2')
 
   for (const title of ['Dinner', 'Taxi', 'Coffee']) {
     await page.getByRole('button', { name: new RegExp(`Expense: ${title}`) }).click()
     await page.getByRole('button', { name: 'Dismiss' }).click()
     await expect(page).toHaveURL(/\/money\/review$/)
   }
-  await expect(bell).toHaveText('')
+  await expect(bell).toHaveText('1')
 })
 
 test('suggestions are added all at once, except what needs a look', async ({ page }, info) => {
