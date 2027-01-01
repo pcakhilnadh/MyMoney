@@ -46,6 +46,11 @@ export async function openPersonal(page: Page) {
   return panel
 }
 
+/** Signing out takes holding the button until it is full. */
+export async function signOut(panel: Locator) {
+  await panel.getByRole('button', { name: 'Sign out' }).click({ delay: 1200 })
+}
+
 export async function chooseOption(page: Page, label: string, option: string) {
   await page.getByLabel(label).click()
   await page.getByRole('option', { name: option, exact: true }).click()

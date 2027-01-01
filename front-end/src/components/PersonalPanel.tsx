@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import {
   LayoutDashboard,
-  LogOut,
   MessageSquareText,
   Plug,
   RefreshCw,
@@ -20,6 +19,7 @@ import { AppVersion } from './AppVersion'
 import { ConnectedAssistants } from './ConnectedAssistants'
 import { PanelRow } from './PanelRow'
 import { ProfilePicture } from './ProfilePicture'
+import { SignOutButton } from './SignOutButton'
 
 /** Everything about the account, down to the bottom of the screen, where Sign out stays put. */
 export function PersonalPanel({ onLeave }: { onLeave: () => void }) {
@@ -34,7 +34,7 @@ export function PersonalPanel({ onLeave }: { onLeave: () => void }) {
   return (
     <div
       data-tile="personal"
-      className="app-colors flex h-[calc(100dvh-var(--top-bar-height))] flex-col"
+      className="app-colors flex h-[calc(100dvh-var(--top-bar-height)-var(--handle-height))] flex-col"
     >
       <div className="panel-scroll min-h-0 flex-1 space-y-5 px-3.5 pt-3 pb-[calc(1.25rem+var(--update-space,0rem))]">
         <div className="flex items-center gap-3 px-1">
@@ -102,15 +102,8 @@ export function PersonalPanel({ onLeave }: { onLeave: () => void }) {
         <AppVersion />
       </div>
 
-      <div className="border-t border-white/10 px-3.5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-[#ff8f9a] ring-1 ring-[#ff8f9a]/35 ring-inset"
-        >
-          <LogOut size={16} aria-hidden="true" />
-          Sign out
-        </button>
+      <div className="border-t border-white/10 px-3.5 pt-3 pb-1">
+        <SignOutButton onSignOut={() => void signOut()} />
       </div>
     </div>
   )

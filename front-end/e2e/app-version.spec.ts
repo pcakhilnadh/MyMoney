@@ -64,13 +64,13 @@ test('a new version is announced on every screen for as long as the profile offe
   await page.screenshot({ path: test.info().outputPath('update-profile.png') })
   // It never covers the end of a screen, or anything fixed to the bottom.
   await page.getByRole('link', { name: 'Akhilnadh PC' }).scrollIntoViewIfNeeded()
-  // Once open, it reaches the very bottom.
+  // Once open, it reaches down to the handle at the very bottom.
   await expect
     .poll(async () => {
       const { y, height } = (await page.getByRole('group', { name: 'Personal' }).boundingBox())!
       return y + height
     })
-    .toBe(844)
+    .toBe(844 - 26)
   const clear = async (above: Locator, below: Locator) => {
     const [a, b] = [(await above.boundingBox())!, (await below.boundingBox())!]
     expect(a.y + a.height).toBeLessThanOrEqual(b.y)

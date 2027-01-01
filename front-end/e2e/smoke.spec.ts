@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fakeSignIn, openPersonal, switchApp } from './helpers'
+import { fakeSignIn, openPersonal, switchApp, signOut } from './helpers'
 
 test('signed-out users are sent to login', async ({ page }) => {
   await page.goto('/money/home')
@@ -247,7 +247,7 @@ test('signed-in shell shows tabs and settings', async ({ page }) => {
   await page.getByRole('link', { name: 'Settings', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toHaveCount(1)
   await openPersonal(page)
-  await panel.getByRole('button', { name: 'Sign out' }).click()
+  await signOut(panel)
   await expect(page).toHaveURL(/\/login/)
 })
 

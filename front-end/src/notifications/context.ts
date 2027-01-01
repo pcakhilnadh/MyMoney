@@ -8,6 +8,8 @@ export interface AppNotification {
   text: string
   /** The screen where it can be dealt with; it stays until it is. */
   to: string
+  /** Only for a reminder that goes away once tapped. */
+  onOpen?: () => void
 }
 
 export const NotificationsContext = createContext<AppNotification[]>([])

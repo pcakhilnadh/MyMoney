@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Bell, ChevronDown, User } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Bell, ChevronDown, ChevronUp, User } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useEntitlements } from '@/account/entitlements'
 import { useNotifications } from '@/notifications/context'
@@ -7,6 +7,7 @@ import { APPS, lastHome, rememberApp, type AppId } from './apps'
 import { NotificationPanel } from './NotificationPanel'
 import { PersonalPanel } from './PersonalPanel'
 import { ProfilePicture } from './ProfilePicture'
+import { useSwipeShut } from './useSwipeShut'
 
 type Panel = 'apps' | 'notifications' | 'personal'
 
@@ -30,7 +31,7 @@ const noteProfile = (open: boolean) => {
 /**
  * The app's name, the app in use, notifications and the profile, in the colour of the app in use.
  * The bar opens downwards: from the app in use to switch to another, from the bell to what
- * waits, and from the picture to the profile.
+ * waits, and from the picture to the profile. A swipe up, or the handle at the end, closes it.
  */
 export function TopBar({ app }: { app: AppId | null }) {
   const navigate = useNavigate()
@@ -39,7 +40,7 @@ export function TopBar({ app }: { app: AppId | null }) {
   const apps = APPS.filter(({ id }) => has(id))
   const waiting = useNotifications().length
   const [open, setOpen] = useState<Panel | null>(null)
-  const surface = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLElement>(null)
   const current = apps.find(({ id }) => id === app)
   const { label, Icon } = current ?? { label: 'Personal', Icon: User }
 
@@ -56,14 +57,16 @@ export function TopBar({ app }: { app: AppId | null }) {
     // Each entry decides once, when it is arrived at.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, pathname])
+  /** Closes the panel, and hands the focus in it back to the button that opened it. */
+  const shut = useCallback(() => {
+    const opener = bar.current?.querySelector<HTMLElement>('[aria-controls][aria-expanded="true"]')
+    const focused = document.activeElement
+    if (bar.current?.contains(focused) && !focused?.closest('.top-bar-row')) opener?.focus()
+    setOpen(null)
+  }, [])
+  const pushed = useSwipeShut(bar, open && `top-bar-${open}`, shut)
   useEffect(() => {
     if (!open) return
-    const close = () => {
-      const opened = document.getElementById(`top-bar-${open}`)
-      if (opened?.contains(document.activeElement))
-        surface.current?.querySelector<HTMLElement>(`[aria-controls="top-bar-${open}"]`)?.focus()
-      setOpen(null)
-    }
     // Escape reaches the watcher only after it closed the dialog it was for.
     let forDialog = false
     const beforeKey = () => {
@@ -71,12 +74,12 @@ export function TopBar({ app }: { app: AppId | null }) {
       setTimeout(() => (forDialog = false), 100)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !forDialog) close()
+      if (event.key === 'Escape' && !forDialog) shut()
     }
     let watcher: CloseWatcher | null = null
     const watch = () => {
       watcher = watchClose()
-      watcher?.addEventListener('close', () => (forDialog || dialogOpen() ? watch() : close()))
+      watcher?.addEventListener('close', () => (forDialog || dialogOpen() ? watch() : shut()))
     }
     watch()
     window.addEventListener('keydown', beforeKey, true)
@@ -89,7 +92,7 @@ export function TopBar({ app }: { app: AppId | null }) {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
     }
-  }, [open])
+  }, [open, shut])
 
   const toggle = (panel: Panel) => setOpen(open === panel ? null : panel)
   const close = () => setOpen(null)
@@ -99,16 +102,14 @@ export function TopBar({ app }: { app: AppId | null }) {
   }
 
   return (
-    <header data-top={app ?? 'personal'} className="top-bar relative z-40">
-      <div
-        aria-hidden="true"
-        onClick={close}
-        className={`fixed inset-0 bg-black/70 transition-opacity duration-300 ${open ? '' : 'pointer-events-none opacity-0'}`}
-      />
-      <div
-        ref={surface}
-        className={`top-bar-surface fixed inset-x-0 top-0 mx-auto max-w-md overflow-hidden ${open && open !== 'personal' ? 'rounded-b-[26px]' : ''}`}
-      >
+    <header
+      ref={bar}
+      data-top={app ?? 'personal'}
+      data-open={open ?? undefined}
+      className="top-bar relative z-40"
+    >
+      <div aria-hidden="true" onClick={close} className="top-bar-shade fixed inset-0" />
+      <div className="top-bar-surface fixed inset-x-0 top-0 mx-auto max-w-md overflow-hidden">
         <div className="top-bar-row flex items-center">
           <Brand to={home} onClick={close} />
           {apps.length > 1 ? (
@@ -197,6 +198,19 @@ export function TopBar({ app }: { app: AppId | null }) {
         <Fold id="top-bar-personal" label="Personal" open={open === 'personal'}>
           <PersonalPanel onLeave={() => noteProfile(true)} />
         </Fold>
+        {/* Rides on the panel's edge: pushed up, or tapped. */}
+        <button
+          type="button"
+          aria-label="Close panel"
+          inert={!open}
+          onClick={() => {
+            if (!pushed.current) shut()
+          }}
+          className="top-bar-handle"
+        >
+          <span aria-hidden="true" />
+          <ChevronUp size={18} strokeWidth={2.4} aria-hidden="true" />
+        </button>
       </div>
     </header>
   )
@@ -254,9 +268,10 @@ function Fold({
       role="group"
       aria-label={label}
       inert={!open}
-      className={`top-bar-fold grid ${open ? 'grid-rows-[1fr]' : 'invisible grid-rows-[0fr] opacity-0'}`}
+      data-open={open || undefined}
+      className="top-bar-fold"
     >
-      <div className="min-h-0 overflow-hidden">{filled && children}</div>
+      <div className="min-h-0">{filled && children}</div>
     </div>
   )
 }

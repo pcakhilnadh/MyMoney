@@ -113,7 +113,10 @@ test('the picture opens the profile in the bar', async ({ page }) => {
     const { y, height } = (await panel.boundingBox())!
     return y + height
   }
-  expect(await bottom()).toBe(844)
+  // Below it is only the handle that closes it.
+  const handle = page.getByRole('button', { name: 'Close panel' })
+  expect(await bottom()).toBe(844 - 26)
+  expect((await handle.boundingBox())!.y).toBe(844 - 26)
   const before = await signOut.boundingBox()
   await panel.getByRole('link', { name: 'Akhilnadh PC' }).scrollIntoViewIfNeeded()
   expect(await signOut.boundingBox()).toEqual(before)
@@ -138,8 +141,116 @@ test('the picture opens the profile in the bar', async ({ page }) => {
   await expect(page.locator('.bottom-nav')).toBeVisible()
   await expect(panel).toHaveCount(0)
   await picture.click()
-  await panel.getByRole('button', { name: 'Sign out' }).click()
+  // A tap or a short press isn't enough, and neither is sliding off it.
+  await signOut.click()
+  await signOut.click({ delay: 500 })
+  await expect(signOut).toHaveText('Press and hold')
+  await expect(signOut).toHaveText('Sign out')
+  const { x, y } = (await signOut.boundingBox())!
+  await page.mouse.move(x + 100, y + 20)
+  await page.mouse.down()
+  await expect(signOut).toHaveText('Hold to sign out')
+  await page.mouse.move(x + 130, y + 20)
+  await expect(signOut).toHaveText('Press and hold')
+  await page.waitForTimeout(1100)
+  await page.mouse.up()
+  await signOut.press('Enter')
+  await expect(page).toHaveURL(/\/money\/home$/)
+  // Held until it is full, here by keyboard.
+  await signOut.press('Enter', { delay: 1200 })
   await expect(page).toHaveURL(/\/login/)
+})
+
+test('a panel is pushed up and away by its edge, or closed by its handle', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  await page.route('**/auth/refresh', (route) => route.abort())
+  await page.route('**/auth/login', (route) => route.abort())
+  await fakeSignIn(page)
+  await page.goto('/money/home')
+  const picture = page.getByRole('button', { name: 'Your profile' })
+  const surface = page.locator('.top-bar-surface')
+  const edge = async () => (await surface.boundingBox())!.height
+  const client = await context.newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
+    client.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: 200, y }],
+    })
+  /** Pushes slowly and holds still before letting go, so that only the distance counts. */
+  const push = async (from: number, to: number) => {
+    await touch('touchStart', from)
+    for (let y = from; y > to; y -= 20) await touch('touchMove', y)
+    await touch('touchMove', to)
+    await page.waitForTimeout(150)
+  }
+
+  // A little way: it follows, and opens again.
+  await picture.click()
+  await expect.poll(edge).toBe(844)
+  await push(830, 700)
+  expect(await edge()).toBeGreaterThan(690)
+  expect(await edge()).toBeLessThan(760)
+  await touch('touchEnd')
+  await expect.poll(edge).toBe(844)
+  await expect(picture).toHaveAttribute('aria-expanded', 'true')
+
+  // Further: it closes.
+  await push(830, 420)
+  await touch('touchEnd')
+  await expect(picture).toHaveAttribute('aria-expanded', 'false')
+  await expect.poll(edge).toBe(68)
+
+  // A flick is enough, but not while the list has more to scroll to.
+  await picture.click()
+  await expect.poll(edge).toBe(844)
+  const list = page.locator('#top-bar-personal .panel-scroll')
+  await push(600, 300)
+  await touch('touchEnd')
+  await expect(picture).toHaveAttribute('aria-expanded', 'true')
+  await list.evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await push(600, 300)
+  await touch('touchEnd')
+  await expect(picture).toHaveAttribute('aria-expanded', 'false')
+  await context.close()
+})
+
+test('a mouse or the keyboard closes a panel by its handle', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 800 })
+  await page.goto('/money/home')
+  const picture = page.getByRole('button', { name: 'Your profile' })
+  const handle = page.getByRole('button', { name: 'Close panel' })
+  await expect(handle).toHaveCount(0)
+  await picture.click()
+  await expect(handle).toBeVisible()
+  await handle.click()
+  await expect(picture).toHaveAttribute('aria-expanded', 'false')
+  await expect(picture).toBeFocused()
+
+  await picture.press('Enter')
+  await handle.press('Enter')
+  await expect(picture).toHaveAttribute('aria-expanded', 'false')
+
+  // Pushed a little and let go isn't a click; pushed far, it closes.
+  const drag = async (by: number) => {
+    await picture.click()
+    await expect(page.locator('.top-bar-surface')).toHaveCSS('height', '800px')
+    await page.mouse.move(500, 788)
+    await page.mouse.down()
+    await page.mouse.move(500, 788 - by, { steps: 8 })
+    await page.waitForTimeout(150)
+    await page.mouse.up()
+  }
+  await drag(80)
+  await expect(picture).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.top-bar-surface')).toHaveCSS('height', '68px')
+  await drag(500)
+  await expect(picture).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('Sync now says so at once, before the server answers', async ({ page }) => {
@@ -316,10 +427,56 @@ test('the bell collects what every app has to tell', async ({ page }) => {
   await from('My Food').click()
   await expect(page).toHaveURL(/\/food\/add$/)
   await expect(panel).toHaveCount(0)
-  await bell.click()
+  // The streak was only a nudge, so a tap clears it, also after a restart. The rest stay.
+  const fewer = page.getByRole('button', { name: 'Notifications, 4 waiting' })
+  await expect(fewer).toHaveText('4')
+  await page.reload()
+  await expect(fewer).toHaveText('4')
+  await fewer.click()
+  await expect(from('My Food')).toHaveCount(0)
   await from('My Money').first().click()
   await expect(page).toHaveURL(/\/money\/home#payments$/)
   await expect(page.getByRole('button', { name: 'Mark paid' })).toBeInViewport()
+  await expect(fewer).toHaveText('4')
+
+  // The next evening it is back.
+  await page.addInitScript(() => {
+    const next = Date.now() + 86_400_000
+    const RealDate = Date
+    window.Date = class extends RealDate {
+      constructor(...args: []) {
+        super(...((args.length ? args : [next]) as []))
+      }
+      static now = () => next
+    } as DateConstructor
+  })
+  // A meal today, so the streak is still alive then.
+  await page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((item) => item.name!)
+    const name = names.find((item) => item.startsWith('myfood') && item.endsWith('-1'))!
+    await new Promise<void>((resolve, reject) => {
+      const opening = indexedDB.open(name)
+      opening.onsuccess = () => {
+        const change = opening.result.transaction('meal_logs', 'readwrite')
+        const logs = change.objectStore('meal_logs')
+        const last = logs.get('log-1')
+        last.onsuccess = () => {
+          const now = new Date()
+          const two = (value: number) => String(value).padStart(2, '0')
+          const today = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+          logs.put({ ...last.result, id: 'log0', entry_date: today })
+        }
+        change.onerror = () => reject(change.error)
+        change.oncomplete = () => {
+          opening.result.close()
+          resolve()
+        }
+      }
+    })
+  })
+  await page.reload()
+  await page.getByRole('button', { name: /^Notifications, / }).click()
+  await expect(from('My Food')).toHaveText([/Keep your 3 day streak/])
 })
 
 test('the top bar stays at the top while the page scrolls', async ({ page }) => {

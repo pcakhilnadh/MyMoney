@@ -467,6 +467,17 @@ main[data-moves='bouncing'] {
   --top: #4b8bff;
   --top-light: #8fb6ff;
   --top-surface: #101a30;
+  --handle-height: 26px;
+  /* Closing; opening takes a little longer. In step with useSwipeShut.ts. */
+  --fold-time: 340ms;
+  --fold-ease: cubic-bezier(0.25, 0.6, 0.2, 1);
+}
+.top-bar[data-open] {
+  --fold-time: 460ms;
+}
+/* Clear of the strip at the bottom where a phone's own swipe up begins. */
+.top-bar[data-open='personal'] {
+  --handle-height: calc(26px + env(safe-area-inset-bottom));
 }
 .top-bar[data-top='food'] {
   --top: #39c98a;
@@ -488,7 +499,14 @@ main[data-moves='bouncing'] {
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--top) 26%, transparent);
   transition:
     background-color 0.35s,
-    border-radius 0.3s;
+    border-radius var(--fold-time) var(--fold-ease);
+}
+.top-bar[data-open] .top-bar-surface {
+  border-radius: 0 0 26px 26px;
+}
+/* The profile fills the screen, until it is pushed. */
+.top-bar[data-open='personal']:not([data-pushed]) .top-bar-surface {
+  border-radius: 0;
 }
 .top-bar,
 .top-bar-row {
@@ -578,11 +596,91 @@ main[data-moves='bouncing'] {
   outline: 2px solid #ffffff;
   outline-offset: -2px;
 }
+/* A panel stays solid while its bottom edge moves, like a phone's notifications. */
 .top-bar-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  /* Cut off here, as the row itself is shorter than this while it moves. */
+  overflow: hidden;
+  visibility: hidden;
   transition:
-    grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s,
-    visibility 0.38s;
+    grid-template-rows var(--fold-time) var(--fold-ease),
+    opacity 0.15s,
+    visibility var(--fold-time);
+}
+.top-bar-fold[data-open] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+/* Another one takes its place. */
+.top-bar[data-open] .top-bar-fold:not([data-open]) {
+  opacity: 0;
+}
+.top-bar-shade {
+  pointer-events: none;
+  opacity: 0;
+  background: rgb(0 0 0 / 0.7);
+  transition: opacity var(--fold-time) var(--fold-ease);
+}
+.top-bar[data-open] .top-bar-shade {
+  pointer-events: auto;
+  opacity: var(--open, 1);
+}
+.top-bar-handle {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 0;
+  color: rgb(255 255 255 / 0.5);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  visibility: hidden;
+  transition:
+    height var(--fold-time) var(--fold-ease),
+    visibility var(--fold-time),
+    color 0.15s;
+}
+.top-bar[data-open] .top-bar-handle {
+  height: var(--handle-height);
+  visibility: visible;
+}
+.top-bar-handle:hover {
+  color: #ffffff;
+}
+.top-bar-handle span {
+  width: 40px;
+  height: 4px;
+  margin-top: 11px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.top-bar-handle svg {
+  display: none;
+  margin-top: 4px;
+}
+/* A mouse clicks it, so it looks like a button instead of something to swipe. */
+@media (hover: hover) and (pointer: fine) {
+  .top-bar-handle span {
+    display: none;
+  }
+  .top-bar-handle svg {
+    display: block;
+  }
+}
+.top-bar[data-pushed] :is(.top-bar-fold, .top-bar-shade) {
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .top-bar-fold[data-open] > div > * {
+    animation: panel-arrive var(--fold-time) var(--fold-ease);
+  }
+}
+@keyframes panel-arrive {
+  from {
+    opacity: 0.3;
+    transform: translateY(-16px);
+  }
 }
 .app-colors {
   --tile: #4b8bff;
@@ -657,6 +755,87 @@ main[data-moves='bouncing'] {
 }
 .panel-button:disabled {
   opacity: 0.6;
+}
+/* Held down, it fills with water from the left; see SignOutButton.tsx. */
+.sign-out {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ff8f9a;
+  box-shadow: inset 0 0 0 1px rgb(255 143 154 / 0.35);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: color 0.3s;
+}
+.sign-out:is([data-state='filling'], [data-state='full']) {
+  color: #ffffff;
+}
+.sign-out-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* It is replaced while a finger is on it, so the button itself has to feel the finger. */
+  pointer-events: none;
+}
+.sign-out .sign-out-water {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Far enough to hide its waves as well. */
+  transform: translateX(calc(-100% - 20px));
+  /* Runs back quicker than it came. */
+  transition: transform 0.4s cubic-bezier(0.3, 0, 0.3, 1);
+}
+.sign-out:is([data-state='filling'], [data-state='full']) .sign-out-water {
+  transform: none;
+  transition: transform 1s linear;
+}
+/* Two waves, the paler one a little ahead. Each is solid up to a rippling edge. */
+.sign-out-water::before,
+.sign-out-water::after {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='44' preserveAspectRatio='none' viewBox='0 0 12 44'%3E%3Cpath d='M0 0H2C2 9 10 13 10 22S2 35 2 44H0Z'/%3E%3C/svg%3E");
+  content: '';
+  position: absolute;
+  inset: -44px -12px 0 0;
+  background: #c93a4c;
+  mask:
+    linear-gradient(#000 0 0) left / calc(100% - 11.5px) 100% no-repeat,
+    var(--wave) right top / 12px 44px repeat-y;
+}
+.sign-out-water::before {
+  right: -19px;
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sign-out-text {
+    animation: sign-out-says 0.2s ease-out;
+  }
+  .sign-out:is([data-state='filling'], [data-state='full']) .sign-out-water::before {
+    animation: ripple 1.1s linear infinite reverse;
+  }
+  .sign-out:is([data-state='filling'], [data-state='full']) .sign-out-water::after {
+    animation: ripple 0.8s linear infinite;
+  }
+}
+@keyframes sign-out-says {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes ripple {
+  to {
+    transform: translateY(44px);
+  }
 }
 /* Leads from the ledger to the AI suggestions. */
 .review-card {

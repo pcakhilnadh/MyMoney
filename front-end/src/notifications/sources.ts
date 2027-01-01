@@ -95,8 +95,11 @@ export function useFoodNotifications(now: Date): AppNotification[] {
       ? assistantMeals(entries, seen, now).map((meal) => ({ ...meal, app: 'food', Icon: Sparkles }))
       : []
   const { current } = streaks(entries ?? [], now)
-  const loggedToday = entries?.some((entry) => entry.entry_date === dateKey(now))
-  if (current > 0 && !loggedToday && now.getHours() >= STREAK_FROM_HOUR)
+  const today = dateKey(now)
+  const reminder = `streak:${today}`
+  const loggedToday = entries?.some((entry) => entry.entry_date === today)
+  const due = current > 0 && !loggedToday && now.getHours() >= STREAK_FROM_HOUR
+  if (due && seen && !seen.has(reminder))
     found.push({
       id: 'streak',
       app: 'food',
@@ -104,6 +107,12 @@ export function useFoodNotifications(now: Date): AppNotification[] {
       title: `Keep your ${current} day streak`,
       text: 'No meal logged today yet',
       to: '/food/add',
+      // Just a nudge: one tap is enough, until the next evening.
+      onOpen: () => {
+        foodDb.seen_meals
+          .put({ id: reminder })
+          .catch((error: unknown) => console.error('Unable to note the streak as seen', error))
+      },
     })
   return found
 }

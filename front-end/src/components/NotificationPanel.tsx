@@ -38,7 +38,10 @@ export function NotificationPanel({ onLeave }: { onLeave: () => void }) {
                     Icon={item.Icon}
                     title={item.title}
                     text={item.text}
-                    onClick={onLeave}
+                    onClick={() => {
+                      item.onOpen?.()
+                      onLeave()
+                    }}
                   />
                 </li>
               ))}

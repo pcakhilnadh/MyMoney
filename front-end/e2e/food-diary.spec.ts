@@ -98,6 +98,10 @@ test('food home, goal, diary and insights use logged data', async ({ page }) => 
 
 test('a meal an AI assistant logged is announced, tagged and then seen', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  // Midday: in the evening the streak reminder would wait in the bell as well.
+  await page.addInitScript(() => {
+    Date.prototype.getHours = () => 12
+  })
   const now = new Date()
   const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
   const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`

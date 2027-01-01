@@ -98,7 +98,8 @@ test('a session and an assistant look and disconnect alike', async ({ page }, in
   const button = { name: /^Disconnect / }
   const size = async (item: typeof session) => {
     const { x, width, height } = (await item.boundingBox())!
-    return [x, width, height]
+    // The panel may still be sliding in, which leaves tiny fractions.
+    return [x, width, height].map(Math.round)
   }
   expect(await size(session.getByRole('button', button))).toEqual(
     await size(assistant.getByRole('button', button)),
