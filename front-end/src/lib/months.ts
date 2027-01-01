@@ -9,8 +9,8 @@ export function shiftMonth(month: string, offset: number): string {
 }
 
 export function formatMonth(month: string, style: 'long' | 'short' = 'long'): string {
-  return new Date(`${month}-01T12:00:00`).toLocaleDateString('en-IN', {
-    month: style,
-    ...(style === 'long' ? { year: 'numeric' } : {}),
-  })
+  const date = new Date(`${month}-01T12:00:00`)
+  // Three letters for every month; some browsers say "Sept".
+  if (style === 'short') return date.toLocaleDateString('en-IN', { month: 'long' }).slice(0, 3)
+  return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
 }

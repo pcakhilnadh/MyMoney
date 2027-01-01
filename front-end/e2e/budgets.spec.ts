@@ -235,7 +235,7 @@ test('a monthly budget is judged on the month, and × 12 on the year', async ({ 
   await expect(page.getByText('Flights to Goa')).toBeVisible()
   await expect(
     page.getByRole('heading', {
-      name: `Overview · ${now.toLocaleDateString('en-IN', { month: 'short' })} ${now.getFullYear()}`,
+      name: `Overview · ${now.toLocaleDateString('en-IN', { month: 'long' }).slice(0, 3)} ${now.getFullYear()}`,
     }),
   ).toBeVisible()
   await page.waitForTimeout(300)

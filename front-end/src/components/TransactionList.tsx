@@ -38,7 +38,14 @@ export const TYPE_STYLE = {
   },
 } as const
 
-export function TransactionList({ transactions }: { transactions: Transaction[] }) {
+export function TransactionList({
+  transactions,
+  years = false,
+}: {
+  transactions: Transaction[]
+  /** Say the year of each day, in a list that isn't of one month. */
+  years?: boolean
+}) {
   const navigate = useNavigate()
   const { currency } = useCurrency()
   const categories = useLiveQuery(() => db.categories.toArray(), [])
@@ -70,6 +77,7 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
           weekday: 'short',
           day: 'numeric',
           month: 'short',
+          ...(years && { year: 'numeric' }),
         })
 
         return (

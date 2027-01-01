@@ -39,20 +39,28 @@ test('add, list, budget, delete — works offline', async ({ page, context }) =>
   const now = new Date()
   const monthName = (date: Date) =>
     date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+  // "September 2026" is "Sep 2026" in the month row.
+  const shortName = (label: string) => `${label.slice(0, 3)} ${label.slice(-4)}`
   const currentLabel = monthName(now)
   const previousLabel = monthName(new Date(now.getFullYear(), now.getMonth() - 1, 1))
   const summary = page.getByRole('group', { name: 'Monthly transaction summary' })
-  await expect(page.getByRole('button', { name: 'Choose month' })).toHaveText(currentLabel)
+  await expect(page.getByRole('button', { name: 'Choose month' })).toHaveText(
+    shortName(currentLabel),
+  )
   await expect(page.getByRole('button', { name: 'Next month' })).toBeDisabled()
   await expect(summary).toContainText('₹250.50')
   await expect(summary).toContainText('Spent')
   await page.getByRole('button', { name: 'Previous month' }).click()
-  await expect(page.getByRole('button', { name: 'Choose month' })).toHaveText(previousLabel)
+  await expect(page.getByRole('button', { name: 'Choose month' })).toHaveText(
+    shortName(previousLabel),
+  )
   await expect(page.getByText(`No transactions in ${previousLabel}`)).toBeVisible()
   await expect(summary).not.toContainText('₹250.50')
   await page.getByRole('button', { name: 'Choose month' }).click()
   await page.getByRole('button', { name: 'Jump to this month' }).click()
-  await expect(page.getByRole('button', { name: 'Choose month' })).toHaveText(currentLabel)
+  await expect(page.getByRole('button', { name: 'Choose month' })).toHaveText(
+    shortName(currentLabel),
+  )
   await page.getByRole('button', { name: 'Choose month' }).click()
   // In January, last month is a year back.
   if (now.getMonth() === 0) await page.getByRole('button', { name: 'Previous year' }).click()

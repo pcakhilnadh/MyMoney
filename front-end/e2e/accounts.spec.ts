@@ -37,7 +37,7 @@ test('credit card limit and opening balances', async ({ page }) => {
   await expect(page.getByText('Current balance')).not.toBeVisible()
   // The year card: this month is picked by default; tapping it again shows the whole year.
   const now = new Date()
-  const short = now.toLocaleDateString('en-IN', { month: 'short' })
+  const short = now.toLocaleDateString('en-IN', { month: 'long' }).slice(0, 3)
   const overview = page.getByRole('region', { name: 'Overview' })
   await expect(overview.getByRole('heading')).toHaveText(`Overview · ${short} ${now.getFullYear()}`)
   await expect(overview).toContainText(`In, ${short}`)
